@@ -61,7 +61,7 @@ against it, and records `dataset` and `version` in its output.
 | `text` | str | The prompt given to the model |
 | `category` | str | `whole_organ`, `multiple_lesions` or `single_lesion` |
 | `organ` | str | `lung`, `liver`, `kidney`, `pancreas`, `colon` |
-| `wording` | str | `basic`, `measured`, `multiple`, `bilateral`, `noun_final`, `relative (discriminating)`, `relative (non-discriminating)` |
+| `wording` | str | How the prompt designates its lesions, among its category's wordings (below) |
 | `lesion_ids` | list[int] | The lesions the mask covers, by scan-level id: an id names the same lesion in every prompt of its scan |
 | `short` | bool | Whether the prompt belongs to the short subset |
 
@@ -71,6 +71,13 @@ against it, and records `dataset` and `version` in its output.
   `measured`) and its lesions are all the lesions of that organ in the scan. Otherwise it is `single_lesion` when it
   covers one lesion, `multiple_lesions` when it covers several. The category is decided over every prompt of the scan,
   whatever subset is scored.
+- **Wordings** per category:
+  - `whole_organ`: `Organ (name)` ("lesions in the liver"), `Organ (adjective)` ("hepatic lesions"), `Bilateral`
+    ("nodules in both lungs");
+  - `single_lesion`: `Region` (the lesion is alone in its region), `Region + Size`, `Region + Position (required)` (the
+    position singles the lesion out of a region holding several), `Region + Position (optional)` (a position is given
+    though the lesion is the only one of its region);
+  - `multiple_lesions`: `Region`, `Region + Position`, `Bilateral`, `Multiple (stated)` ("multiple nodules in …").
 - **Short subset.** For each scan, one prompt per organ and category, the wordings taken in turn so that each is
   represented, without reading the prompt text.
 

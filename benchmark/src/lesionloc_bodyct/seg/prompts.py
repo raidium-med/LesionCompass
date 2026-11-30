@@ -13,6 +13,11 @@ WHOLE_ORGAN = "whole_organ"
 MULTIPLE_LESIONS = "multiple_lesions"
 SINGLE_LESION = "single_lesion"
 CATEGORIES = (WHOLE_ORGAN, MULTIPLE_LESIONS, SINGLE_LESION)
+CATEGORY_TO_WORDINGS = {
+    WHOLE_ORGAN: ("Organ (name)", "Organ (adjective)", "Bilateral"),
+    SINGLE_LESION: ("Region", "Region + Position (optional)", "Region + Position (required)", "Region + Size"),
+    MULTIPLE_LESIONS: ("Region", "Region + Position", "Bilateral", "Multiple (stated)"),
+}
 
 
 @dataclass(frozen=True)
@@ -52,6 +57,8 @@ def _prompt(manifest: Manifest, record: dict) -> Prompt:
     where = f"{manifest.dataset}: prompt {prompt.prompt_id}"
     if prompt.category not in CATEGORIES:
         raise DataError(f"{where} has category {prompt.category!r}, not one of {CATEGORIES}")
+    if prompt.wording not in CATEGORY_TO_WORDINGS[prompt.category]:
+        raise DataError(f"{where}: wording {prompt.wording!r} is not one of {CATEGORY_TO_WORDINGS[prompt.category]}")
     if not prompt.lesion_ids or len(set(prompt.lesion_ids)) != len(prompt.lesion_ids):
         raise DataError(f"{where} must list distinct lesion ids, at least one")
     if (prompt.category == SINGLE_LESION) != (len(prompt.lesion_ids) == 1) and prompt.category != WHOLE_ORGAN:

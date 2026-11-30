@@ -34,18 +34,18 @@ SCANS = {
 }
 PROMPTS = {
     "LIDC-IDRI": [
-        ("s1", 0, "whole_organ", "lung", "basic", [1, 2], True),
-        ("s1", 1, "single_lesion", "lung", "basic", [1], True),
-        ("s1", 2, "single_lesion", "lung", "basic", [1], False),
-        ("s1", 3, "single_lesion", "lung", "measured", [2], False),
-        ("s1", 4, "multiple_lesions", "lung", "basic", [1, 2], True),
-        ("s2", 0, "whole_organ", "lung", "noun_final", [1], False),
-        ("s2", 1, "single_lesion", "lung", "basic", [1], True),
+        ("s1", 0, "whole_organ", "lung", "Organ (name)", [1, 2], True),
+        ("s1", 1, "single_lesion", "lung", "Region", [1], True),
+        ("s1", 2, "single_lesion", "lung", "Region", [1], False),
+        ("s1", 3, "single_lesion", "lung", "Region + Size", [2], False),
+        ("s1", 4, "multiple_lesions", "lung", "Region", [1, 2], True),
+        ("s2", 0, "whole_organ", "lung", "Organ (adjective)", [1], False),
+        ("s2", 1, "single_lesion", "lung", "Region", [1], True),
     ],
     "AbdomenAtlas-3.0": [
-        ("a1", 0, "whole_organ", "liver", "basic", [1], True),
-        ("a1", 1, "whole_organ", "kidney", "basic", [2], True),
-        ("a1", 2, "single_lesion", "liver", "relative (discriminating)", [1], True),
+        ("a1", 0, "whole_organ", "liver", "Organ (name)", [1], True),
+        ("a1", 1, "whole_organ", "kidney", "Organ (adjective)", [2], True),
+        ("a1", 2, "single_lesion", "liver", "Region + Position (required)", [1], True),
     ],
 }
 
@@ -111,8 +111,8 @@ def test_the_ground_truth_scores_full(tmp_path, data_dir):
 def test_units_fold_paraphrases_and_whole_organ_wordings(tmp_path, data_dir):
     _, tables = _evaluate(data_dir, _oracle(data_dir, tmp_path / "pred"))
     assert _row(tables, "LIDC-IDRI", "whole_organ", "all")["n"] == 2
-    assert _row(tables, "LIDC-IDRI", "single_lesion", "basic")["n"] == 2
-    assert _row(tables, "pooled", "single_lesion", "basic")["n"] == 2
+    assert _row(tables, "LIDC-IDRI", "single_lesion", "Region")["n"] == 2
+    assert _row(tables, "pooled", "single_lesion", "Region")["n"] == 2
     assert _row(tables, "pooled", "whole_organ", "all")["n"] == 4
     assert _row(tables, "pooled", "all", "all")["n"] == 5
 
@@ -135,7 +135,7 @@ def test_a_spurious_blob_is_a_false_positive(tmp_path, data_dir):
     row = tables.prompts.set_index("prompt_id").loc["s2-001"]
     assert (row["tp"], row["fp"], row["n_pred"]) == (1, 1, 2)
     assert row["dice"] == pytest.approx(2 * 27 / (27 + 54))
-    assert _row(tables, "LIDC-IDRI", "single_lesion", "basic")["precision"] == pytest.approx((1 + 0.5) / 2)
+    assert _row(tables, "LIDC-IDRI", "single_lesion", "Region")["precision"] == pytest.approx((1 + 0.5) / 2)
 
 
 def test_masks_off_the_image_grid_are_refused(tmp_path, data_dir):
@@ -206,7 +206,7 @@ def test_the_whole_organ_reference_pays_for_the_lesions_a_prompt_excludes(tmp_pa
     assert prompts.loc["s1-001", "f1_whole_organ_pred"] == pytest.approx(2 / 3)
     assert prompts.loc["s1-004", "dice_whole_organ_pred"] == 1.0
     assert prompts.loc["s1-000", "n_whole_organ_prompts"] == 0
-    basic = _grounding(tables, "LIDC-IDRI", "single_lesion", "basic")
+    basic = _grounding(tables, "LIDC-IDRI", "single_lesion", "Region")
     assert basic["n"] == 2
     assert basic["dice_whole_organ_pred"] == pytest.approx((2 * 64 / 253 + 1) / 2)
     assert basic["benefit_f1"] == pytest.approx(1 - (2 / 3 + 1) / 2)
@@ -241,7 +241,7 @@ def test_a_grounded_prompt_without_a_whole_organ_prompt_is_its_own_reference(tmp
     row = tables.prompts.set_index("prompt_id").loc["s2-001"]
     assert row["n_whole_organ_prompts"] == 0
     assert (row["dice_whole_organ_pred"], row["f1_whole_organ_pred"]) == (row["dice"], 0.0)
-    assert _grounding(tables, "LIDC-IDRI", "single_lesion", "basic")["n"] == 2
+    assert _grounding(tables, "LIDC-IDRI", "single_lesion", "Region")["n"] == 2
 
 
 def test_all_prompts_weighs_the_whole_organ_and_the_grounded_rows_by_their_units(tmp_path, data_dir):
@@ -267,3 +267,13 @@ def test_components_of_prompts_out_of_the_table_do_not_shift_the_size_scores(tmp
     )
     got = size_scores(size_units(kept, lesions, components), model_scores(kept, lesions))
     assert got.equals(expected)
+
+
+def test_a_wording_outside_its_category_is_refused(tmp_path, data_dir):
+    from lesionloc_bodyct.data import DataError
+
+    prompts = data_dir / "LIDC-IDRI" / "seg" / "prompts.jsonl"
+    prompts.write_text(prompts.read_text().replace('"Region + Size"', '"basic"'))
+    write_manifest(data_dir / "LIDC-IDRI", "LIDC-IDRI")
+    with pytest.raises(DataError, match="wording 'basic'"):
+        _evaluate(data_dir, _oracle(data_dir, tmp_path / "pred"))
