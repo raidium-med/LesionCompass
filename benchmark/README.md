@@ -1,0 +1,129 @@
+# LesionLoc-BodyCT
+
+The scorer of the LesionLoc-BodyCT benchmark, on CT scans of LIDC-IDRI and AbdomenAtlas 3.0. It has two tasks, scored
+apart:
+
+- **Segmentation**: segment the lesions a location-grounded prompt designates ("nodules in the right upper lobe",
+  "the largest hepatic lesion").
+- **VQA**: answer yes / no, multiple-choice and open questions about the lesions of a 3D CT scan.
+
+The test set, ground truth included, is released on Hugging Face (link to come). Run your model on it, write its
+predictions in the format below, and this package computes the benchmark's metrics.
+
+## Install
+
+Python 3.11 or later.
+
+```bash
+pip install "git+https://github.com/raidium-med/LesionCompass#subdirectory=benchmark"
+```
+
+For development, from `benchmark/`: `uv sync`, then `uv run pytest`.
+
+## Data
+
+Download the test set into a directory. It holds one directory per dataset (`LIDC-IDRI/`, `AbdomenAtlas-3.0/`),
+whose layout is described in [DATA_FORMAT.md](DATA_FORMAT.md). The scorer checks every file it reads against the
+dataset's `manifest.json`.
+
+## Segmentation
+
+**Input**: the CT `images/<scan_id>.nii.gz`, and the prompts of `seg/prompts.jsonl` (`prompt_id`, `scan_id`, `text`).
+The images are at their native spacing, in the closest canonical RAS orientation.
+
+**Submission**: a directory, or a zip of it, holding one binary mask per prompt:
+
+```
+<dataset>/<scan_id>/<prompt_id>.nii.gz
+```
+
+- A mask must be on the grid of its image: same shape, same affine. Any non-zero voxel is foreground.
+- A prompt without a mask is scored as an empty prediction.
+- A mask of an unknown prompt is an error, to catch typos.
+
+```bash
+lesionloc-bodyct seg --data-dir <test set> --pred <submission dir or zip> --out <output dir> [--workers 8]
+```
+
+**Metrics** (per prompt, then averaged; definitions in `src/lesionloc_bodyct/seg/metrics.py` and `scores.py`):
+
+- **Dice**: the voxel Dice of the prompt's mask.
+- **Lesion level**: the prompt's mask is split into its lesions, and the prediction into its connected components. A
+  lesion is *found* when the predicted components cover at least 20 % of it; a component is a *false positive* when
+  less than 20 % of it lies on the prompt's lesions. Recall is the share of lesions found, precision the share of
+  components that are not false positives, F1 their harmonic mean, and Dice if found the mean Dice of the lesions
+  found.
+- **Averaging**: per prompt category (whole organ, single lesion, multiple lesions), wording and organ. The paraphrases
+  of a prompt are averaged first, so that each set of lesions designated in a scan counts once. Organs are pooled,
+  each weighted by its number of such units. *Grounded* averages, per organ, its categories (each
+  counting once); *All prompts* is the mean of *Whole organ* and *Grounded*, weighted by their units. Scores per
+  lesion size (< 8, 8–16, ≥ 16 mm) are given too.
+- **Grounding benefit**: a grounded prompt (single or multiple lesions) is also scored with the predictions of its
+  organ's whole-organ prompts, against its own lesions. The mean of those scores is its whole-organ reference, and the
+  benefit is the prompt's score minus that reference. A model that ignores the location gains nothing; one that reads
+  it improves whenever the organ holds other lesions. A grounded prompt whose organ has no whole-organ prompt in the
+  scan takes its own score as reference. The single-lesion prompts are also split by whether their scan holds one
+  lesion or several.
+
+**Outputs**:
+
+- `metrics.md` and `metrics.json`;
+- `summary.csv` (All prompts, Whole organ, Grounded, Grounded (whole-organ pred.), Grounding benefit), `scores.csv`,
+  `grounding.csv` and `scores_by_size.csv`, per dataset and pooled;
+- `prompts.csv`, `lesions.csv` and `components.csv`, one row per prompt, per lesion and per predicted component.
+
+## VQA
+
+**Input**: the CT images and the questions of `vqa/questions.jsonl` (`id`, `scan_id`, `question`, `format`,
+`options`). A multiple choice lists its options after the question. The paper asked each model the question followed
+by one of these instructions:
+
+| Format | Instruction |
+|---|---|
+| `closed` | `Answer with yes or no.` |
+| `mcq` | `Answer with the letter of the correct option.` |
+| `open` | `Answer the question using a single word or phrase.` |
+
+**Submission**: a JSON lines file, or a zip of such files, with one line per question:
+
+```json
+{"id": "a1b2c3d4e5-01", "answer": "A"}
+```
+
+- The answer is the model's text. The scorer reads it strictly: `yes` or `no`; the letter of an option (or the one
+  option the text names); for an open question, the one count, side, lung lobe, liver segment or kidney the text
+  commits to. Reasoning is ignored: a `<think>…</think>` block, or all the text up to the last
+  `</think>`.
+- An answer that cannot be read, or is missing, counts as wrong. Its share is reported.
+- An answer to an unknown question, or two answers to the same question, are errors.
+
+```bash
+lesionloc-bodyct vqa --data-dir <test set> --pred <answers.jsonl or zip> --out <output dir>
+```
+
+**Metrics** (definitions in `src/lesionloc_bodyct/vqa/metrics.py`), per dataset and pooled:
+
+- accuracy on the simple tier (an entry check: a large lesion alone in its scan), then on the main tier's closed,
+  multiple-choice and open questions, with their micro (per question) and macro (per format) averages;
+- 95 % intervals over 1,000 resamples of the scans;
+- references: chance (closed and multiple choice) and the per-question-type prior (the training split's most frequent
+  answer per question type), with the gain over the prior;
+- the main tier's accuracy by question family, organ and lesion size.
+
+**Outputs**: `metrics.md`, `metrics.json`, and `questions.csv`, one row per question.
+
+## Subsets
+
+`--subset short` scores the short subset only: for segmentation, one prompt per scan, organ and category; for VQA, one
+closed question and one multiple choice per scan and tier. It allows quicker runs. Results on the short subset and on
+the full test set are not comparable.
+
+## License
+
+The code is released under the Apache 2.0 license ([LICENSE](../LICENSE)). The data keep their own licenses: AbdomenAtlas 3.0 is released
+under CC BY-NC-SA 4.0, and LIDC-IDRI under CC BY 3.0. LIDC-IDRI users must cite its data
+(doi:10.7937/K9/TCIA.2015.LO9QL9SX) and acknowledge The Cancer Imaging Archive.
+
+## Citation
+
+To come.
