@@ -1,0 +1,39 @@
+[project]
+name = "lesionloc-bodyct"
+version = "0.1.0"
+description = "Scorer for the LesionLoc-BodyCT benchmark: location-grounded lesion segmentation and 3D CT VQA"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+dependencies = [
+    "connected-components-3d>=3.12",
+    "nibabel>=5.0",
+    "numpy>=1.24",
+    "pandas>=2.0",
+    "scipy>=1.10",
+]
+
+[project.scripts]
+lesionloc-bodyct = "lesionloc_bodyct.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8.0", "ruff>=0.8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+exclude-newer = "7 days"
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+extend-select = ["C901", "E", "F", "I", "SIM", "ARG", "PTH", "PERF"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
