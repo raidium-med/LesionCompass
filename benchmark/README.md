@@ -26,6 +26,19 @@ Download the test set into a directory. It holds one directory per dataset (`LID
 whose layout is described in [DATA_FORMAT.md](DATA_FORMAT.md). The scorer checks every file it reads against the
 dataset's `manifest.json`.
 
+## Preprocessing
+
+The images follow the method that built the benchmark, which works on the scans as they are: it computes lesion
+instances and anatomical regions without resampling. So the only preprocessing is the orientation:
+
+- each CT is the source dataset's volume (AbdomenAtlas 3.0, LIDC-IDRI) at its native voxel spacing, in Hounsfield
+  units, never resampled, cropped or windowed;
+- it is reoriented to the closest canonical RAS orientation (`nibabel.as_closest_canonical`): axes are only permuted
+  and flipped, so no voxel value changes;
+- the ground-truth masks are on the same grid.
+
+A model may resample or crop the image as it needs, but must return each mask on the image's grid.
+
 ## Segmentation
 
 **Input**: the CT `images/<scan_id>.nii.gz`, and the prompts of `seg/prompts.jsonl` (`prompt_id`, `scan_id`, `text`).
