@@ -17,7 +17,7 @@ dependencies = [
 lesionloc-bodyct = "lesionloc_bodyct.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8.0", "ruff>=0.8"]
+dev = ["pre-commit>=3.5", "pytest>=8.0"]
 
 [build-system]
 requires = ["hatchling"]
@@ -25,15 +25,6 @@ build-backend = "hatchling.build"
 
 [tool.uv]
 exclude-newer = "7 days"
-
-[tool.ruff]
-line-length = 120
-
-[tool.ruff.lint]
-extend-select = ["C901", "E", "F", "I", "SIM", "ARG", "PTH", "PERF"]
-
-[tool.ruff.lint.mccabe]
-max-complexity = 15
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

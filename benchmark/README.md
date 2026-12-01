@@ -18,7 +18,8 @@ Python 3.11 or later.
 pip install "git+https://github.com/raidium-med/LesionCompass#subdirectory=benchmark"
 ```
 
-For development, from `benchmark/`: `uv sync`, then `uv run pytest`.
+For development, from `benchmark/`: `uv sync`, `uv run pre-commit install` (the repository's hooks: ruff, black,
+isort, as in the Raidium monorepo), then `uv run pytest`.
 
 ## Data
 

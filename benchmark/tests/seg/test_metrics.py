@@ -1,13 +1,7 @@
 import numpy as np
 import pytest
 
-from lesionloc_bodyct.seg.metrics import (
-    bounding_box,
-    merge_fragments,
-    paste,
-    prompt_metrics,
-    voxel_dice,
-)
+from lesionloc_bodyct.seg.metrics import bounding_box, merge_fragments, paste, prompt_metrics, voxel_dice
 
 SHAPE = (40, 40, 40)
 SPACING = (1.0, 1.0, 1.0)

@@ -3,9 +3,9 @@ name: benchmark-ci
 on:
   push:
     branches: [main]
-    paths: ["benchmark/**", ".github/workflows/benchmark-ci.yaml"]
+    paths: ["benchmark/**", "checks/**", ".pre-commit-config.yaml", ".github/workflows/benchmark-ci.yaml"]
   pull_request:
-    paths: ["benchmark/**", ".github/workflows/benchmark-ci.yaml"]
+    paths: ["benchmark/**", "checks/**", ".pre-commit-config.yaml", ".github/workflows/benchmark-ci.yaml"]
 
 defaults:
   run:
@@ -23,6 +23,5 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: uv sync --locked
-      - run: uv run ruff check .
-      - run: uv run ruff format --check .
+      - run: uv run pre-commit run --all-files --show-diff-on-failure
       - run: uv run pytest -q
