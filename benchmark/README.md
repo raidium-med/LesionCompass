@@ -56,7 +56,7 @@ The images are at their native spacing, in the closest canonical RAS orientation
 - A mask of an unknown prompt is an error, to catch typos.
 
 ```bash
-lesionloc-bodyct seg --data-dir <test set> --pred <submission dir or zip> --out <output dir> [--workers 8]
+lesionloc-bodyct seg --data-dir <data dir> --pred <submission dir or zip> --out <output dir> [--workers 8]
 ```
 
 **Metrics** (per prompt, then averaged; definitions in `src/lesionloc_bodyct/seg/metrics.py` and `scores.py`):
@@ -112,7 +112,7 @@ by one of these instructions:
 - An answer to an unknown question, or two answers to the same question, are errors.
 
 ```bash
-lesionloc-bodyct vqa --data-dir <test set> --pred <answers.jsonl or zip> --out <output dir>
+lesionloc-bodyct vqa --data-dir <data dir> --pred <answers.jsonl or zip> --out <output dir>
 ```
 
 **Metrics** (definitions in `src/lesionloc_bodyct/vqa/metrics.py`), per dataset and pooled:
@@ -126,11 +126,14 @@ lesionloc-bodyct vqa --data-dir <test set> --pred <answers.jsonl or zip> --out <
 
 **Outputs**: `metrics.md`, `metrics.json`, and `questions.csv`, one row per question.
 
-## Subsets
+## Splits and subsets
 
-`--subset short` scores the short subset only: for segmentation, one prompt per scan, organ and category; for VQA, one
-closed question and one multiple choice per scan and tier. It allows quicker runs. Results on the short subset and on
-the full test set are not comparable.
+Both commands score one split: `--split test` (the default) for the benchmark, `--split val` to evaluate on the
+validation split, when the data holds it. A submission then needs only the predictions of that split.
+
+`--subset short` scores the split's short subset only: for segmentation, one prompt per scan, organ and category; for
+VQA, one closed question and one multiple choice per scan and tier. It allows quicker runs. Results on a short subset
+and on its full split are not comparable.
 
 ## License
 

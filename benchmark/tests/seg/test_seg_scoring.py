@@ -8,8 +8,8 @@ import numpy as np
 import pytest
 
 from lesionloc_bodyct.cli import main
-from lesionloc_bodyct.data import read_manifests
-from lesionloc_bodyct.seg.report import evaluate
+from lesionloc_bodyct.data import DataError, read_manifests
+from lesionloc_bodyct.seg.report import evaluate, markdown
 from lesionloc_bodyct.seg.submission import SubmissionError
 from tests.helpers import write_jsonl, write_manifest
 
@@ -29,6 +29,7 @@ SCANS = {
     "LIDC-IDRI": {
         "s1": {1: ((3, 3, 3), 4), 2: ((15, 12, 8), 5)},
         "s2": {1: ((10, 10, 10), 3)},
+        "v1": {1: ((5, 5, 5), 4)},
     },
     "AbdomenAtlas-3.0": {"a1": {1: ((2, 2, 2), 6), 2: ((20, 15, 10), 4)}},
 }
@@ -41,6 +42,8 @@ PROMPTS = {
         ("s1", 4, "multiple_lesions", "lung", "Region", [1, 2], True),
         ("s2", 0, "whole_organ", "lung", "Organ (adjective)", [1], False),
         ("s2", 1, "single_lesion", "lung", "Region", [1], True),
+        ("v1", 0, "whole_organ", "lung", "Organ (name)", [1], True),
+        ("v1", 1, "single_lesion", "lung", "Region", [1], False),
     ],
     "AbdomenAtlas-3.0": [
         ("a1", 0, "whole_organ", "liver", "Organ (name)", [1], True),
@@ -48,6 +51,7 @@ PROMPTS = {
         ("a1", 2, "single_lesion", "liver", "Region + Position (required)", [1], True),
     ],
 }
+SCAN_TO_SPLIT = {"v1": "val"}
 
 
 def _mask(dataset: str, scan: str, lesion_ids: list[int]) -> np.ndarray:
@@ -75,6 +79,7 @@ def data_dir(tmp_path: Path) -> Path:
                     "organ": organ,
                     "wording": wording,
                     "lesion_ids": ids,
+                    "split": SCAN_TO_SPLIT.get(scan, "test"),
                     "short": short,
                 }
             )
@@ -90,9 +95,8 @@ def _oracle(data_dir: Path, out: Path) -> Path:
     return out
 
 
-def _evaluate(data_dir: Path, pred: Path, subset: str = "full", workers: int = 1):
-    manifests_list = read_manifests(data_dir)
-    return evaluate(manifests_list, manifests_list, pred, subset, workers)
+def _evaluate(data_dir: Path, pred: Path, split: str = "test", subset: str = "full", workers: int = 1, datasets=None):
+    return evaluate(read_manifests(data_dir, datasets), read_manifests(data_dir), pred, split, subset, workers)
 
 
 def _row(tables, scope: str, category: str, wording: str, organ: str = "global"):
@@ -171,6 +175,29 @@ def test_the_short_subset_scores_its_prompts_only(tmp_path, data_dir):
     assert result["submission"]["n_prompts"] == 7
     expected = {"s1-000", "s1-001", "s1-004", "s2-001", "a1-000", "a1-001", "a1-002"}
     assert set(tables.prompts["prompt_id"]) == expected
+
+
+def test_the_val_split_is_scored_on_its_own(tmp_path, data_dir):
+    pred = _oracle(data_dir, tmp_path / "pred")
+    result, tables = _evaluate(data_dir, pred, split="val", datasets=["LIDC-IDRI"])
+    assert result["split"] == "val"
+    assert set(tables.prompts["prompt_id"]) == {"v1-000", "v1-001"}
+    short_result, short = _evaluate(data_dir, pred, split="val", subset="short", datasets=["LIDC-IDRI"])
+    assert set(short.prompts["prompt_id"]) == {"v1-000"}
+    assert "| Whole organ | 1 | 100.0 | 100.0 |" in markdown(short_result, short)
+    _, test = _evaluate(data_dir, pred)
+    assert "v1" not in set(test.prompts["scan_id"])
+
+
+def test_a_dataset_without_the_split_or_a_scan_in_two_splits_is_refused(tmp_path, data_dir):
+    pred = _oracle(data_dir, tmp_path / "pred")
+    with pytest.raises(DataError, match="AbdomenAtlas-3.0 holds no prompt in the val split"):
+        _evaluate(data_dir, pred, split="val")
+    prompts = data_dir / "LIDC-IDRI" / "seg" / "prompts.jsonl"
+    prompts.write_text(prompts.read_text().replace('"split": "test"', '"split": "val"', 1))
+    write_manifest(data_dir / "LIDC-IDRI", "LIDC-IDRI")
+    with pytest.raises(DataError, match="puts scan s1 in two splits"):
+        _evaluate(data_dir, pred)
 
 
 def test_workers_give_the_same_tables(tmp_path, data_dir):
@@ -270,8 +297,6 @@ def test_components_of_prompts_out_of_the_table_do_not_shift_the_size_scores(tmp
 
 
 def test_a_wording_outside_its_category_is_refused(tmp_path, data_dir):
-    from lesionloc_bodyct.data import DataError
-
     prompts = data_dir / "LIDC-IDRI" / "seg" / "prompts.jsonl"
     prompts.write_text(prompts.read_text().replace('"Region + Size"', '"basic"'))
     write_manifest(data_dir / "LIDC-IDRI", "LIDC-IDRI")

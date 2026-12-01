@@ -83,18 +83,25 @@ def grounding_scores(units: pd.DataFrame) -> pd.DataFrame:
     return _with_benefit(pd.concat([by_organ, pooled, every, *by_scan_rows]))
 
 
+def _rows_of(table: pd.DataFrame, category: str) -> pd.DataFrame:
+    """The (category, `all`) rows by organ; none when the scored prompts hold no such category."""
+    index = table.index
+    chosen = (index.get_level_values("category") == category) & (index.get_level_values("wording") == ALL)
+    return table[chosen].droplevel(["category", "wording"])
+
+
 def summary(scores: pd.DataFrame, grounding: pd.DataFrame) -> pd.DataFrame:
     """The paper's summary rows per organ and over all of them (`global`): the whole organ, the grounded categories
     (`all`), every prompt (the mean of those two, weighted by their units), the grounded categories' whole-organ
     reference and the grounding benefit."""
-    whole_organ = scores.xs((WHOLE_ORGAN, ALL), level=["category", "wording"])[["dice", "f1", "n"]]
-    grounded = scores.xs((ALL, ALL), level=["category", "wording"])[["dice", "f1", "n"]]
+    whole_organ = _rows_of(scores, WHOLE_ORGAN)[["dice", "f1", "n"]]
+    grounded = _rows_of(scores, ALL)[["dice", "f1", "n"]]
     both = pd.concat([whole_organ, grounded])
     weighted = both[["dice", "f1"]].mul(both["n"], axis=0).groupby(level="organ").sum()
     every = weighted.div(both.groupby(level="organ")["n"].sum(), axis=0).join(both.groupby(level="organ")["n"].sum())
     rows = {SUMMARY_ROWS[0]: every, SUMMARY_ROWS[1]: whole_organ, SUMMARY_ROWS[2]: grounded}
     if not grounding.empty:
-        totals = grounding.xs((ALL, ALL), level=["category", "wording"])
+        totals = _rows_of(grounding, ALL)
         reference = totals[["dice_whole_organ_pred", "f1_whole_organ_pred", "n"]]
         rows[SUMMARY_ROWS[3]] = reference.rename(columns={"dice_whole_organ_pred": "dice", "f1_whole_organ_pred": "f1"})
         benefit = totals[["benefit_dice", "benefit_f1", "n"]]

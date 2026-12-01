@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 
 from lesionloc_bodyct import __version__
-from lesionloc_bodyct.data import DataError, Manifest
+from lesionloc_bodyct.data import DataError, Manifest, select
 from lesionloc_bodyct.seg.grounding import (
     SCAN_LESIONS_CATEGORY,
     SUMMARY_ROWS,
@@ -35,7 +35,6 @@ from lesionloc_bodyct.seg.sizes import size_scores, size_units
 from lesionloc_bodyct.seg.submission import Submission, SubmissionError
 
 POOLED = "pooled"
-SUBSETS = ("full", "short")
 AFFINE_TOLERANCE = 1e-3
 SCORE_KEYS = tuple(SCORE_KEY_COLUMNS)
 TAXONOMY_COLUMNS = ("dataset", "scan_id", "prompt_id", "organ", "category", "wording", "group_key")
@@ -188,13 +187,12 @@ def evaluate(
     manifests_list: list[Manifest],
     known_manifests_list: list[Manifest],
     submission_path: Path,
-    subset: str,
+    split: str = "test",
+    subset: str = "full",
     workers: int = 1,
 ) -> tuple[dict[str, Any], Tables]:
-    """The metrics of a submission on the datasets of ``manifests_list``. Its files must all be prompts of
+    """The metrics of a submission on a split of the datasets of ``manifests_list``. Its files must all be prompts of
     ``known_manifests_list``, every dataset of the data directory, so that a typo is caught whatever is scored."""
-    if subset not in SUBSETS:
-        raise ValueError(f"unknown subset {subset!r}; choose among {SUBSETS}")
     known_names_list = [manifest.dataset for manifest in known_manifests_list]
     submission = Submission(submission_path, known_names_list)
     known_keys = {
@@ -209,10 +207,11 @@ def evaluate(
     for manifest in manifests_list:
         scan_to_prompts: dict[str, list[Prompt]] = defaultdict(list)
         scan_to_lesion_ids: dict[str, set[int]] = defaultdict(set)
-        for prompt in load_prompts(manifest):
+        prompts_list = load_prompts(manifest)
+        for prompt in prompts_list:
             scan_to_lesion_ids[prompt.scan_id].update(prompt.lesion_ids)
-            if subset == "full" or prompt.short:
-                scan_to_prompts[prompt.scan_id].append(prompt)
+        for prompt in select(manifest.dataset, prompts_list, split, subset, "prompt"):
+            scan_to_prompts[prompt.scan_id].append(prompt)
         scan_to_lesion_count.update({(manifest.dataset, scan): len(ids) for scan, ids in scan_to_lesion_ids.items()})
         jobs_list += [(manifest, ps, submission_path, known_names_list) for ps in scan_to_prompts.values()]
     if workers > 1:
@@ -245,8 +244,9 @@ def evaluate(
     result = {
         "task": "seg",
         "scorer_version": __version__,
+        "split": split,
         "subset": subset,
-        "datasets": [{"name": m.dataset, "version": m.version, "split": m.split} for m in manifests_list],
+        "datasets": [{"name": m.dataset, "version": m.version} for m in manifests_list],
         "submission": {
             "path": submission_path.name,
             "n_prompts": len(prompts),
@@ -336,7 +336,7 @@ def markdown(result: dict[str, Any], tables: Tables) -> str:
     lines_list = [
         "# LesionLoc-BodyCT: segmentation",
         "",
-        f"Subset: {result['subset']}. Datasets: {datasets}. Scorer {result['scorer_version']}.",
+        f"Split: {result['split']} ({result['subset']}). Datasets: {datasets}. Scorer {result['scorer_version']}.",
         "",
         counts,
         "",

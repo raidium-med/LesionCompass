@@ -6,13 +6,12 @@ from pathlib import Path
 from typing import Any
 
 from lesionloc_bodyct import __version__
-from lesionloc_bodyct.data import Manifest
+from lesionloc_bodyct.data import Manifest, select
 from lesionloc_bodyct.vqa.metrics import COLUMNS, Scored, breakdowns, score_questions, summarize
 from lesionloc_bodyct.vqa.questions import Question, load_questions
 from lesionloc_bodyct.vqa.submission import SubmissionError, read_submission
 
 POOLED = "pooled"
-SUBSETS = ("full", "short")
 COLUMN_NAMES = {
     "simple": "Simple",
     "closed": "Closed",
@@ -40,12 +39,14 @@ QUESTION_COLUMNS = (
 
 
 def evaluate(
-    manifests_list: list[Manifest], known_manifests_list: list[Manifest], submission_path: Path, subset: str
+    manifests_list: list[Manifest],
+    known_manifests_list: list[Manifest],
+    submission_path: Path,
+    split: str = "test",
+    subset: str = "full",
 ) -> tuple[dict[str, Any], list[Scored]]:
-    """The metrics of a submission on the datasets of ``manifests_list``. Its ids must all be questions of
+    """The metrics of a submission on a split of the datasets of ``manifests_list``. Its ids must all be questions of
     ``known_manifests_list``, every dataset of the data directory, so that a typo is caught whatever is scored."""
-    if subset not in SUBSETS:
-        raise ValueError(f"unknown subset {subset!r}; choose among {SUBSETS}")
     id_to_submitted = read_submission(submission_path)
     known_ids = {question.id for manifest in known_manifests_list for question in load_questions(manifest)}
     unknown_list = sorted(set(id_to_submitted) - known_ids)
@@ -53,8 +54,9 @@ def evaluate(
         raise SubmissionError(f"{len(unknown_list)} answers to unknown questions, e.g. {unknown_list[:3]}")
     dataset_to_questions: dict[str, list[Question]] = {}
     for manifest in manifests_list:
-        questions_list = load_questions(manifest)
-        dataset_to_questions[manifest.dataset] = [q for q in questions_list if subset == "full" or q.short]
+        dataset_to_questions[manifest.dataset] = select(
+            manifest.dataset, load_questions(manifest), split, subset, "question"
+        )
     dataset_to_scored = {name: score_questions(qs, id_to_submitted) for name, qs in dataset_to_questions.items()}
     scope_to_scored = dict(dataset_to_scored)
     if len(dataset_to_scored) > 1:
@@ -63,8 +65,9 @@ def evaluate(
     result = {
         "task": "vqa",
         "scorer_version": __version__,
+        "split": split,
         "subset": subset,
-        "datasets": [{"name": m.dataset, "version": m.version, "split": m.split} for m in manifests_list],
+        "datasets": [{"name": m.dataset, "version": m.version} for m in manifests_list],
         "submission": {
             "path": submission_path.name,
             "n_questions": len(all_scored_list),
@@ -154,7 +157,7 @@ def markdown(result: dict[str, Any]) -> str:
     lines_list = [
         "# LesionLoc-BodyCT: VQA",
         "",
-        f"Subset: {result['subset']}. Datasets: {datasets}. Scorer {result['scorer_version']}.",
+        f"Split: {result['split']} ({result['subset']}). Datasets: {datasets}. Scorer {result['scorer_version']}.",
         "",
         counts,
         "",

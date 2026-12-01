@@ -4,7 +4,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from lesionloc_bodyct.data import DataError, read_manifests
+from lesionloc_bodyct.data import SPLITS, SUBSETS, DataError, read_manifests
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -18,7 +18,8 @@ def _parser() -> argparse.ArgumentParser:
         sub.add_argument("--data-dir", type=Path, required=True, help="the released test set (DATA_FORMAT.md)")
         sub.add_argument("--pred", type=Path, required=True, help=pred_help)
         sub.add_argument("--out", type=Path, required=True, help="where to write the metrics")
-        sub.add_argument("--subset", choices=("full", "short"), default="full")
+        sub.add_argument("--split", choices=SPLITS, default="test", help="the split to score (default: test)")
+        sub.add_argument("--subset", choices=SUBSETS, default="full", help="the whole split or its short subset")
         sub.add_argument("--datasets", nargs="+", help="score only these datasets (default: all)")
         if task == "seg":
             sub.add_argument("--workers", type=int, default=1, help="scans scored in parallel")
@@ -33,12 +34,14 @@ def main(argv: list[str] | None = None) -> int:
         if args.task == "vqa":
             from lesionloc_bodyct.vqa.report import evaluate, write_report
 
-            result, scored_list = evaluate(manifests_list, known_manifests_list, args.pred, args.subset)
+            result, scored_list = evaluate(manifests_list, known_manifests_list, args.pred, args.split, args.subset)
             write_report(result, scored_list, args.out)
         else:
             from lesionloc_bodyct.seg.report import evaluate, write_report
 
-            result, tables = evaluate(manifests_list, known_manifests_list, args.pred, args.subset, args.workers)
+            result, tables = evaluate(
+                manifests_list, known_manifests_list, args.pred, args.split, args.subset, args.workers
+            )
             write_report(result, tables, args.out)
     except (DataError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)

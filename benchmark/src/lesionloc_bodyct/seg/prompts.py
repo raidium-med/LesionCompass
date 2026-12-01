@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import nibabel as nib
 import numpy as np
 
-from lesionloc_bodyct.data import DataError, Manifest
+from lesionloc_bodyct.data import DataError, Manifest, check_splits
 
 PROMPTS_PATH = "seg/prompts.jsonl"
 WHOLE_ORGAN = "whole_organ"
@@ -30,6 +30,7 @@ class Prompt:
     organ: str
     wording: str
     lesion_ids: tuple[int, ...]
+    split: str
     short: bool
 
     @property
@@ -52,6 +53,7 @@ def _prompt(manifest: Manifest, record: dict) -> Prompt:
         organ=str(record["organ"]),
         wording=str(record["wording"]),
         lesion_ids=tuple(int(i) for i in record["lesion_ids"]),
+        split=str(record["split"]),
         short=bool(record["short"]),
     )
     where = f"{manifest.dataset}: prompt {prompt.prompt_id}"
@@ -71,6 +73,7 @@ def load_prompts(manifest: Manifest) -> list[Prompt]:
     ids_list = [prompt.prompt_id for prompt in prompts_list]
     if len(set(ids_list)) != len(ids_list):
         raise DataError(f"{manifest.dataset}: {PROMPTS_PATH} repeats prompt ids")
+    check_splits(manifest.dataset, PROMPTS_PATH, prompts_list)
     return prompts_list
 
 

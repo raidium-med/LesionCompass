@@ -1,4 +1,4 @@
-"""Write tiny dataset directories in the release format (DATA_FORMAT.md) for the tests."""
+"""Write tiny dataset directories in the format of DATA_FORMAT.md for the tests."""
 
 import hashlib
 import json
@@ -17,5 +17,5 @@ def write_manifest(dataset_dir: Path, dataset: str, version: str = "1.0.0") -> N
         for path in sorted(dataset_dir.rglob("*"))
         if path.is_file() and path.name != "manifest.json"
     }
-    manifest = {"dataset": dataset, "version": version, "split": "test", "counts": {}, "files": files}
+    manifest = {"dataset": dataset, "version": version, "counts": {}, "files": files}
     (dataset_dir / "manifest.json").write_text(json.dumps(manifest))

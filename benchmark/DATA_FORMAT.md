@@ -13,7 +13,7 @@ One directory per dataset, side by side under a data directory:
   AbdomenAtlas-3.0/
 ```
 
-Each dataset directory holds:
+Each dataset directory holds the splits it ships (`train`, `val`, `test`), side by side in the same files:
 
 ```
 manifest.json
@@ -23,6 +23,9 @@ seg/masks/<scan_id>/<prompt_id>.nii.gz     # ground truth: one binary mask per p
 vqa/questions.jsonl                        # model input: one question per line
 vqa/answers.jsonl                          # ground truth: one answer per question
 ```
+
+Every line of `seg/prompts.jsonl` and `vqa/questions.jsonl` names its split, and the lines of a scan all name the
+same. The scorer scores one split at a time (`--split`, `test` by default).
 
 The scorer reads `manifest.json`, `seg/prompts.jsonl` and `seg/masks/` for segmentation, and `manifest.json`,
 `vqa/questions.jsonl` and `vqa/answers.jsonl` for VQA. It never reads the images.
@@ -41,8 +44,7 @@ Predicted masks must be on the same grid: same shape, same affine.
 {
   "dataset": "LIDC-IDRI",
   "version": "1.0.0",
-  "split": "test",
-  "counts": {"scans": 82, "prompts": 2645, "prompts_short": 208, "questions": 785, "questions_short": 173},
+  "counts": {"test": {"scans": 82, "prompts": 2645, "prompts_short": 208, "questions": 785, "questions_short": 173}},
   "files": {"seg/prompts.jsonl": "<sha256>", "seg/masks/<scan_id>/<prompt_id>.nii.gz": "<sha256>", "...": "..."}
 }
 ```
@@ -63,7 +65,8 @@ against it, and records `dataset` and `version` in its output.
 | `organ` | str | `lung`, `liver`, `kidney`, `pancreas`, `colon` |
 | `wording` | str | How the prompt designates its lesions, among its category's wordings (below) |
 | `lesion_ids` | list[int] | The lesions the mask covers, by scan-level id: an id names the same lesion in every prompt of its scan |
-| `short` | bool | Whether the prompt belongs to the short subset |
+| `split` | str | The split of the prompt's scan: `train`, `val` or `test` |
+| `short` | bool | Whether the prompt belongs to the short subset of its split (val and test only) |
 
 - Every prompt designates at least one lesion. Prompts overlap: a lesion is named by its region's prompts, its organ's,
   and their paraphrases.
@@ -99,9 +102,11 @@ A mask covering a single lesion is that lesion, whole.
 | `format` | str | `closed` (yes / no), `mcq` (one correct option among 2 to 4), `open` (a word or a number) |
 | `question` | str | The question as asked; a multiple choice lists its options after it, one per line (`A. …`) |
 | `options` | list[str] | The options of a multiple choice, in letter order; empty otherwise |
-| `short` | bool | Whether the question belongs to the short subset |
+| `split` | str | The split of the question's scan: `train`, `val` or `test` |
+| `short` | bool | Whether the question belongs to the short subset of its split (val and test only) |
 
-**Short subset.** For each scan and tier, one closed question and one multiple choice. Open questions are never in it.
+**Short subset.** For each val or test scan and tier, one closed question and one multiple choice. Open questions are
+never in it.
 
 ### `vqa/answers.jsonl`
 

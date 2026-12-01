@@ -3,7 +3,7 @@
 
 from dataclasses import dataclass
 
-from lesionloc_bodyct.data import DataError, Manifest
+from lesionloc_bodyct.data import DataError, Manifest, check_splits
 from lesionloc_bodyct.vqa.parse import LETTERS
 
 QUESTIONS_PATH = "vqa/questions.jsonl"
@@ -23,6 +23,7 @@ class Question:
     format: str
     text: str
     options: tuple[str, ...]
+    split: str
     short: bool
     answer: str
     family: str
@@ -53,6 +54,7 @@ def _question(manifest: Manifest, record: dict, key: dict) -> Question:
         format=str(record["format"]),
         text=str(record["question"]),
         options=tuple(str(option) for option in record["options"]),
+        split=str(record["split"]),
         short=bool(record["short"]),
         answer=str(key["answer"]),
         family=str(key["family"]),
@@ -80,4 +82,6 @@ def load_questions(manifest: Manifest) -> list[Question]:
         raise DataError(f"{manifest.dataset}: {QUESTIONS_PATH} repeats question ids")
     if set(ids_list) != set(id_to_key):
         raise DataError(f"{manifest.dataset}: {QUESTIONS_PATH} and {ANSWERS_PATH} do not hold the same question ids")
-    return [_question(manifest, record, id_to_key[str(record["id"])]) for record in records_list]
+    questions_list = [_question(manifest, record, id_to_key[str(record["id"])]) for record in records_list]
+    check_splits(manifest.dataset, QUESTIONS_PATH, questions_list)
+    return questions_list

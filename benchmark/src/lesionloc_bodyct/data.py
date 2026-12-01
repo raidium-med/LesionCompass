@@ -1,12 +1,15 @@
-"""Read a dataset directory of the release (DATA_FORMAT.md) and check every file read against its manifest."""
+"""Read a dataset directory (DATA_FORMAT.md), check every file read against its manifest, and select a split."""
 
 import hashlib
 import json
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol, TypeVar
 
 MANIFEST_FILENAME = "manifest.json"
+SPLITS = ("train", "val", "test")
+SUBSETS = ("full", "short")
 
 
 class DataError(ValueError):
@@ -20,7 +23,6 @@ class Manifest:
     directory: Path
     dataset: str
     version: str
-    split: str
     path_to_sha256: dict[str, str]
 
     def read_bytes(self, relative_path: str) -> bytes:
@@ -46,14 +48,13 @@ def read_manifest(dataset_dir: Path) -> Manifest:
     if not path.is_file():
         raise DataError(f"{dataset_dir} holds no {MANIFEST_FILENAME}: not a dataset directory of the release")
     record = json.loads(path.read_text())
-    missing_list = [key for key in ("dataset", "version", "split", "files") if key not in record]
+    missing_list = [key for key in ("dataset", "version", "files") if key not in record]
     if missing_list:
         raise DataError(f"{path} lacks {missing_list}")
     return Manifest(
         directory=dataset_dir,
         dataset=str(record["dataset"]),
         version=str(record["version"]),
-        split=str(record["split"]),
         path_to_sha256={str(k): str(v) for k, v in record["files"].items()},
     )
 
@@ -70,3 +71,45 @@ def read_manifests(data_dir: Path, dataset_names_list: list[str] | None = None) 
             raise DataError(f"unknown datasets {unknown_list}; found {sorted(name_to_manifest)}")
         manifests_list = [name_to_manifest[name] for name in dataset_names_list]
     return manifests_list
+
+
+class Item(Protocol):
+    """A prompt or a question: what selecting a split needs of it."""
+
+    @property
+    def scan_id(self) -> str:
+        ...
+
+    @property
+    def split(self) -> str:
+        ...
+
+    @property
+    def short(self) -> bool:
+        ...
+
+
+ItemT = TypeVar("ItemT", bound=Item)
+
+
+def check_splits(dataset: str, path: str, items_list: Sequence[Item]) -> None:
+    """Every line names a known split, and the lines of a scan all name the same one."""
+    scan_to_split: dict[str, str] = {}
+    for item in items_list:
+        if item.split not in SPLITS:
+            raise DataError(f"{dataset}: {path} has split {item.split!r}, not one of {SPLITS}")
+        if scan_to_split.setdefault(item.scan_id, item.split) != item.split:
+            raise DataError(f"{dataset}: {path} puts scan {item.scan_id} in two splits")
+
+
+def select(dataset: str, items_list: Sequence[ItemT], split: str, subset: str, noun: str) -> list[ItemT]:
+    """The items of a split, all of them or its short subset; there must be some."""
+    if split not in SPLITS:
+        raise ValueError(f"unknown split {split!r}; choose among {SPLITS}")
+    if subset not in SUBSETS:
+        raise ValueError(f"unknown subset {subset!r}; choose among {SUBSETS}")
+    chosen_list = [item for item in items_list if item.split == split and (subset == "full" or item.short)]
+    if not chosen_list:
+        where = f"the short subset of the {split} split" if subset == "short" else f"the {split} split"
+        raise DataError(f"{dataset} holds no {noun} in {where}; leave it out with --datasets")
+    return chosen_list

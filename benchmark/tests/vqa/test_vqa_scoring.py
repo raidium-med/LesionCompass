@@ -18,8 +18,9 @@ def _question(scan: str, index: int, fmt: str, answer: str, tier: str = "main", 
     question_id = f"{scan}-{index:02d}"
     options = OPTIONS if fmt == "mcq" else []
     record = {"id": question_id, "scan_id": scan, "tier": tier, "format": fmt, "question": "Q?", "options": options}
+    record |= {"split": "val" if scan.startswith("v") else "test", "short": short}
     defaults = {"family": "presence", "organ": "lung", "size_mm": 12.0, "reference_answer": answer}
-    return {**record, "short": short}, {"id": question_id, "answer": answer, **defaults, **key}
+    return record, {"id": question_id, "answer": answer, **defaults, **key}
 
 
 def _write_vqa(dataset_dir: Path, name: str, pairs_list: list[tuple]) -> None:
@@ -41,7 +42,7 @@ def _pairs(scan: str) -> list[tuple]:
 @pytest.fixture
 def data_dir(tmp_path: Path) -> Path:
     root = tmp_path / "data"
-    _write_vqa(root / "LIDC-IDRI", "LIDC-IDRI", [p for scan in ("s1", "s2", "s3") for p in _pairs(scan)])
+    _write_vqa(root / "LIDC-IDRI", "LIDC-IDRI", [p for scan in ("s1", "s2", "s3", "v1") for p in _pairs(scan)])
     _write_vqa(root / "AbdomenAtlas-3.0", "AbdomenAtlas-3.0", [p for scan in ("a1", "a2") for p in _pairs(scan)])
     return root
 
@@ -56,9 +57,8 @@ def _oracle(data_dir: Path) -> dict[str, str]:
     return {q.id: q.answer for m in read_manifests(data_dir) for q in load_questions(m)}
 
 
-def _evaluate(data_dir: Path, submission: Path, subset: str = "full") -> dict:
-    manifests_list = read_manifests(data_dir)
-    return evaluate(manifests_list, manifests_list, submission, subset)[0]
+def _evaluate(data_dir: Path, submission: Path, split: str = "test", subset: str = "full", datasets=None) -> dict:
+    return evaluate(read_manifests(data_dir, datasets), read_manifests(data_dir), submission, split, subset)[0]
 
 
 def test_canonical_answers_score_every_column_full(tmp_path, data_dir):
@@ -110,6 +110,16 @@ def test_the_short_subset_scores_its_questions_only_and_averages_its_formats(tmp
     assert scope["columns"]["macro"]["n"] == 6
 
 
+def test_the_val_split_is_scored_on_its_own(tmp_path, data_dir):
+    submission = _submit(tmp_path, _oracle(data_dir))
+    result = _evaluate(data_dir, submission, split="val", datasets=["LIDC-IDRI"])
+    assert (result["split"], result["scopes"]["LIDC-IDRI"]["n_questions"]) == ("val", 5)
+    short = _evaluate(data_dir, submission, split="val", subset="short", datasets=["LIDC-IDRI"])
+    assert short["scopes"]["LIDC-IDRI"]["n_questions"] == 3
+    with pytest.raises(DataError, match="AbdomenAtlas-3.0 holds no question in the val split"):
+        _evaluate(data_dir, submission, split="val")
+
+
 def test_unknown_or_repeated_answers_are_refused(tmp_path, data_dir):
     with pytest.raises(SubmissionError, match="unknown questions"):
         _evaluate(data_dir, _submit(tmp_path, {"zz-00": "yes"}))
@@ -144,7 +154,7 @@ def test_size_bands():
 
     def band(size_mm):
         return Question(
-            "i", "d", "s", "main", "closed", "Q?", (), False, "yes", "presence", "lung", size_mm, None
+            "i", "d", "s", "main", "closed", "Q?", (), "test", False, "yes", "presence", "lung", size_mm, None
         ).size_band
 
     assert [band(s) for s in (None, 4.9, 5.0, 10.0, 19.9, 20.0)] == [
