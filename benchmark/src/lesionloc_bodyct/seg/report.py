@@ -232,6 +232,7 @@ def evaluate(
             columns=[*TAXONOMY_COLUMNS, "pred_idx", "volume_mm3", "lesion_share", "false_positive", "gt_idx"]
             + ["overlap_mm3"]
         )
+    tables["components"]["gt_idx"] = tables["components"]["gt_idx"].astype("Int64")
     scope_to_rows = {
         m.dataset: {name: t[t["dataset"] == m.dataset] for name, t in tables.items()} for m in manifests_list
     }
@@ -271,7 +272,7 @@ def _rows_json(table: pd.DataFrame, key_list: tuple[str, ...]) -> list[dict[str,
 
 def _category_label(category: str, wording: str) -> str:
     if category == ALL:
-        return "All grounded categories"
+        return "Grounded"
     if category == WHOLE_ORGAN:
         return CATEGORY_NAMES[category]
     if category == SCAN_LESIONS_CATEGORY:
@@ -297,14 +298,9 @@ def _scope_markdown(name: str, t: ScopeTables) -> list[str]:
         lines_list.append(
             f"| {row_name} | {int(row['n'])} | {_percent(row['dice'], signed)} | {_percent(row['f1'], signed)} |"
         )
-    lines_list += [
-        "",
-        "| Category | n | Dice | F1 | Dice if found | Recall | Precision | FP |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|",
-    ]
+    lines_list += ["", "| Category | n | Dice | F1 |", "|---|---:|---:|---:|"]
     for (category, wording), row in _ordered(t.scores.xs(GLOBAL_ORGAN, level="organ")).iterrows():
-        cells = [_percent(row[m]) for m in ("dice", "f1", "dice_if_found", "recall", "precision")]
-        cells.append(f"{row['fp']:.2f}" if pd.notna(row["fp"]) else "–")
+        cells = [_percent(row["dice"]), _percent(row["f1"])]
         lines_list.append(f"| {_category_label(category, wording)} | {int(row['n'])} | " + " | ".join(cells) + " |")
     if not t.grounding.empty:
         header = "| Grounding benefit | n | Dice | Dice (whole-organ pred.) | Benefit | F1 | F1 (whole-organ pred.) "
@@ -326,12 +322,13 @@ def markdown(result: dict[str, Any], tables: Tables) -> str:
         f"{submission['n_missing']} without a mask (scored as empty predictions)."
     )
     legend = (
-        "All organs pooled, each weighted by its units. Scores in %, FP per prompt. A unit is a whole-organ prompt "
-        "of a scan, or a set of lesions a prompt designates, its paraphrases averaged; n counts them. All prompts and "
-        "All grounded categories: per organ, the mean of its categories, each counting once. Grounded (whole-organ "
-        "pred.): the predictions of the organ's whole-organ prompts scored on the grounded prompts; grounding "
-        "benefit: grounded minus that reference. Per organ and per lesion size: summary.csv, scores.csv, "
-        "grounding.csv, scores_by_size.csv."
+        "All organs pooled, each weighted by its units. Scores in %. A unit is the whole-organ prompts of an organ "
+        "in a scan, or a target (the lesions a prompt designates in a scan) under one wording, its paraphrases "
+        "averaged; n counts them. Grounded: per organ, the mean of its categories and wordings, each counting once. "
+        "All prompts: Whole organ and Grounded, weighted by their units. Grounded (whole-organ pred.): the "
+        "predictions of the organ's whole-organ prompts scored on the grounded prompts; grounding benefit: Grounded "
+        "minus that reference. Per organ and per lesion size: summary.csv, scores.csv, grounding.csv, "
+        "scores_by_size.csv."
     )
     lines_list = [
         "# LesionLoc-BodyCT: segmentation",

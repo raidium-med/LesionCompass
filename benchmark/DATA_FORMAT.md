@@ -117,7 +117,7 @@ never in it.
 | `family` | str | What the question asks (below) |
 | `organ` | str | `lung`, `liver`, `kidney`, `pancreas`, `colon`, or `mixed` for a question comparing organs |
 | `size_mm` | float or null | The size of the lesion the answer hinges on (below); null when it hinges on none |
-| `reference_answer` | str or null | The answer of the per-question-type prior (below), in canonical form; null when no training question has its type |
+| `prior_answer` | str or null | The answer of the per-question-type prior (below), in canonical form; null when no training question has its type |
 
 **Canonical answers**
 - `closed`: `yes` or `no`.
@@ -137,7 +137,7 @@ never in it.
 `region_choice` and `organ_choice`, that is the largest lesion the answer rests on; for the other families, the
 smallest. The scorer bins it into `<5`, `5-10`, `10-20` and `>=20 mm`.
 
-**Reference answer.** The training split's most frequent answer to questions of the same type. A type is the format,
+**Per-question-type prior.** The training split's most frequent answer to questions of the same type. A type is the format,
 the family, the organ (except for `organ_choice`, whose answer is the organ), and for open questions whether the
 question is in the plural. A multiple choice takes the option whose text was most often the right one, the first
 option on a tie; another format takes the most frequent answer, the first in alphabetical order on a tie.

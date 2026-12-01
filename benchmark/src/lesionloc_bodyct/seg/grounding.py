@@ -8,7 +8,7 @@ whose organ has no whole-organ prompt in the scan takes its own score as referen
 
 Both are aggregated as the scores: per target, per category and organ, then per organ over its categories, each
 counting once, and over the organs weighted by their targets. The single-lesion prompts are also split by whether
-their scan holds one lesion or several.
+their scan (volume) holds one lesion or several, as in the paper's Tab. 2.
 """
 
 import pandas as pd
@@ -25,7 +25,7 @@ from lesionloc_bodyct.seg.scores import (
 
 REFERENCE_COLUMNS = ("dice", "f1", "dice_whole_organ_pred", "f1_whole_organ_pred")
 SCAN_LESIONS_CATEGORY = "single_lesion_by_scan"
-ONE_LESION_SCAN, SEVERAL_LESION_SCAN = "scan with one lesion", "scan with several lesions"
+ONE_LESION_SCAN, SEVERAL_LESION_SCAN = "Single-lesion volume", "Multi-lesion volume"
 SUMMARY_ROWS = ("All prompts", "Whole organ", "Grounded", "Grounded (whole-organ pred.)", "Grounding benefit")
 
 

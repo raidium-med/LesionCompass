@@ -19,7 +19,7 @@ def _question(scan: str, index: int, fmt: str, answer: str, tier: str = "main", 
     options = OPTIONS if fmt == "mcq" else []
     record = {"id": question_id, "scan_id": scan, "tier": tier, "format": fmt, "question": "Q?", "options": options}
     record |= {"split": "val" if scan.startswith("v") else "test", "short": short}
-    defaults = {"family": "presence", "organ": "lung", "size_mm": 12.0, "reference_answer": answer}
+    defaults = {"family": "presence", "organ": "lung", "size_mm": 12.0, "prior_answer": answer}
     return record, {"id": question_id, "answer": answer, **defaults, **key}
 
 
@@ -32,9 +32,9 @@ def _write_vqa(dataset_dir: Path, name: str, pairs_list: list[tuple]) -> None:
 def _pairs(scan: str) -> list[tuple]:
     return [
         _question(scan, 0, "closed", "yes", short=True),
-        _question(scan, 1, "closed", "no", reference_answer="yes"),
+        _question(scan, 1, "closed", "no", prior_answer="yes"),
         _question(scan, 2, "mcq", "B", short=True, family="region_choice", size_mm=4.0),
-        _question(scan, 3, "open", "2", family="count", size_mm=None, reference_answer=None),
+        _question(scan, 3, "open", "2", family="count", size_mm=None, prior_answer=None),
         _question(scan, 4, "closed", "yes", tier="simple", short=True, size_mm=30.0),
     ]
 

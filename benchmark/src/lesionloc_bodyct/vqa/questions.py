@@ -29,7 +29,7 @@ class Question:
     family: str
     organ: str
     size_mm: float | None
-    reference_answer: str | None
+    prior_answer: str | None
 
     @property
     def chance(self) -> float | None:
@@ -60,7 +60,7 @@ def _question(manifest: Manifest, record: dict, key: dict) -> Question:
         family=str(key["family"]),
         organ=str(key["organ"]),
         size_mm=None if key["size_mm"] is None else float(key["size_mm"]),
-        reference_answer=None if key["reference_answer"] is None else str(key["reference_answer"]),
+        prior_answer=None if key["prior_answer"] is None else str(key["prior_answer"]),
     )
     if question.tier not in TIERS or question.format not in FORMATS:
         raise DataError(

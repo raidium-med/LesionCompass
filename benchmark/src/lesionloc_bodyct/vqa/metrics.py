@@ -6,7 +6,7 @@ answer that cannot be read, or is missing, is wrong. Per scope (each dataset, an
 - **Columns**: the simple tier's accuracy, then the main tier's on closed, multiple-choice and open questions, their
   micro average (over the main questions) and macro average (over the formats).
 - **References**: chance (one half on closed questions, one over the number of options on multiple choices) and the
-  per-question-type prior (`reference_answer`), with the submission's gain over the prior.
+  per-question-type prior (`prior_answer`), with the submission's gain over the prior.
 - **Intervals**: 95 % percentile intervals over 1,000 resamples of the scans, the questions of one scan not being
   independent. The simple tier passes the entry check when its interval lies above chance.
 - **Breakdowns**: the main tier's accuracy per format and family, organ, or size of the lesion the answer hinges on.
@@ -43,7 +43,7 @@ class Scored:
 
     @property
     def prior_correct(self) -> bool:
-        return self.question.reference_answer == self.question.answer
+        return self.question.prior_answer == self.question.answer
 
     @property
     def column(self) -> str:

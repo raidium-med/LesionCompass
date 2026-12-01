@@ -101,9 +101,9 @@ def _scope_markdown(name: str, scope: dict[str, Any]) -> list[str]:
     rows_list = [
         ("Submission", lambda c: _with_interval(columns[c]["accuracy"], columns[c]["interval"])),
         ("Chance", lambda c: _percent(columns[c]["chance"])),
-        ("Prior", lambda c: _percent(columns[c]["prior"])),
+        ("Per-question-type prior", lambda c: _percent(columns[c]["prior"])),
         (
-            "Gain over prior",
+            "Gain over the prior",
             lambda c: _with_interval(
                 columns[c]["gain_over_prior"]["value"], columns[c]["gain_over_prior"]["interval"], signed=True
             ),
@@ -131,7 +131,7 @@ def _scope_markdown(name: str, scope: dict[str, Any]) -> list[str]:
             "",
             f"### Main tier by {title.lower()}",
             "",
-            f"| Format | {title} | n | Accuracy | Chance | Prior |",
+            f"| Format | {title} | n | Accuracy | Chance | Per-question-type prior |",
         ]
         lines_list.append("|---|---|---:|---:|---:|---:|")
         lines_list += [
@@ -151,8 +151,8 @@ def markdown(result: dict[str, Any]) -> str:
     )
     legend = (
         "Accuracy (%) with its 95 % interval over scans. Micro: over the main questions; Macro: mean of the formats. "
-        "Chance: one half on yes / no questions, one over the number of options on multiple choices. Prior: the "
-        "training split's most frequent answer per question type."
+        "Chance: one half on yes / no questions, one over the number of options on multiple choices. "
+        "Per-question-type prior: the training split's most frequent answer per question type."
     )
     lines_list = [
         "# LesionLoc-BodyCT: VQA",

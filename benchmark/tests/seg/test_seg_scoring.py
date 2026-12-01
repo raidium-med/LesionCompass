@@ -244,8 +244,8 @@ def test_the_whole_organ_reference_pays_for_the_lesions_a_prompt_excludes(tmp_pa
 
 def test_single_lesion_prompts_are_split_by_the_lesions_of_their_scan(tmp_path, data_dir):
     _, tables = _evaluate(data_dir, _oracle(data_dir, tmp_path / "pred"))
-    one = _grounding(tables, "LIDC-IDRI", "single_lesion_by_scan", "scan with one lesion")
-    several = _grounding(tables, "LIDC-IDRI", "single_lesion_by_scan", "scan with several lesions")
+    one = _grounding(tables, "LIDC-IDRI", "single_lesion_by_scan", "Single-lesion volume")
+    several = _grounding(tables, "LIDC-IDRI", "single_lesion_by_scan", "Multi-lesion volume")
     assert (one["n"], one["benefit_dice"]) == (1, 0.0)
     assert several["n"] == 2 and several["benefit_dice"] > 0
 
