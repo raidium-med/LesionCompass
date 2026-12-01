@@ -46,7 +46,7 @@ class Manifest:
 def read_manifest(dataset_dir: Path) -> Manifest:
     path = dataset_dir / MANIFEST_FILENAME
     if not path.is_file():
-        raise DataError(f"{dataset_dir} holds no {MANIFEST_FILENAME}: not a dataset directory of the release")
+        raise DataError(f"{dataset_dir} holds no {MANIFEST_FILENAME}: not a dataset directory (DATA_FORMAT.md)")
     record = json.loads(path.read_text())
     missing_list = [key for key in ("dataset", "version", "files") if key not in record]
     if missing_list:

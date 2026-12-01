@@ -1,8 +1,9 @@
 """The scores of a submission: one row per prompt category, wording and organ.
 
-- **Units.** A whole-organ unit is the whole-organ prompts of one organ in one scan, their wordings averaged. Any other
-  unit is a *target*, the set of lesions a prompt designates in a scan (its `group_key`), averaged over the paraphrases
-  naming it, so that a target counts once whatever the number of its wordings.
+- **Units.** Scores are means over units, not prompts, so that a target named by many paraphrases weighs no more than
+  one named once. Whole organ: one unit per scan and organ, the mean of its whole-organ prompts (their wordings folded
+  into `all`). Single and multiple lesions: one unit per target (the lesions a prompt designates in a scan, its
+  `group_key`) and wording, the mean of the prompts naming it.
 - **Scores** are means over the units of a category in an organ; in `global`, over the units of every organ pooled.
 - **All categories** (`all`, `all`) is, per organ, the mean of its lesion categories (single and multiple lesions, by
   wording), each counting once, and in `global` the mean over the organs weighted by their units.

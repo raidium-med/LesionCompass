@@ -7,8 +7,10 @@ apart:
   "the largest hepatic lesion").
 - **VQA**: answer yes / no, multiple-choice and open questions about the lesions of a 3D CT scan.
 
-The test set, ground truth included, is released on Hugging Face (link to come). Run your model on it, write its
-predictions in the format below, and this package computes the benchmark's metrics.
+The dataset, ground truth included, is released on Hugging Face (link to come); the benchmark is its test split. Run
+your model on it, write its predictions in the format below, and this package computes the benchmark's metrics.
+
+> To be confirmed: this depends on how the dataset is released.
 
 ## Install
 
@@ -23,9 +25,11 @@ isort, as in the Raidium monorepo), then `uv run pytest`.
 
 ## Data
 
-Download the test set into a directory. It holds one directory per dataset (`LIDC-IDRI/`, `AbdomenAtlas-3.0/`),
+Download the dataset into a directory. It holds one directory per dataset (`LIDC-IDRI/`, `AbdomenAtlas-3.0/`),
 whose layout is described in [DATA_FORMAT.md](DATA_FORMAT.md). The scorer checks every file it reads against the
 dataset's `manifest.json`.
+
+> To be confirmed: this depends on how the dataset is released.
 
 ## Preprocessing
 
@@ -59,31 +63,36 @@ The images are at their native spacing, in the closest canonical RAS orientation
 lesionloc-bodyct seg --data-dir <data dir> --pred <submission dir or zip> --out <output dir> [--workers 8]
 ```
 
-**Metrics** (per prompt, then averaged; definitions in `src/lesionloc_bodyct/seg/metrics.py` and `scores.py`):
+**Metrics**, as in the paper (Sec. 5.1.2 and App. C.1.2; code in `src/lesionloc_bodyct/seg/metrics.py`):
 
-- **Dice**: the voxel Dice of the prompt's mask.
-- **Lesion level**: the prompt's mask is split into its lesions, and the prediction into its connected components. A
-  lesion is *found* when the predicted components cover at least 20 % of it; a component is a *false positive* when
-  less than 20 % of it lies on the prompt's lesions. Recall is the share of lesions found, precision the share of
-  components that are not false positives, F1 their harmonic mean, and Dice if found the mean Dice of the lesions
-  found.
-- **Averaging**: per prompt category (whole organ, single lesion, multiple lesions), wording and organ. The paraphrases
-  of a prompt are averaged first, so that each set of lesions designated in a scan counts once. Organs are pooled,
-  each weighted by its number of such units. *Grounded* averages, per organ, its categories (each
-  counting once); *All prompts* is the mean of *Whole organ* and *Grounded*, weighted by their units. Scores per
-  lesion size (< 8, 8–16, ≥ 16 mm) are given too.
+- **Dice**: the voxel Dice of the prediction and the prompt's mask. Large lesions dominate it.
+- **F1**: the mask is split into its lesions, and the prediction into its connected components. A lesion is *found*
+  when the prediction covers at least 20 % of it; a component is *correct* when at least 20 % of it lies on the mask.
+  F1 is the harmonic mean of the share of lesions found and the share of components correct, 0 on an empty
+  prediction. It counts lesions and components, so a missed small lesion weighs as much as a large one.
 - **Grounding benefit**: a grounded prompt (single or multiple lesions) is also scored with the predictions of its
   organ's whole-organ prompts, against its own lesions. The mean of those scores is its whole-organ reference, and the
   benefit is the prompt's score minus that reference. A model that ignores the location gains nothing; one that reads
   it improves whenever the organ holds other lesions. A grounded prompt whose organ has no whole-organ prompt in the
   scan takes its own score as reference. The single-lesion prompts are also split by whether their scan holds one
-  lesion or several.
+  lesion or several (*Single-lesion volume*, *Multi-lesion volume*, as in Tab. 2).
+
+**Aggregation** (`scores.py`): scores are averaged per prompt category (whole organ, single lesion, multiple lesions),
+wording and organ, over units rather than prompts, so that a target named by many paraphrases weighs no more than one
+named once. The whole-organ prompts of an organ in a scan form one unit; so does a target (the lesions a prompt
+designates in a scan) under one wording, its paraphrases averaged. Organs are pooled, each weighted by its number of
+units. *Grounded* averages, per organ, its categories and wordings, each counting once; *All prompts* is the mean of
+*Whole organ* and *Grounded*, weighted by their units.
+
+**By lesion size** (`sizes.py`): Dice and F1 are also given per size bin (< 8, 8–16, ≥ 16 mm, the diameter of the
+sphere of the lesion's volume), each lesion scored in its own bin whichever prompt names it.
 
 **Outputs**:
 
 - `metrics.md` and `metrics.json`;
 - `summary.csv` (All prompts, Whole organ, Grounded, Grounded (whole-organ pred.), Grounding benefit), `scores.csv`,
-  `grounding.csv` and `scores_by_size.csv`, per dataset and pooled;
+  `grounding.csv` and `scores_by_size.csv`, per dataset and pooled. Besides Dice and F1, `scores.csv` gives the
+  recall and precision behind F1, the Dice of the lesions found and the false positives per prompt;
 - `prompts.csv`, `lesions.csv` and `components.csv`, one row per prompt, per lesion and per predicted component.
 
 ## VQA

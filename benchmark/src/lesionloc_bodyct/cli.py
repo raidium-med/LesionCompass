@@ -15,7 +15,7 @@ def _parser() -> argparse.ArgumentParser:
         ("seg", "a directory or a .zip holding <dataset>/<scan_id>/<prompt_id>.nii.gz"),
     ):
         sub = tasks.add_parser(task, help=f"score a {task} submission")
-        sub.add_argument("--data-dir", type=Path, required=True, help="the released test set (DATA_FORMAT.md)")
+        sub.add_argument("--data-dir", type=Path, required=True, help="the data directory (DATA_FORMAT.md)")
         sub.add_argument("--pred", type=Path, required=True, help=pred_help)
         sub.add_argument("--out", type=Path, required=True, help="where to write the metrics")
         sub.add_argument("--split", choices=SPLITS, default="test", help="the split to score (default: test)")

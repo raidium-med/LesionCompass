@@ -1,7 +1,8 @@
 # Data format
 
-This file is the contract between the released test set and the scorer. The scorer reads only what is listed here,
-and refuses data that does not follow it.
+This file is the contract between the data produced by the LesionCompass method and the scorer. Every split (train,
+validation, test) follows it; the benchmark scores the test split. The scorer reads only what is listed here, and
+refuses data that does not follow it.
 
 ## Layout
 
@@ -27,7 +28,7 @@ vqa/answers.jsonl                          # ground truth: one answer per questi
 Every line of `seg/prompts.jsonl` and `vqa/questions.jsonl` names its split, and the lines of a scan all name the
 same. The scorer scores one split at a time (`--split`, `test` by default).
 
-The scorer reads `manifest.json`, `seg/prompts.jsonl` and `seg/masks/` for segmentation, and `manifest.json`,
+The scorer reads `manifest.json` for both tasks, plus `seg/prompts.jsonl` and `seg/masks/` for segmentation, and
 `vqa/questions.jsonl` and `vqa/answers.jsonl` for VQA. It never reads the images.
 
 ## Grid
@@ -68,27 +69,34 @@ against it, and records `dataset` and `version` in its output.
 | `split` | str | The split of the prompt's scan: `train`, `val` or `test` |
 | `short` | bool | Whether the prompt belongs to the short subset of its split (val and test only) |
 
+The categories, the wordings and the short subset are those of the paper (Sec. 3.2 and 4, Tab. 9):
+
 - Every prompt designates at least one lesion. Prompts overlap: a lesion is named by its region's prompts, its organ's,
   and their paraphrases.
-- **Category.** A prompt is `whole_organ` when it names the whole organ (an organ-wide or `noun_final` prompt, not
-  `measured`) and its lesions are all the lesions of that organ in the scan. Otherwise it is `single_lesion` when it
-  covers one lesion, `multiple_lesions` when it covers several. The category is decided over every prompt of the scan,
-  whatever subset is scored.
-- **Wordings** per category:
-  - `whole_organ`: `Organ (name)` ("lesions in the liver"), `Organ (adjective)` ("hepatic lesions"), `Bilateral`
-    ("nodules in both lungs");
-  - `single_lesion`: `Region` (the lesion is alone in its region), `Region + Size`, `Region + Position (required)` (the
-    position singles the lesion out of a region holding several), `Region + Position (optional)` (a position is given
-    though the lesion is the only one of its region);
-  - `multiple_lesions`: `Region`, `Region + Position`, `Bilateral`, `Multiple (stated)` ("multiple nodules in …").
-- **Short subset.** For each scan, one prompt per organ and category, the wordings taken in turn so that each is
-  represented, without reading the prompt text.
+- **Category.** A prompt naming the whole organ (by its noun, its adjective, or as both lungs or both kidneys), with no
+  size, is `whole_organ` when it names every lesion of the organ, whatever their number. Any other prompt is
+  `single_lesion` when it names one lesion, `multiple_lesions` when it names several. The category is decided over
+  every prompt of the scan, whatever subset is scored.
+- **Wordings** per category, with the examples of Tab. 9:
+  - `whole_organ`: `Organ (name)` ("lesions in the lung"), `Organ (adjective)` ("pulmonary lesions"), `Bilateral`
+    ("lesions in both lungs");
+  - `single_lesion`: `Region` ("lesion in the right upper lobe"), `Region + Position (optional)` ("lesion in the
+    lateral part of the right upper lobe": the lesion is the only one of its region), `Region + Position (required)`
+    ("lesion in the anterior part of the right upper lobe": the position singles one lesion out of a region holding
+    several), `Region + Size` ("lesion in the right upper lobe measuring 5 mm");
+  - `multiple_lesions`: `Region` ("lesions in the right upper lobe"), `Region + Position` ("lesions in the lateral part
+    of the right upper lobe"), `Bilateral` ("lesions in both upper lobes"), `Multiple (stated)` ("multiple lesions in
+    the right upper lobe").
+- **Short subset.** For each organ of a val or test scan, one prompt per category it has, selected deterministically
+  without reading the prompt text.
 
 ### `seg/masks/<scan_id>/<prompt_id>.nii.gz`
 
-The union of the masks of the prompt's lesions. The scorer splits it back into lesions by connected components
-(26-connectivity) and holds them to `len(lesion_ids)`: extra pieces join the nearest of the `len(lesion_ids)` largest.
-A mask covering a single lesion is that lesion, whole.
+The union of the masks of the prompt's lesions. To score lesion by lesion, the scorer splits it back into its
+`len(lesion_ids)` lesions, from its connected components (26-connectivity). When there are more pieces than lesions
+(an annotation cut into fragments), the largest pieces are the lesions and every other piece joins the nearest of
+them, so the mask of a single lesion stays one lesion. When there are fewer (lesions that touch), the pieces are kept
+as they are.
 
 ## VQA
 
@@ -137,10 +145,10 @@ never in it.
 `region_choice` and `organ_choice`, that is the largest lesion the answer rests on; for the other families, the
 smallest. The scorer bins it into `<5`, `5-10`, `10-20` and `>=20 mm`.
 
-**Per-question-type prior.** The training split's most frequent answer to questions of the same type. A type is the format,
-the family, the organ (except for `organ_choice`, whose answer is the organ), and for open questions whether the
-question is in the plural. A multiple choice takes the option whose text was most often the right one, the first
+**Per-question-type prior.** The training split's most frequent answer to questions of the same type. A type is the
+format, the family, the organ (except for `organ_choice`, whose answer is the organ), and for open questions whether
+the question is in the plural. A multiple choice takes the option whose text was most often the right one, the first
 option on a tie; another format takes the most frequent answer, the first in alphabetical order on a tie.
 
-**Chance** needs no field: one half on closed questions, one over the number of options on multiple choices. Open
-questions have none.
+**Chance**: one half on closed questions, one over the number of options on multiple choices. Open questions have
+none.
