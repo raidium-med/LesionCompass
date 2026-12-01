@@ -7,70 +7,37 @@ to the most similar option would credit a model for text it never committed to.
 
 import re
 
-LETTERS = "ABCDEFGH"
-
-THINKING = re.compile(r"<think>.*?</think>", re.DOTALL)
-LEADING_LETTER = re.compile(r"^\W*\(?([A-H])(?:[).:\]*,]|\s*$)")
-# "The answer is B" before "option B": a text naming both commits to the first.
-ANSWER_LETTER = re.compile(r"\b(?i:answer)\b\s*(?i:is)?\s*:?\s*\(?([A-H])\)?(?![A-Za-z])")
-OPTION_LETTER = re.compile(r"\b(?i:option|choice)\b\s*:?\s*\(?([A-H])\)?(?![A-Za-z])")
-# The words naming an organ that an option names alone: "pancreatic head" names the pancreas.
-ORGAN_TO_WORDS = {
-    "colon": {"colon", "colonic"},
-    "kidneys": {"kidney", "kidneys", "renal"},
-    "liver": {"liver", "hepatic"},
-    "pancreas": {"pancreas", "pancreatic"},
-}
-NEGATIONS = {"no", "not", "none", "without"}
-NUMBER_WORDS = dict(
-    zip(("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"), map(str, range(1, 11)))
+from lesionloc_bodyct.vqa.vocabulary import (
+    ANSWER_LETTER,
+    BOTH_WORDS,
+    BOUND_WORDS,
+    CLEAR_WORDS,
+    LEADING_LETTER,
+    LESION_WORDS,
+    LETTERS,
+    LINGULA_WORDS,
+    LIST_WORDS,
+    LOBE_ABBREVIATIONS,
+    LOBE_LEVELS,
+    LOBE_PATTERNS,
+    NEGATIONS,
+    NUMBER_WORDS,
+    OPTION_LETTER,
+    ORGAN_TO_WORDS,
+    OTHER_WORDS,
+    ROMAN,
+    SEGMENT_NUMERAL,
+    SEGMENT_TOKEN,
+    SEGMENT_WORDS,
+    SIDES,
+    SINGLE_WORDS,
+    SINGULAR_LESION_WORDS,
+    THINKING,
+    TOKEN,
+    UNIT_WORDS,
+    VAGUE_WORDS,
+    ZERO_WORDS,
 )
-# Words, and numbers kept whole with their decimals and suffix: "1.5cm" is a size, "4a" a segment.
-TOKEN = re.compile(r"\d+(?:[.,]\d+)?[a-z]*|[a-z][a-z0-9]*")
-SIDES = {"left", "right"}
-BOTH_WORDS = {"both", "bilateral", "bilaterally"}
-UNIT_WORDS = {"mm", "cm", "ml", "cc", "x", "by", "millimeter", "millimeters", "centimeter", "centimeters", "percent"}
-# Before a number, words making it a bound: "more than 10", "at least 3", "at most 2".
-BOUND_WORDS = {"than", "least", "most"}
-VAGUE_WORDS = {"multiple", "several", "numerous", "many", "few", "some", "various", "innumerable", "countless"}
-ZERO_WORDS = {"no", "none", "zero"}
-SINGLE_WORDS = {"a", "an", "single", "solitary"}
-SINGULAR_LESION_WORDS = {"lesion", "nodule", "mass", "tumor", "tumour", "cyst", "focus", "metastasis", "hypodensity"}
-PLURAL_LESION_WORDS = {
-    "lesions",
-    "nodules",
-    "masses",
-    "tumors",
-    "tumours",
-    "cysts",
-    "foci",
-    "metastases",
-    "hypodensities",
-}
-LESION_WORDS = SINGULAR_LESION_WORDS | PLURAL_LESION_WORDS
-OTHER_WORDS = {"another", "other", "additional", "second", "further"}
-# After a side, words saying its organ holds no lesion: "the right kidney appears unremarkable".
-CLEAR_WORDS = {"normal", "unremarkable", "postoperative", "post", "postsurgical", "nephrectomy"}
-LOBE_LEVELS = {"upper": "upper", "superior": "upper", "middle": "middle", "lower": "lower", "inferior": "lower"}
-_LEVEL = "(?P<level>upper|superior|middle|lower|inferior)"
-LOBE_PATTERNS = (
-    re.compile(rf"\b(?P<side>left|right) (?:lung (?:s )?)?{_LEVEL} lobe\b"),
-    re.compile(rf"\b{_LEVEL} lobe of (?:the )?(?P<side>left|right) lung\b"),
-)
-LOBE_ABBREVIATIONS = {
-    "rul": "right upper lobe",
-    "rml": "right middle lobe",
-    "rll": "right lower lobe",
-    "lul": "left upper lobe",
-    "lll": "left lower lobe",
-}
-# The lingula is part of the left upper lobe.
-LINGULA_WORDS = {"lingula", "lingular"}
-ROMAN = ("i", "ii", "iii", "iv", "v", "vi", "vii", "viii")
-SEGMENT_WORDS = {"segment", "segments", "couinaud"}
-SEGMENT_TOKEN = re.compile(r"s(?:eg)?([1-8])[ab]?")
-SEGMENT_NUMERAL = re.compile(r"([1-8]|i{1,3}|iv|vi{0,3})[ab]?")
-LIST_WORDS = {"and", "or", "to", "through"}
 
 
 def parse_answer(raw: str | None, fmt: str, options: tuple[str, ...], family: str, organ: str) -> str | None:

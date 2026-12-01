@@ -4,7 +4,7 @@
 from dataclasses import dataclass
 
 from lesionloc_bodyct.data import DataError, Manifest, check_splits
-from lesionloc_bodyct.vqa.parse import LETTERS
+from lesionloc_bodyct.vqa.vocabulary import LETTERS
 
 QUESTIONS_PATH = "vqa/questions.jsonl"
 ANSWERS_PATH = "vqa/answers.jsonl"
