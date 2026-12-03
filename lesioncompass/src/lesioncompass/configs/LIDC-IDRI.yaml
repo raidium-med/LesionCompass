@@ -1,0 +1,7 @@
+# LIDC-IDRI (App. B.1 of the paper): every lesion is a lung nodule, indexed in its mask by the converter, one index
+# per nodule the readers' outlines were matched into. The nodules are kept as they stand, and the lobes come from
+# TotalSegmentator.
+keep_source_instances: true
+# `lesions` is a generic name: without this, the nodules would be placed among the regions of every organ.
+label_aliases:
+  lesions: lesion_lung
