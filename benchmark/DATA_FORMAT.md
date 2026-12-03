@@ -123,9 +123,9 @@ never in it.
 | `id` | str | The question's id |
 | `answer` | str | The canonical answer (below) |
 | `family` | str | What the question asks (below) |
-| `organ` | str | `lung`, `liver`, `kidney`, `pancreas`, `colon`, or `mixed` for a question comparing organs |
+| `organ` | str | `lung`, `liver`, `kidney`, `pancreas`, `colon`, or `mixed` for a size comparison between two organs; for `organ_choice`, the organ of the right option |
 | `size_mm` | float or null | The size of the lesion the answer hinges on (below); null when it hinges on none |
-| `prior_answer` | str or null | The answer of the per-question-type prior (below), in canonical form; null when no training question has its type |
+| `prior_answer` | str or null | The answer of the per-question-type prior (below), in canonical form; null for a closed or open question whose type no training question has |
 
 **Canonical answers**
 - `closed`: `yes` or `no`.
@@ -148,7 +148,8 @@ smallest. The scorer bins it into `<5`, `5-10`, `10-20` and `>=20 mm`.
 **Per-question-type prior.** The training split's most frequent answer to questions of the same type. A type is the
 format, the family, the organ (except for `organ_choice`, whose answer is the organ), and for open questions whether
 the question is in the plural. A multiple choice takes the option whose text was most often the right one, the first
-option on a tie; another format takes the most frequent answer, the first in alphabetical order on a tie.
+option on a tie, and so `A` when no training question has its type; another format takes the most frequent answer,
+the first in alphabetical order on a tie.
 
 **Chance**: one half on closed questions, one over the number of options on multiple choices. Open questions have
 none.
