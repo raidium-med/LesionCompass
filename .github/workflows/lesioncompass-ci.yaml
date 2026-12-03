@@ -1,0 +1,27 @@
+name: lesioncompass-ci
+
+on:
+  push:
+    branches: [main]
+    paths: ["lesioncompass/**", "checks/**", ".pre-commit-config.yaml", ".github/workflows/lesioncompass-ci.yaml"]
+  pull_request:
+    paths: ["lesioncompass/**", "checks/**", ".pre-commit-config.yaml", ".github/workflows/lesioncompass-ci.yaml"]
+
+defaults:
+  run:
+    working-directory: lesioncompass
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: uv sync --locked
+      - run: uv run pre-commit run --all-files --show-diff-on-failure
+      - run: uv run lesioncompass --help

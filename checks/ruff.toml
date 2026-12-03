@@ -1,0 +1,16 @@
+line-length = 120
+
+[lint]
+extend-select = [
+  "C901",
+  "E",
+  "F",
+  "SIM",
+  "TCH",
+  "ARG",
+  "PTH",
+  "ERA",
+  "PERF",
+]
+
+mccabe.max-complexity = 15
