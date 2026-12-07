@@ -1,6 +1,7 @@
 """Score a segmentation submission and write the per-item tables, the scores and `metrics.md`."""
 
 import json
+import logging
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
@@ -33,6 +34,8 @@ from lesionloc_bodyct.seg.prompts import (
 from lesionloc_bodyct.seg.scores import ALL, GLOBAL_ORGAN, SCORE_KEY_COLUMNS, model_scores
 from lesionloc_bodyct.seg.sizes import size_scores, size_units
 from lesionloc_bodyct.seg.submission import Submission, SubmissionError
+
+logger = logging.getLogger(__name__)
 
 POOLED = "pooled"
 AFFINE_TOLERANCE = 1e-3
@@ -196,6 +199,9 @@ def evaluate(
     ``known_manifests_list``, every dataset of the data directory, so that a typo is caught whatever is scored."""
     known_names_list = [manifest.dataset for manifest in known_manifests_list]
     submission = Submission(submission_path, known_names_list)
+    if submission.ignored_list:
+        n_ignored, examples_list = len(submission.ignored_list), submission.ignored_list[:3]
+        logger.warning(f"{n_ignored} files of the submission ignored, not .nii.gz or .nii masks: e.g. {examples_list}")
     known_keys = {
         (p.dataset, p.scan_id, p.prompt_id) for manifest in known_manifests_list for p in load_prompts(manifest)
     }

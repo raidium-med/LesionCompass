@@ -56,6 +56,7 @@ The images are at their native spacing, in the closest canonical RAS orientation
 ```
 
 - A mask must be on the grid of its image: same shape, same affine. Any non-zero voxel is foreground.
+- A mask may also be a `.nii`, and its suffix in any case. Other files are ignored, with a warning that lists them.
 - A prompt without a mask is scored as an empty prediction.
 - A mask of an unknown prompt is an error, to catch typos.
 

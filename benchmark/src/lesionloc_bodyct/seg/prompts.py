@@ -78,7 +78,8 @@ def load_prompts(manifest: Manifest) -> list[Prompt]:
 
 
 def nifti_from_bytes(payload: bytes) -> nib.Nifti1Image:
-    return nib.Nifti1Image.from_bytes(gzip.decompress(payload))
+    """A NIfTI image from the bytes of its file, gzipped (`.nii.gz`) or not (`.nii`)."""
+    return nib.Nifti1Image.from_bytes(gzip.decompress(payload) if payload[:2] == b"\x1f\x8b" else payload)
 
 
 def foreground(image: nib.Nifti1Image) -> np.ndarray:
