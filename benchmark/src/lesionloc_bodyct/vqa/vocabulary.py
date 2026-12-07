@@ -6,7 +6,8 @@ import re
 LETTERS = "ABCDEFGH"
 
 THINKING = re.compile(r"<think>.*?</think>", re.DOTALL)
-LEADING_LETTER = re.compile(r"^\W*\(?([A-H])(?:[).:\]*,]|\s*$)")
+# A letter written first: "B", "(B)", "B. …", "B - …", or alone on its line; not "A lesion…".
+LEADING_LETTER = re.compile(r"^\W*\(?([A-H])(?:[).:\]*,]|\s*[-\u2013\u2014\n]|\s*$)")
 # "The answer is B" before "option B": a text naming both commits to the first.
 ANSWER_LETTER = re.compile(r"\b(?i:answer)\b\s*(?i:is)?\s*:?\s*\(?([A-H])\)?(?![A-Za-z])")
 OPTION_LETTER = re.compile(r"\b(?i:option|choice)\b\s*:?\s*\(?([A-H])\)?(?![A-Za-z])")
@@ -45,8 +46,11 @@ PLURAL_LESION_WORDS = {
 }
 LESION_WORDS = SINGULAR_LESION_WORDS | PLURAL_LESION_WORDS
 OTHER_WORDS = {"another", "other", "additional", "second", "further"}
-# After a side, words saying its organ holds no lesion: "the right kidney appears unremarkable".
-CLEAR_WORDS = {"normal", "unremarkable", "postoperative", "post", "postsurgical", "nephrectomy"}
+# Near a side, in its clause, words saying its organ holds no lesion: "the right kidney appears unremarkable",
+# "normal left kidney", "the left kidney is clear" (but not "clear cell").
+CLEAR_WORDS = {"normal", "unremarkable", "postoperative", "post", "postsurgical", "nephrectomy", "clear"}
+# Where a clause ends: a full stop (not a decimal point), a semicolon, "!", "?", a new line.
+CLAUSE_END = re.compile(r"[;!?\n]|\.(?!\d)")
 LOBE_LEVELS = {"upper": "upper", "superior": "upper", "middle": "middle", "lower": "lower", "inferior": "lower"}
 _LEVEL = "(?P<level>upper|superior|middle|lower|inferior)"
 LOBE_PATTERNS = (

@@ -68,8 +68,9 @@ def _check_grid(where: str, image, shape: tuple[int, ...], affine: np.ndarray) -
 
 
 def _cropped(mask: np.ndarray) -> Crop:
+    """The mask cut to the box of its voxels, copied so that the whole volume is freed."""
     box = bounding_box(mask)
-    return Crop(box, None if box is None else mask[box])
+    return Crop(box, None if box is None else mask[box].copy())
 
 
 def _on_box(crop: Crop, box: Box) -> np.ndarray:

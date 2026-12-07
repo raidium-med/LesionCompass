@@ -11,6 +11,7 @@ from lesionloc_bodyct.vqa.vocabulary import (
     ANSWER_LETTER,
     BOTH_WORDS,
     BOUND_WORDS,
+    CLAUSE_END,
     CLEAR_WORDS,
     LEADING_LETTER,
     LESION_WORDS,
@@ -70,10 +71,11 @@ def _normalize(text: str) -> str:
 
 
 def parse_letter(text: str, options: tuple[str, ...]) -> str | None:
-    """The letter of the chosen option: written first ("B", "(B)", "B. …"), named ("the answer is B"), the only
-    option whose text the answer gives -- whole words only, so "segment I" never reads inside "segment II" --, or,
-    among options naming an organ, the only one whose organ the answer names ("pancreatic head", "left kidney"), and
-    "bilateral" for the only option saying "both" -- unless it negates: "no renal mass" chooses nothing."""
+    """The letter of the chosen option: written first ("B", "(B)", "B. …", "B - …", or alone on its line), named ("the
+    answer is B"), the only option whose text the answer gives -- whole words only, so "segment I" never reads inside
+    "segment II" --, or, among options naming an organ, the only one whose organ the answer names ("pancreatic head",
+    "left kidney"), and "bilateral" for the only option saying "both" -- unless it negates: "no renal mass" chooses
+    nothing."""
     letters = LETTERS[: len(options)]
     for pattern in (LEADING_LETTER, ANSWER_LETTER, OPTION_LETTER):
         match = pattern.search(text)
@@ -113,9 +115,9 @@ def parse_open(text: str, family: str, organ: str) -> str | None:
     if family == "count":
         return parse_count(tokens_list)
     if family == "laterality":
-        return parse_side(tokens_list)
+        return parse_side(text)
     if organ == "kidney":
-        side = parse_side(tokens_list)
+        side = parse_side(text)
         return f"{side} kidney" if side in SIDES else side
     if organ == "lung":
         return parse_lobe(tokens_list)
@@ -181,10 +183,19 @@ def parse_count(tokens_list: list[str]) -> str | None:
     return "1" if one and SINGLE_WORDS & set(tokens_list[max(0, named_list[0] - 4) : named_list[0]]) else None
 
 
-def parse_side(tokens_list: list[str]) -> str | None:
-    """``left``, ``right`` or ``both`` ("bilateral", or the two sides named). A side said clear ("the right kidney
-    appears unremarkable") does not count; a negation just before a side ("not left") or an "or" next to one ("left or
-    right") reads as nothing."""
+def _says_clear(tokens_list: list[str], i: int) -> bool:
+    return tokens_list[i] in CLEAR_WORDS and tokens_list[i : i + 2] != ["clear", "cell"]
+
+
+def parse_side(text: str) -> str | None:
+    """``left``, ``right`` or ``both`` ("bilateral", or the two sides named). A side said clear within its clause, two
+    words before it or three after ("the right kidney appears unremarkable", "normal left kidney"), does not count; a
+    negation just before a side ("not left") or an "or" next to one ("left or right") reads as nothing."""
+    tokens_list, clause_list = [], []
+    for clause, words in enumerate(CLAUSE_END.split(text.lower())):
+        for token in TOKEN.findall(words):
+            tokens_list.append(NUMBER_WORDS.get(token, token))
+            clause_list.append(clause)
     sides, both = set(), False
     for i, token in enumerate(tokens_list):
         if token not in SIDES | BOTH_WORDS:
@@ -193,7 +204,9 @@ def parse_side(tokens_list: list[str]) -> str | None:
             return None
         if token in BOTH_WORDS:
             both = True
-        elif not CLEAR_WORDS & set(tokens_list[i + 1 : i + 4]):
+            continue
+        near_list = [j for j in range(max(0, i - 2), min(len(tokens_list), i + 4)) if clause_list[j] == clause_list[i]]
+        if not any(_says_clear(tokens_list, j) for j in near_list if j != i):
             sides.add(token)
     if both or len(sides) == 2:
         return "both"

@@ -1,5 +1,6 @@
 """Read a segmentation submission: a directory or a zip holding `<dataset>/<scan_id>/<prompt_id>.nii.gz`."""
 
+import os
 import zipfile
 from pathlib import Path, PurePosixPath
 
@@ -17,7 +18,7 @@ class SubmissionError(ValueError):
 
 class Submission:
     """The predicted masks of a submission, by (dataset, scan, prompt). A zip whose members all sit under one extra
-    top-level folder is read as if they did not."""
+    top-level folder is read as if they did not; in a directory, linked files and folders are followed."""
 
     def __init__(self, path: Path, dataset_names_list: list[str]) -> None:
         if not path.exists():
@@ -25,7 +26,13 @@ class Submission:
         self.path = path
         self._archive: zipfile.ZipFile | None = None
         if path.is_dir():
-            names_list = [p.relative_to(path).as_posix() for p in path.rglob(f"*{SUFFIX}") if p.is_file()]
+            # os.walk: Path.rglob enters no linked folder before Python 3.13.
+            names_list = [
+                (Path(root) / name).relative_to(path).as_posix()
+                for root, _, files_list in os.walk(path, followlinks=True)
+                for name in files_list
+                if name.endswith(SUFFIX)
+            ]
         elif path.suffix == ".zip":
             with zipfile.ZipFile(path) as archive:
                 names_list = [n for n in archive.namelist() if n.endswith(SUFFIX)]
