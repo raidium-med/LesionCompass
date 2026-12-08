@@ -18,21 +18,20 @@ import logging
 import random
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
-from typing import Any
 
 import nibabel as nib
 import numpy as np
 from nibabel.orientations import io_orientation
 from tqdm import tqdm
 
-from lesioncompass.convert.common import DATA_DIR, scan_id, to_ras, write_source
+from lesioncompass.convert.common import DATA_DIR, scan_id, to_ras
+from lesioncompass.source import label_path, volume_path, write_scans
 
 logger = logging.getLogger(__name__)
 
 NAME = "AbdomenAtlas-3.0"
 ID_NAME = "AbdomenAtlas"  # the dataset name the scan ids are drawn from
 DECISIONS_CSV = DATA_DIR / "abdomenatlas_decisions.csv"
-# In the order the paper's dataset was built in: the lesion classes' order sets the lesion ids of a scan.
 LESION_LABELS = ("liver_lesion", "kidney_lesion", "colon_lesion", "pancreatic_lesion")
 ORGAN_LABELS = (
     "liver",
@@ -66,10 +65,10 @@ def read_decisions(decisions_csv: Path) -> list[dict[str, str]]:
         return list(csv.DictReader(file))
 
 
-def load_on_ct_grid(label_path: Path, source_volume: nib.Nifti1Image) -> nib.Nifti1Image:
+def load_on_ct_grid(mask_path: Path, source_volume: nib.Nifti1Image) -> nib.Nifti1Image:
     """A mask reoriented to RAS. One on the CT's voxel grid whose header differs takes the CT's header first: reoriented
     by its own, it would come out mirrored."""
-    label_nii = nib.load(label_path)
+    label_nii = nib.load(mask_path)
     if label_nii.shape == source_volume.shape and not np.allclose(label_nii.affine, source_volume.affine, atol=1e-3):
         label_nii = nib.Nifti1Image(np.asanyarray(label_nii.dataobj), source_volume.affine)
     return label_nii.as_reoriented(io_orientation(label_nii.affine))
@@ -77,10 +76,10 @@ def load_on_ct_grid(label_path: Path, source_volume: nib.Nifti1Image) -> nib.Nif
 
 def _copy_lesion_on_grid(copy_dir: Path, label: str, reference: nib.Nifti1Image) -> np.ndarray:
     """A copy's lesion mask on the grid of the scan it duplicates, voxel for voxel; empty if the copy lacks it."""
-    label_path = copy_dir / "segmentations" / f"{label}.nii.gz"
-    if not label_path.exists():
+    mask_path = copy_dir / "segmentations" / f"{label}.nii.gz"
+    if not mask_path.exists():
         return np.zeros(reference.shape, dtype=bool)
-    copy_nii = load_on_ct_grid(label_path, nib.load(copy_dir / "ct.nii.gz"))
+    copy_nii = load_on_ct_grid(mask_path, nib.load(copy_dir / "ct.nii.gz"))
     if copy_nii.shape != reference.shape or not np.allclose(
         copy_nii.affine[:3, :3], reference.affine[:3, :3], atol=1e-3
     ):
@@ -88,20 +87,17 @@ def _copy_lesion_on_grid(copy_dir: Path, label: str, reference: nib.Nifti1Image)
     return np.asanyarray(copy_nii.dataobj) > 0
 
 
-def _convert_case(case: str, split: str, copies: list[str], raw_dir: Path, out_dir: Path) -> dict[str, Any]:
+def _convert_case(case: str, split: str, copies: list[str], raw_dir: Path, source_dir: Path) -> dict[str, str]:
     case_dir = raw_dir / case
     identifier = scan_id(ID_NAME, case)
-    scan_dir = out_dir / identifier
-    (scan_dir / "labels").mkdir(parents=True, exist_ok=True)
+    (source_dir / identifier).mkdir(parents=True, exist_ok=True)
     source_volume = nib.load(case_dir / "ct.nii.gz")
-    ct = to_ras(source_volume, np.int16)
-    nib.save(ct, scan_dir / "ct.nii.gz")
-    output_volume = nib.load(scan_dir / "ct.nii.gz")
-    labels_list = []
+    nib.save(to_ras(source_volume, np.int16), volume_path(source_dir, identifier))
+    output_volume = nib.load(volume_path(source_dir, identifier))
     for label in (*LESION_LABELS, *ORGAN_LABELS):
-        label_path = case_dir / "segmentations" / f"{label}.nii.gz"
-        if label_path.exists():
-            label_nii = load_on_ct_grid(label_path, source_volume)
+        mask_path = case_dir / "segmentations" / f"{label}.nii.gz"
+        if mask_path.exists():
+            label_nii = load_on_ct_grid(mask_path, source_volume)
             data = np.asanyarray(label_nii.dataobj) > 0
             affine, header = label_nii.affine, label_nii.header
         else:
@@ -114,9 +110,8 @@ def _convert_case(case: str, split: str, copies: list[str], raw_dir: Path, out_d
             continue
         mask = nib.Nifti1Image(data.astype(np.uint8), affine, header)
         mask.set_data_dtype(np.uint8)
-        nib.save(mask, scan_dir / "labels" / f"{label}.nii.gz")
-        labels_list.append(label)
-    return {"scan_id": identifier, "split": split, "labels": labels_list, "labels_to_object_idx": {}}
+        nib.save(mask, label_path(source_dir, identifier, label))
+    return {"scan_id": identifier, "split": split}
 
 
 def convert(
@@ -126,9 +121,9 @@ def convert(
     decisions_csv: Path | None = None,
     splits_dir: Path | None = None,
 ) -> None:
-    """Write the source format of AbdomenAtlas 3.0 to ``out_dir`` from the release ``raw_dir``, one `BDMAP_*` folder
-    per case (`ct.nii.gz`, `segmentations/`); ``splits_dir`` holds the release's `IID_train.csv` and `IID_test.csv`
-    (default: `raw_dir/TrainTestIDS`)."""
+    """Write the source format of AbdomenAtlas 3.0 to ``out_dir/AbdomenAtlas-3.0`` from the release ``raw_dir``, one
+    `BDMAP_*` folder per case (`ct.nii.gz`, `segmentations/`); ``splits_dir`` holds the release's `IID_train.csv` and
+    `IID_test.csv` (default: `raw_dir/TrainTestIDS`)."""
     case_to_split = draw_splits(splits_dir or raw_dir / "TrainTestIDS")
     decisions = read_decisions(decisions_csv or DECISIONS_CSV)
     for row in decisions:
@@ -140,11 +135,12 @@ def convert(
         if row["action"] == "drop":
             del case_to_split[row["bdmap_id"]]
     case_to_copies = {row["bdmap_id"]: row["linked_bdmap_ids"].split() for row in decisions if row["action"] == "union"}
-    out_dir.mkdir(parents=True, exist_ok=True)
+    source_dir = out_dir / NAME
+    source_dir.mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(workers) as executor:
         jobs = [
-            executor.submit(_convert_case, case, split, case_to_copies.get(case, []), raw_dir, out_dir)
+            executor.submit(_convert_case, case, split, case_to_copies.get(case, []), raw_dir, source_dir)
             for case, split in case_to_split.items()
         ]
         scans_list = [job.result() for job in tqdm(jobs, desc=NAME)]
-    write_source(out_dir, NAME, "1.0.0", scans_list)
+    write_scans(source_dir, scans_list)

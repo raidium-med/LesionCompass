@@ -567,14 +567,6 @@ def _aggregate_labels(writer: _LabelWriter, groups: _Groups) -> None:
             writer.emit(aggregate.label, covered, place, aggregate.wording, aggregate.noun)
 
 
-def _carries_declared_values(mask_array: np.ndarray, binary_mask: np.ndarray, object_idx_list: list[int]) -> bool:
-    """Whether a mask's values are its declared object indices, so that each is a kept instance -- a lesion declared
-    alone too, in however many pieces. A binary mask stored as 0/255 under a declared [1] is not."""
-    if not object_idx_list:
-        return False
-    return set(np.unique(mask_array[binary_mask]).tolist()) <= set(object_idx_list)
-
-
 def read_mask(path: Path) -> nib.Nifti1Image:
     """A lesion mask as the method reads it: its array and its affine, through a NIfTI header, whose float32
     affine then gives the voxel spacing every size is measured in."""
@@ -603,27 +595,23 @@ class ScanPrompts:
 def name_scan(
     scan: dict[str, Any], source_dir: Path, ts_array: np.ndarray, config: Config, region_to_index: dict[str, int]
 ) -> ScanPrompts:
-    """Both passes over each lesion class of a scan, in the order the scan lists them.
+    """Both passes over each lesion class of a scan, in the order `Config.split_classes` gives.
 
     The instance ids run over the whole scan, across classes. Classes that are not lesion classes are skipped.
     """
     scan_id = scan["scan_id"]
-    label_to_ids: dict[str, list[int]] = scan.get("labels_to_object_idx") or {}
     instance_id = 1
     writers_list: list[_LabelWriter] = []
     class_records_list: list[tuple[str, list[dict[str, Any]]]] = []
     unassigned: list[dict[str, Any]] = []
     affine, lesion_labels = None, None
-    for class_name in scan_labels(source_dir, scan):
-        if not config.should_split(class_name):
-            continue
+    for class_name in config.split_classes(scan_labels(source_dir, scan_id)):
         nii = read_mask(label_path(source_dir, scan_id, class_name))
         mask_array = np.asanyarray(nii.dataobj)
         binary_mask = mask_array != 0
-        object_idx_list = (label_to_ids.get(class_name) or []) if config.keep_source_instances else []
-        instance_labels = mask_array if _carries_declared_values(mask_array, binary_mask, object_idx_list) else None
-        if object_idx_list and instance_labels is None:
-            logger.warning(f"{scan_id}/{class_name}: mask values are not its declared indices; split as a binary mask")
+        keep = config.keep_source_instances
+        object_idx_list = [int(index) for index in np.unique(mask_array[binary_mask])] if keep else []
+        instance_labels = mask_array if object_idx_list else None
         if binary_mask.shape != ts_array.shape:
             logger.warning(f"{scan_id}/{class_name}: mask {binary_mask.shape} vs anatomy {ts_array.shape}; skipped")
             continue

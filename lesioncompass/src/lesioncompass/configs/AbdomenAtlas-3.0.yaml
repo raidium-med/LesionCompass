@@ -1,6 +1,8 @@
 # AbdomenAtlas 3.0 (App. B.1 of the paper): each lesion mask holds one organ's lesions, binary, so the build splits
 # them into lesions itself. The liver and kidney lesions are placed among the Couinaud segments and the kidneys; the
 # pancreas and the colon have no region, and their lesions are named after the organ the source gives.
+# The order the paper's dataset numbers a scan's lesions in.
+lesion_classes: [liver_lesion, kidney_lesion, colon_lesion, pancreatic_lesion]
 label_aliases:
   liver_lesion: lesion_liver
   kidney_lesion: lesion_kidney

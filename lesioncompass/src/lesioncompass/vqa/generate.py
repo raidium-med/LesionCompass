@@ -20,7 +20,7 @@ from typing import Any
 import yaml
 
 from lesioncompass.config import CONFIGS_DIR
-from lesioncompass.source import labels_dir
+from lesioncompass.source import label_path
 from lesioncompass.vqa.questions import FAMILIES, Candidate, Context, SimpleBundle, VqaSettings, simple_bundle
 from lesioncompass.vqa.scene import (
     Anatomy,
@@ -71,7 +71,7 @@ def _anatomy_view(
     missing = sorted(source_labels - set(view.structure_to_box)) if view is not None else []
     if not missing:
         return view
-    boxes = read_source_boxes(labels_dir(source_dir, scan_id), missing, view.shape)
+    boxes = read_source_boxes({label: label_path(source_dir, scan_id, label) for label in missing}, view.shape)
     return AnatomyView(view.shape, view.spacing, {**view.structure_to_box, **boxes})
 
 

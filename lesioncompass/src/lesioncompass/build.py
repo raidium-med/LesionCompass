@@ -43,7 +43,7 @@ from lesioncompass.anatomy import anatomy_covers, read_region_to_index, sample_r
 from lesioncompass.config import Config, load_config, load_raw_config
 from lesioncompass.prompts import name_scan
 from lesioncompass.short import categories, paper_wording, short_prompts, short_questions
-from lesioncompass.source import SPLITS, read_meta, read_scans, volume_path
+from lesioncompass.source import SPLITS, dataset_name, read_scans, scan_labels, volume_path
 from lesioncompass.vqa.generate import LETTERS, ScanQuestions, attach_visibility, generate_questions, load_settings
 from lesioncompass.vqa.scene import Anatomy, build_scenes
 
@@ -365,7 +365,7 @@ class Build:
     ) -> None:
         self.source_dir, self.anatomy_dir = source_dir, anatomy_dir
         self.version, self.workers, self.link_images = version, workers, link_images
-        self.name = read_meta(source_dir)["name"]
+        self.name = dataset_name(source_dir)
         self.config = load_config(self.name)
         self.region_to_index = read_region_to_index(anatomy_dir)
         self.dataset_dir = out_dir / self.name
@@ -382,9 +382,13 @@ class Build:
     def _fingerprint(self) -> str:
         """What the lesion step depends on: the source and the anatomy masks (their paths and indexes; not their
         volumes, too long to read), the settings, the code, the version and how the images are written."""
+        scans_list = [
+            [scan["scan_id"], scan["split"], scan_labels(self.source_dir, scan["scan_id"])]
+            for scan in read_scans(self.source_dir)
+        ]
         inputs = {
             "lesioncompass": importlib.metadata.version("lesioncompass"),
-            "source": [str(self.source_dir.resolve()), read_meta(self.source_dir), read_scans(self.source_dir)],
+            "source": [str(self.source_dir.resolve()), scans_list],
             "anatomy": [str(self.anatomy_dir.resolve()), self.region_to_index],
             "config": load_raw_config(self.name),
             "version": self.version,
@@ -461,7 +465,7 @@ class Build:
         )
         allowed = set(settings.raw.get("source_structures", {}).get(self.name, []))
         scan_to_source_labels = {
-            scan["scan_id"]: frozenset(allowed.intersection(scan.get("labels") or []))
+            scan["scan_id"]: frozenset(allowed.intersection(scan_labels(self.source_dir, scan["scan_id"])))
             for scan in read_scans(self.source_dir)
         }
         attach_visibility(

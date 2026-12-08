@@ -3,7 +3,7 @@
 Each scan comes with the outlines of up to four readers, which pylidc matches into nodules (`cluster_annotations`).
 Every nodule one reader or more outlined is kept -- LIDC-IDRI's readers outlined the nodules of 3 mm or more -- and
 its mask holds the voxels that at least half of the readers who marked it outlined (`consensus`, level 0.5). The
-nodules are indexed in one mask per scan, 1, 2, ... in pylidc's order.
+nodules are indexed in one mask per scan, 1, 2, ... in pylidc's order; a scan without a nodule has none.
 
 One scan per patient, and the patients split 80 / 10 / 10 at random. The draw cannot be redone (it ran in parallel
 processes), so the split ships as `data/lidc_idri_split.csv`: patient, series and split of the 981 scans converted
@@ -31,7 +31,8 @@ import nibabel as nib
 import numpy as np
 from tqdm import tqdm
 
-from lesioncompass.convert.common import DATA_DIR, scan_id, to_ras, write_source
+from lesioncompass.convert.common import DATA_DIR, scan_id, to_ras
+from lesioncompass.source import label_path, volume_path, write_scans
 
 logger = logging.getLogger(__name__)
 
@@ -83,8 +84,8 @@ def _nodule_mask(scan: Any, ct: nib.Nifti1Image) -> np.ndarray | None:
 
 
 def _convert_patient(
-    row: dict[str, str], raw_dir: Path, series_dirs: dict[str, Path], out_dir: Path
-) -> dict[str, Any] | None:
+    row: dict[str, str], raw_dir: Path, series_dirs: dict[str, Path], source_dir: Path
+) -> dict[str, str] | None:
     pl = _pylidc(raw_dir)
     patient, series = row["patient_id"], row["series_instance_uid"]
     identifier = scan_id(NAME, patient)
@@ -109,26 +110,26 @@ def _convert_patient(
         labels = nib.Nifti1Image(mask.astype(np.uint8), ct.affine, dtype=np.uint8, header=ct.header)
         labels = labels.as_reoriented(nib.io_orientation(labels.affine))
         labels.set_data_dtype(np.uint8)
-        scan_dir = out_dir / identifier
-        (scan_dir / "labels").mkdir(parents=True, exist_ok=True)
-        nib.save(to_ras(raw, np.int16), scan_dir / "ct.nii.gz")
+        (source_dir / identifier).mkdir(parents=True, exist_ok=True)
+        nib.save(to_ras(raw, np.int16), volume_path(source_dir, identifier))
         labels = to_ras(labels, np.uint8)
-        nib.save(labels, scan_dir / "labels" / f"{LABEL}.nii.gz")
-    indices = [int(i) for i in np.unique(np.asanyarray(labels.dataobj)) if i]
-    return {"scan_id": identifier, "split": row["split"], "labels": [LABEL], "labels_to_object_idx": {LABEL: indices}}
+        if np.asanyarray(labels.dataobj).any():
+            nib.save(labels, label_path(source_dir, identifier, LABEL))
+    return {"scan_id": identifier, "split": row["split"]}
 
 
 def convert(raw_dir: Path, out_dir: Path, workers: int = 8, split_csv: Path = SPLIT_CSV) -> None:
-    """Write the source format of LIDC-IDRI to ``out_dir`` from the TCIA download ``raw_dir`` (its `metadata.csv` and
-    `LIDC-IDRI/` folder)."""
+    """Write the source format of LIDC-IDRI to ``out_dir/LIDC-IDRI`` from the TCIA download ``raw_dir`` (its
+    `metadata.csv` and `LIDC-IDRI/` folder)."""
     with split_csv.open(newline="") as file:
         rows_list = list(csv.DictReader(file))
     series_dirs = _series_dirs(raw_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
+    source_dir = out_dir / NAME
+    source_dir.mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(workers) as executor:
-        jobs = [executor.submit(_convert_patient, row, raw_dir, series_dirs, out_dir) for row in rows_list]
+        jobs = [executor.submit(_convert_patient, row, raw_dir, series_dirs, source_dir) for row in rows_list]
         scans_list = [job.result() for job in tqdm(jobs, desc=NAME)]
     kept_list = [scan for scan in scans_list if scan is not None]
     if len(kept_list) < len(rows_list):
         logger.warning(f"{len(rows_list) - len(kept_list)} of {len(rows_list)} patients could not be converted")
-    write_source(out_dir, NAME, "1.0.0", kept_list)
+    write_scans(source_dir, kept_list)

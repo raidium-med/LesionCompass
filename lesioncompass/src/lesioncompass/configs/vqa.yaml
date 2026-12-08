@@ -1,13 +1,13 @@
 # The questions (Sec. 3.3 of the paper): where they may be asked, the words they use, their margins and templates.
 seed: 0
 
-# Per dataset (`name` in the source's meta.json), the organs whose lesions are all annotated: its scope. Only there
+# Per dataset (the source folder's name), the organs whose lesions are all annotated: its scope. Only there
 # may a question assert an absence, a count or that a lesion is the only one; a dataset absent here is refused.
 scope:
   AbdomenAtlas-3.0: [liver, kidney, pancreas, colon]
   LIDC-IDRI: [lung]
 
-# Source labels proving a structure is in view, beside the anatomy masks (a source lists non-empty masks only).
+# Source labels proving a structure is in view, beside the anatomy masks (a source holds non-empty masks only).
 source_structures:
   AbdomenAtlas-3.0:
     [liver, liver_segment_1, liver_segment_2, liver_segment_3, liver_segment_4, liver_segment_5, liver_segment_6,

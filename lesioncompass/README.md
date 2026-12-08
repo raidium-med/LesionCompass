@@ -39,13 +39,15 @@ Per dataset: convert the public release to the source format, segment the region
 **2. Convert them** to the source format (`src/lesioncompass/source.py`):
 
 ```bash
-uv run lesioncompass convert lidc-idri --raw <TCIA download> --out sources/LIDC-IDRI
-uv run lesioncompass convert abdomenatlas --raw <cases> --splits-dir <TrainTestIDS> --out sources/AbdomenAtlas-3.0
+uv run lesioncompass convert lidc-idri --raw <TCIA download> --out sources
+uv run lesioncompass convert abdomenatlas --raw <cases> --splits-dir <TrainTestIDS> --out sources
 ```
 
-The LIDC-IDRI split ships with the package (`convert/data/lidc_idri_split.csv`). The AbdomenAtlas split is drawn from
-the release's IID split, then the copies of a scan across splits are removed as `convert/data/abdomenatlas_decisions.csv`
-decides; `lesioncompass audit abdomenatlas` recomputes that file from the release (hours).
+They write `sources/LIDC-IDRI/` and `sources/AbdomenAtlas-3.0/`: a source folder's name is its dataset's, which picks
+its settings (`configs/<name>.yaml`). The LIDC-IDRI split ships with the package (`convert/data/lidc_idri_split.csv`).
+The AbdomenAtlas split is drawn from the release's IID split, then the copies of a scan across splits are removed as
+`convert/data/abdomenatlas_decisions.csv` decides; `lesioncompass audit abdomenatlas` recomputes that file from the
+release (hours).
 
 **3. Segment the anatomy**, or download the masks the paper's dataset was built with:
 
@@ -110,9 +112,12 @@ waits for the lesions of the first.
 
 ## Apply it to another dataset
 
-Write the dataset in the source format: per scan a CT in closest-canonical RAS, and per lesion class a mask, binary or
-indexed. Name the classes after their organ (`lesion_liver`, `lesion_lung`, `lesion_kidney`), or map them in an overlay,
-`src/lesioncompass/configs/<dataset name>.yaml`, as the two given ones do. List in `configs/vqa.yaml` the organs whose
+Write the dataset in the source format (`src/lesioncompass/source.py`): a folder named after the dataset, holding
+`scans.csv` (`scan_id`, `split`) and one folder per scan with its CT (`ct.nii.gz`, closest-canonical RAS) and a mask per
+non-empty label (`<label>.nii.gz`), binary or, with `keep_source_instances` in the overlay, one value per lesion. Name
+the lesion classes after their organ (`lesion_liver`, `lesion_lung`, `lesion_kidney`), or map them in an overlay,
+`src/lesioncompass/configs/<dataset name>.yaml`, as the two given ones do; a scan's lesions are numbered class after
+class, in the overlay's `lesion_classes` order, then alphabetically. List in `configs/vqa.yaml` the organs whose
 lesions are all annotated (`scope`): only there may a question assert an absence or a count. The thresholds were set on
 LIDC-IDRI and AbdomenAtlas 3.0 and may need adapting to other datasets (App. A.1 of the paper).
 

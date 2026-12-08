@@ -63,7 +63,7 @@ def anatomy_covers(anatomy_dir: Path, scan_id: str, regions: set[str]) -> bool:
 
 def split_classes(config: Config, source_dir: Path, scan: dict) -> list[str]:
     """The scan's lesion classes, those the method splits into instances."""
-    return [label for label in scan_labels(source_dir, scan) if config.should_split(label)]
+    return config.split_classes(scan_labels(source_dir, scan["scan_id"]))
 
 
 def tasks_for_sample(config: Config, split_classes_list: list[str]) -> list[TaskConfig]:

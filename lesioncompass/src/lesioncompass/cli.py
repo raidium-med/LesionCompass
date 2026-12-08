@@ -27,9 +27,9 @@ def _audit(args: argparse.Namespace) -> None:
 def _anatomy(args: argparse.Namespace) -> None:
     from lesioncompass.anatomy import run_anatomy
     from lesioncompass.config import load_config
-    from lesioncompass.source import read_meta
+    from lesioncompass.source import dataset_name
 
-    config = load_config(read_meta(args.source)["name"])
+    config = load_config(dataset_name(args.source))
     run_anatomy(args.source, args.anatomy, config, args.splits, args.gpus, args.fast, args.limit)
 
 
@@ -46,7 +46,7 @@ def main() -> None:
     convert = commands.add_parser("convert", help="write the source format from a public release")
     convert.add_argument("dataset", choices=["lidc-idri", "abdomenatlas"])
     convert.add_argument("--raw", type=Path, required=True, help="the downloaded release")
-    convert.add_argument("--out", type=Path, required=True, help="the source directory to write")
+    convert.add_argument("--out", type=Path, required=True, help="where to write the source, in <out>/<dataset name>")
     convert.add_argument("--workers", type=int, default=8)
     convert.add_argument(
         "--decisions", type=Path, default=None, help="AbdomenAtlas: another decisions CSV than the shipped one"

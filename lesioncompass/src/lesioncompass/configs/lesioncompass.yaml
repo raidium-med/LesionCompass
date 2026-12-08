@@ -36,6 +36,8 @@ measured_separation: {min_mm: 5.0}
 
 # A class is a lesion class when its name contains one of these (case-insensitive).
 split_label_patterns: [lesion, tumor, nodule, mass, metasta]
+# A scan's lesion classes are split in this order, then alphabetically: the order numbers its lesions.
+lesion_classes: []
 skip_labels: []
 drop_labels: []
 finding: [lesion, lesions] # singular, plural

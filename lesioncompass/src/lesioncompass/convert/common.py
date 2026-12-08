@@ -1,16 +1,12 @@
-"""What both converters share: the scan ids, the orientation, and writing the source format (`source.py`)."""
+"""What both converters share: the scan ids and the orientation."""
 
 import hashlib
-import json
 import logging
 from pathlib import Path
-from typing import Any
 
 import nibabel as nib
 import numpy as np
 from nibabel import funcs, orientations
-
-from lesioncompass.source import META_FILENAME, SCANS_FILENAME
 
 logger = logging.getLogger(__name__)
 DATA_DIR = Path(__file__).parent / "data"
@@ -33,10 +29,3 @@ def to_ras(nifti: nib.Nifti1Image, dtype: type[np.number]) -> nib.Nifti1Image:
     if orientations.aff2axcodes(nifti.affine) != ("R", "A", "S"):
         nifti = funcs.as_closest_canonical(nifti)
     return nifti
-
-
-def write_source(out_dir: Path, name: str, version: str, scans_list: list[dict[str, Any]]) -> None:
-    """The dataset-level files of the source format; the scans' folders are written by the converter."""
-    labels = sorted({label for scan in scans_list for label in scan["labels"]})
-    (out_dir / META_FILENAME).write_text(json.dumps({"name": name, "version": version, "labels": labels}, indent=1))
-    (out_dir / SCANS_FILENAME).write_text(json.dumps(scans_list, indent=1))

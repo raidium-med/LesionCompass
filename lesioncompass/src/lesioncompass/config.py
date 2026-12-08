@@ -8,6 +8,7 @@ Tolerances resolve in three steps: the rule's own override, then the anatomy pro
 `profiles` holds the middle one.
 """
 
+import logging
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -15,6 +16,8 @@ from typing import Any
 import yaml
 
 from lesioncompass.profiles import PROFILE_CLASSES, AnatomyProfile, Grouping, SizeNoun, build_profile, region_phrases_in
+
+logger = logging.getLogger(__name__)
 
 CONFIGS_DIR = Path(__file__).parent / "configs"
 DEFAULT_CONFIG_PATH = CONFIGS_DIR / "lesioncompass.yaml"
@@ -25,9 +28,9 @@ LABEL_RULE_KEYS = {"labels", "tasks", "profile", "relaxed_overlap_threshold"}
 CONFIG_KEYS = frozenset(
     """overlap_threshold second_region_threshold relaxed_overlap_threshold min_region_overlap fragments shell_mm
     min_shell_region_fraction size_nouns measurement_rounding_mm measured_separation connectivity max_merged_regions
-    keep_source_instances split_label_patterns skip_labels drop_labels finding region_groups tasks localizations
-    label_rules label_aliases label_localizations groupings spread_lesions dropped_lesions relative_terms
-    region_phrases""".split()
+    keep_source_instances lesion_classes split_label_patterns skip_labels drop_labels finding region_groups tasks
+    localizations label_rules label_aliases label_localizations groupings spread_lesions dropped_lesions
+    relative_terms region_phrases""".split()
 )
 
 
@@ -105,6 +108,7 @@ class Config:
     skip_labels_list: list[str] = field(default_factory=list)
     drop_labels_list: list[str] = field(default_factory=list)
     keep_source_instances: bool = False
+    lesion_classes_list: list[str] = field(default_factory=list)
     # Overlay key `label_localizations`: a class whose every lesion sits in one localisation, keyed lowercased.
     label_to_localization: dict[str, str] = field(default_factory=dict)
     finding_singular: str = "lesion"
@@ -218,6 +222,13 @@ class Config:
         if self.should_drop(class_name) or lowered in {label.lower() for label in self.skip_labels_list}:
             return False
         return any(pattern in lowered for pattern in self.split_label_patterns_list)
+
+    def split_classes(self, labels_list: list[str]) -> list[str]:
+        """The lesion classes among a scan's labels, in the order they are split in, which numbers the lesions: those
+        `lesion_classes` lists first, in its order, then the others in alphabetical order."""
+        order = [label.lower() for label in self.lesion_classes_list]
+        classes = [label for label in labels_list if self.should_split(label)]
+        return sorted(classes, key=lambda c: (order.index(c.lower()) if c.lower() in order else len(order), c))
 
 
 def merge_configs(base: dict[str, Any], overlay: dict[str, Any]) -> dict[str, Any]:
@@ -437,6 +448,7 @@ def parse_config(raw: dict[str, Any]) -> Config:
         skip_labels_list=list(raw.get("skip_labels") or []),
         drop_labels_list=list(raw.get("drop_labels") or []),
         keep_source_instances=bool(raw.get("keep_source_instances", False)),
+        lesion_classes_list=list(raw.get("lesion_classes") or []),
         label_to_localization=label_to_localization,
         finding_singular=finding[0],
         finding_plural=finding[1],
@@ -476,4 +488,6 @@ def load_raw_config(dataset_name: str, config_path: Path = DEFAULT_CONFIG_PATH) 
 
 
 def load_config(dataset_name: str, config_path: Path = DEFAULT_CONFIG_PATH) -> Config:
+    if overlay_path(dataset_name) is None:
+        logger.warning(f"No overlay configs/{dataset_name}.yaml: {dataset_name} gets the shared settings only")
     return parse_config(load_raw_config(dataset_name, config_path))

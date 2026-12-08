@@ -235,13 +235,13 @@ def read_anatomy_view(mask_path: Path, region_to_index: dict[str, int], min_mm3:
     return AnatomyView(shape, spacing, structure_to_box)
 
 
-def read_source_boxes(labels_dir: Path, labels: list[str], shape: tuple[int, ...]) -> dict[str, Box]:
-    """The boxes of a scan's source label masks (`<label>.nii.gz`), which lie on the anatomy mask's grid."""
+def read_source_boxes(label_to_path: dict[str, Path], shape: tuple[int, ...]) -> dict[str, Box]:
+    """The boxes of a scan's source label masks, which lie on the anatomy mask's grid."""
     label_to_box: dict[str, Box] = {}
-    for label in labels:
-        mask = np.asanyarray(nib.load(labels_dir / f"{label}.nii.gz").dataobj)
+    for label, path in label_to_path.items():
+        mask = np.asanyarray(nib.load(path).dataobj)
         if tuple(mask.shape[:3]) != tuple(shape):
-            raise ValueError(f"{labels_dir / label}.nii.gz is {mask.shape[:3]}, not the volume's {tuple(shape)}")
+            raise ValueError(f"{path} is {mask.shape[:3]}, not the volume's {tuple(shape)}")
         box = nonzero_box(mask > 0)
         if box is not None:
             label_to_box[label] = box
