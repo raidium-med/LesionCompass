@@ -14,6 +14,10 @@ where each step lives. The settings are `src/lesioncompass/configs/lesioncompass
 | 6. Questions | `vqa/scene.py`, `vqa/questions.py`, `vqa/generate.py` | `vqa.yaml` |
 | 7. Categories, short subsets, release format | `short.py`, `build.py` | |
 
+`lesioncompass build` runs every step. Steps 1 to 5 run once per output directory, scan by scan, and are kept for the
+other commands: `lesioncompass prompts` then writes the prompt masks and does step 7 for the prompts,
+`lesioncompass vqa` does step 6 and step 7 for the questions (a question is asked only of a scan with a prompt).
+
 ## 1. Lesion instances
 
 A binary lesion mask is split into its connected components, 26-connectivity, no dilation. Pieces under 8 mm³ are

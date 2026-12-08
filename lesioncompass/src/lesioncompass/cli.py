@@ -36,7 +36,7 @@ def _anatomy(args: argparse.Namespace) -> None:
 def _build(args: argparse.Namespace) -> None:
     from lesioncompass.build import build
 
-    build(args.source, args.anatomy, args.out, args.version, args.workers, args.link_images)
+    build(args.source, args.anatomy, args.out, args.version, args.workers, args.link_images, args.steps)
 
 
 def main() -> None:
@@ -73,14 +73,21 @@ def main() -> None:
     anatomy.add_argument("--limit", type=int, default=None, help="segment at most this many scans")
     anatomy.set_defaults(run=_anatomy)
 
-    build = commands.add_parser("build", help="write the dataset: prompts, masks, lesions, questions")
-    build.add_argument("--source", type=Path, required=True)
-    build.add_argument("--anatomy", type=Path, required=True)
-    build.add_argument("--out", type=Path, required=True, help="the data directory; the dataset goes in <out>/<name>")
-    build.add_argument("--version", default="1.0.0", help="the dataset version recorded in its manifest")
-    build.add_argument("--workers", type=int, default=8)
-    build.add_argument("--link-images", action="store_true", help="link the images to the source's CTs, not copy them")
-    build.set_defaults(run=_build)
+    dataset = argparse.ArgumentParser(add_help=False)
+    dataset.add_argument("--source", type=Path, required=True)
+    dataset.add_argument("--anatomy", type=Path, required=True)
+    dataset.add_argument("--out", type=Path, required=True, help="the data directory; the dataset goes in <out>/<name>")
+    dataset.add_argument("--version", default="1.0.0", help="the dataset version recorded in its manifest")
+    dataset.add_argument("--workers", type=int, default=8)
+    dataset.add_argument(
+        "--link-images", action="store_true", help="link the images to the source's CTs, not copy them"
+    )
+    for command, steps, description in (
+        ("build", ("prompts", "vqa"), "write the dataset: lesions, prompts, questions"),
+        ("prompts", ("prompts",), "write the lesions unless done, then the segmentation prompts and their masks"),
+        ("vqa", ("vqa",), "write the lesions unless done, then the questions and their answers"),
+    ):
+        commands.add_parser(command, parents=[dataset], help=description).set_defaults(run=_build, steps=steps)
 
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
