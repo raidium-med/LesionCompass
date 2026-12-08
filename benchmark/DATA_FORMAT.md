@@ -23,13 +23,15 @@ seg/prompts.jsonl                          # model input and scoring fields: one
 seg/masks/<scan_id>/<prompt_id>.nii.gz     # ground truth: one binary mask per prompt
 vqa/questions.jsonl                        # model input: one question per line
 vqa/answers.jsonl                          # ground truth: one answer per question
+lesions/attributes.jsonl                   # not scored: one lesion per line, its attributes
+lesions/masks/<scan_id>.nii.gz             # not scored: every lesion of the scan, under its id
 ```
 
 Every line of `seg/prompts.jsonl` and `vqa/questions.jsonl` names its split, and the lines of a scan all name the
 same. The scorer scores one split at a time (`--split`, `test` by default).
 
 The scorer reads `manifest.json` for both tasks, plus `seg/prompts.jsonl` and `seg/masks/` for segmentation, and
-`vqa/questions.jsonl` and `vqa/answers.jsonl` for VQA. It never reads the images.
+`vqa/questions.jsonl` and `vqa/answers.jsonl` for VQA. It reads neither the images nor `lesions/`.
 
 ## Grid
 
@@ -153,3 +155,13 @@ the first in alphabetical order on a tie.
 
 **Chance**: one half on closed questions, one over the number of options on multiple choices. Open questions have
 none.
+
+## Lesions
+
+`lesions/` describes the lesions of every scan with a prompt; the scorer does not read it.
+
+- `lesions/masks/<scan_id>.nii.gz`: on the image's grid, each voxel holds the id of its lesion, 0 elsewhere (`uint8`,
+  or `uint16` past 255 lesions). The ids are those of `lesion_ids` in `seg/prompts.jsonl`.
+- `lesions/attributes.jsonl`: one line per lesion of a scan with a prompt, with `lesion_id`, `scan_id` and `split`,
+  then its organ, how it was placed, its regions, size and position; the fields are listed in the LesionCompass
+  README (`lesioncompass/README.md`, "Lesion attributes").

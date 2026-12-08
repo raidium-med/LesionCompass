@@ -4,7 +4,7 @@
 <out>/<dataset>/
   manifest.json
   images/<scan_id>.nii.gz
-  lesions/lesions.jsonl  lesions/masks/<scan_id>.nii.gz
+  lesions/attributes.jsonl  lesions/masks/<scan_id>.nii.gz
   seg/prompts.jsonl  seg/masks/<scan_id>/<prompt_id>.nii.gz
   vqa/questions.jsonl  vqa/answers.jsonl
 ```
@@ -55,7 +55,7 @@ STEPS = ("prompts", "vqa")
 PLURAL = re.compile(r"\blesions\b")
 # Families whose size is that of the largest lesion the answer rests on; the others hinge on the smallest.
 LARGEST_SIZE_FAMILIES = frozenset({"presence", "region_choice", "organ_choice"})
-# The lesion attributes written to lesions.jsonl, under their record's names.
+# The lesion attributes written to attributes.jsonl, under their record's names.
 LESION_FIELDS = (
     "outcome",
     "assigned_regions",
@@ -397,7 +397,7 @@ class Build:
         state_path = self.state_dir / "lesions.pkl"
         fingerprint = self._fingerprint()
         with self._locked():
-            if state_path.exists() and (self.dataset_dir / "lesions" / "lesions.jsonl").exists():
+            if state_path.exists() and (self.dataset_dir / "lesions" / "attributes.jsonl").exists():
                 with state_path.open("rb") as file:
                     lesions = pickle.load(file)
                 if lesions.fingerprint != fingerprint:
@@ -436,7 +436,7 @@ class Build:
             )
         kept_list = [result for result in results_list if result.prompts_list]
         anatomy = Anatomy.from_config(self.config)
-        _write_jsonl(self.dataset_dir / "lesions" / "lesions.jsonl", _lesion_rows(kept_list, anatomy))
+        _write_jsonl(self.dataset_dir / "lesions" / "attributes.jsonl", _lesion_rows(kept_list, anatomy))
         return kept_list
 
     def prompts(self, lesions: Lesions) -> None:

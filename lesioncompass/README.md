@@ -74,13 +74,13 @@ manifest.json                            # counts per split, SHA-256 of every fi
 images/<scan_id>.nii.gz                  # the CT, closest-canonical RAS, without its header's free text
 seg/prompts.jsonl                        # one prompt per line: text, category, wording, organ, lesion ids, split, short
 seg/masks/<scan_id>/<prompt_id>.nii.gz   # the union of the prompt's lesions
-lesions/lesions.jsonl                    # one lesion per line: its attributes (below)
+lesions/attributes.jsonl                 # one lesion per line: its attributes (below)
 lesions/masks/<scan_id>.nii.gz           # every lesion of the scan, under its id
 vqa/questions.jsonl  vqa/answers.jsonl   # the questions, and their answers
 ```
 
 A scan's lesion ids are the same in every file: `lesion_ids` in a prompt, the values of `lesions/masks`, `lesion_id` in
-`lesions.jsonl`. The build takes about 10 s per scan and process.
+`attributes.jsonl`. The build takes about 10 s per scan and process.
 
 To write one task only, run `lesioncompass prompts` (`seg/`) or `lesioncompass vqa` (`vqa/`), with the same arguments.
 Both first place the lesions (`images/`, `lesions/`), unless a command already did it in the same `--out`, then write
@@ -89,9 +89,9 @@ their own files and the manifest; a later `build` adds what is missing. The lesi
 `--link-images`; otherwise the command stops and asks for a new directory. Two commands may run at once: the second
 waits for the lesions of the first.
 
-### `lesions/lesions.jsonl`
+### Lesion attributes
 
-One line per lesion of a scan with a prompt, placed or not:
+`lesions/attributes.jsonl` holds one line per lesion of a scan with a prompt, placed or not:
 
 | Field | Meaning |
 |---|---|
