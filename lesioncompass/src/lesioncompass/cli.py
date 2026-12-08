@@ -80,7 +80,7 @@ def main() -> None:
     dataset.add_argument("--version", default="1.0.0", help="the dataset version recorded in its manifest")
     dataset.add_argument("--workers", type=int, default=8)
     dataset.add_argument(
-        "--link-images", action="store_true", help="link the images to the source's CTs, not copy them"
+        "--link-images", action="store_true", help="link the images to the source's CTs, headers as they are"
     )
     for command, steps, description in (
         ("build", ("prompts", "vqa"), "write the dataset: lesions, prompts, questions"),

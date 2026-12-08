@@ -71,7 +71,7 @@ uv run lesioncompass build --source sources/LIDC-IDRI --anatomy anatomy/LIDC-IDR
 
 ```
 manifest.json                            # counts per split, SHA-256 of every file
-images/<scan_id>.nii.gz                  # the CT, closest-canonical RAS
+images/<scan_id>.nii.gz                  # the CT, closest-canonical RAS, without its header's free text
 seg/prompts.jsonl                        # one prompt per line: text, category, wording, organ, lesion ids, split, short
 seg/masks/<scan_id>/<prompt_id>.nii.gz   # the union of the prompt's lesions
 lesions/lesions.jsonl                    # one lesion per line: its attributes (below)

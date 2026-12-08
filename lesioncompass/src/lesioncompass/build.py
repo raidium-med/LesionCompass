@@ -26,7 +26,6 @@ import logging
 import multiprocessing
 import pickle
 import re
-import shutil
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterator
 from concurrent.futures import ProcessPoolExecutor
@@ -155,8 +154,18 @@ def _name_scan(
     if link_images:
         image_path.symlink_to(volume_path(source_dir, scan_id).resolve())
     else:
-        shutil.copyfile(volume_path(source_dir, scan_id), image_path)
+        _write_image(volume_path(source_dir, scan_id), image_path)
     return ScanResult(scan_id, split, prompts_list, result.records_list, result.affine)
+
+
+def _write_image(ct_path: Path, image_path: Path) -> None:
+    """The CT without its header's extensions and free text, where a converter may have left the patient's age, sex
+    or exam dates; its voxels and affine as they are."""
+    ct = nib.load(ct_path)
+    ct.header.extensions.clear()
+    ct.header["descrip"] = b""
+    ct.header["aux_file"] = b""
+    nib.save(ct, image_path)
 
 
 def _write_prompt_masks(result: ScanResult, dataset_dir: Path) -> None:
@@ -486,7 +495,7 @@ def build(
     """Write ``<out_dir>/<dataset>/`` from a source and its anatomy masks: the lesions, then ``steps`` ("prompts",
     "vqa"), then the manifest; returns the dataset directory.
 
-    ``link_images`` links each image to the source's CT instead of copying it.
+    ``link_images`` links each image to the source's CT, its header as it is, instead of writing it.
     """
     run = Build(source_dir, anatomy_dir, out_dir, version, workers, link_images)
     if "vqa" in steps and run.name not in load_settings().raw["scope"]:
