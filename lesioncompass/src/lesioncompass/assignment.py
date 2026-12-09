@@ -68,7 +68,7 @@ def assign_instance(
     return None
 
 
-def _mask_bbox(mask: np.ndarray) -> tuple[slice, ...] | None:
+def mask_bbox(mask: np.ndarray) -> tuple[slice, ...] | None:
     """The mask's bounding box, from one projection per axis; ``None`` if it is empty."""
     bounds_list = []
     for axis in range(mask.ndim):
@@ -97,7 +97,7 @@ def _attach_fragments(
     if not fragment_ids_list:
         return components, {}
 
-    bbox = _mask_bbox(components != 0)
+    bbox = mask_bbox(components != 0)
     offset_list = tuple(box.start for box in bbox)
     cropped = components[bbox]
     if parent_ids_list:

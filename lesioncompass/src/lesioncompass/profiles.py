@@ -470,7 +470,7 @@ class AnatomyProfile:
         all_regions_list = list(dict.fromkeys(region for regions in regions_to_sizes for region in regions))
         side_to_regions: dict[str, list[str]] = {}
         for region in all_regions_list:
-            if side := _side_of(region):
+            if side := side_of(region):
                 side_to_regions.setdefault(side, []).append(region)
 
         def add(
@@ -481,7 +481,7 @@ class AnatomyProfile:
             sizes_list = sizes_within(regions_list) + ([] if sided else extra_sizes_list)
             if not sizes_list:
                 return  # every group touching these regions also reaches outside them
-            sides = {_side_of(region) for regions in groups_within(regions_list) for region in regions}
+            sides = {side_of(region) for regions in groups_within(regions_list) for region in regions}
             if wording == "bilateral" and len(sides - {None}) < 2:
                 return  # the lesions it would cover all lie on one side
             prompts_list.extend(
@@ -507,7 +507,7 @@ class AnatomyProfile:
             add(f"both {self.organ}s", all_regions_list, "organ", "bilateral")
             if self.emits_paired_sides:
                 for kind, regions_list in _by_kind(all_regions_list, self.organ).items():
-                    if len({_side_of(region) for region in regions_list}) == 2:
+                    if len({side_of(region) for region in regions_list}) == 2:
                         add(f"both {_pluralize_head(kind.split())}", regions_list, "part", "bilateral")
         return prompts_list
 
@@ -520,7 +520,7 @@ def _words_in(name: str) -> list[str]:
     return name.lower().replace("-", " ").replace("_", " ").split()
 
 
-def _side_of(region: str) -> str | None:
+def side_of(region: str) -> str | None:
     """The side a region name carries, as a word wherever the name puts it: `lung_upper_lobe_left`, `rib_left_5`."""
     return next((word for word in _words_in(region) if word in SIDE_WORDS), None)
 
@@ -548,14 +548,14 @@ def _cranial_word(regions: tuple[str, ...]) -> str:
 def _medial_q(geometry: dict[str, Any], regions: tuple[str, ...]) -> float | None:
     """The centroid's quantile toward the midline in its lobe: toward the left for a right lobe, and toward the right
     for a left lobe."""
-    side = _side_of(regions[0]) if len(regions) == 1 else None
+    side = side_of(regions[0]) if len(regions) == 1 else None
     if geometry["q_right"] is None or side is None:
         return None
     return 1 - geometry["q_right"] if side == "right" else geometry["q_right"]
 
 
 def _by_kind(regions_list: list[str], organ: str) -> dict[str, list[str]]:
-    """Group regions by what they are once the organ and the side are taken out of the name, as `_side_of` reads it.
+    """Group regions by what they are once the organ and the side are taken out of the name, as `side_of` reads it.
 
     A region left with nothing, as `kidney_left`, is no kind: the organ-level "both kidneys" already pairs it.
     """

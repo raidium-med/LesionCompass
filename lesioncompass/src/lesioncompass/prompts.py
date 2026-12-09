@@ -24,7 +24,7 @@ from lesioncompass.assignment import (
 )
 from lesioncompass.config import Config
 from lesioncompass.geometry import measure_geometry
-from lesioncompass.profiles import AnatomyProfile, Grouping, PromptVariant, _side_of
+from lesioncompass.profiles import AnatomyProfile, Grouping, PromptVariant, side_of
 from lesioncompass.source import label_path, scan_labels
 
 logger = logging.getLogger(__name__)
@@ -181,7 +181,7 @@ def derive_instances(  # noqa: C901
         record["organ_distance_mm"] = organ_to_distance.get(organ)
         side_to_indices: dict[str, list[int]] = {}
         for region in organ_to_regions.get(organ, []):
-            if side := _side_of(region):
+            if side := side_of(region):
                 side_to_indices.setdefault(side, []).append(region_to_index[region])
         if side_to_indices:
             side_to_distance = {

@@ -17,8 +17,9 @@ import nibabel as nib
 import numpy as np
 from scipy import ndimage
 
+from lesioncompass.assignment import mask_bbox
 from lesioncompass.config import Config
-from lesioncompass.profiles import AnatomyProfile, _side_of
+from lesioncompass.profiles import AnatomyProfile, side_of
 
 PLACED_OUTCOMES = frozenset({"single", "merged", "relaxed", "shell-single", "shell-merged", "spread"})
 # Per axis of the volume's grid, the first and last voxel index, both included -- as `bbox_voxel` in the records.
@@ -104,7 +105,7 @@ class Anatomy:
         return self.config.name_to_profile.get(organ) or AnatomyProfile()
 
     def side_regions(self, organ: str, side: str) -> list[str]:
-        return [region for region in self.organ_to_regions.get(organ, []) if _side_of(region) == side]
+        return [region for region in self.organ_to_regions.get(organ, []) if side_of(region) == side]
 
     def blocks(self, organ: str) -> list[frozenset[str]]:
         """The region sets inside which two regions are near: the organ's declared parts, else its sides."""
@@ -115,7 +116,7 @@ class Anatomy:
         ]
         if groupings_list:
             return groupings_list
-        sides = {_side_of(region) for region in self.organ_to_regions.get(organ, [])} - {None}
+        sides = {side_of(region) for region in self.organ_to_regions.get(organ, [])} - {None}
         return [frozenset(self.side_regions(organ, side)) for side in sorted(sides)]
 
     def distance(self, region: str, others: Iterable[str]) -> str:
@@ -192,15 +193,9 @@ def build_scenes(scan_to_records: dict[str, tuple[str, list[dict[str, Any]]]], a
 
 
 def nonzero_box(array: np.ndarray) -> Box | None:
-    """The box of an array's non-zero voxels, from one projection per axis; ``None`` when there are none."""
-    box = []
-    for axis in range(array.ndim):
-        others = tuple(other for other in range(array.ndim) if other != axis)
-        hits = np.flatnonzero(array.any(axis=others))
-        if not hits.size:
-            return None
-        box.append([int(hits[0]), int(hits[-1])])
-    return box
+    """The box of an array's non-zero voxels, first and last index per axis; ``None`` when there are none."""
+    bbox = mask_bbox(array)
+    return None if bbox is None else [[axis.start, axis.stop - 1] for axis in bbox]
 
 
 def read_anatomy_view(mask_path: Path, region_to_index: dict[str, int], min_mm3: float) -> AnatomyView | None:
@@ -279,7 +274,7 @@ def in_region(lesion: Lesion, region: str, anatomy: Anatomy) -> bool | None:
     if lesion.organ != organ:
         return False
     if lesion.dropped:
-        side = _side_of(region)
+        side = side_of(region)
         return None if lesion.near_sides is None or side is None or side in lesion.near_sides else False
     if not lesion.regions:
         return None
@@ -291,7 +286,7 @@ def in_region(lesion: Lesion, region: str, anatomy: Anatomy) -> bool | None:
         return True
     if lesion.overlaps.get(region, 0.0) >= anatomy.config.min_region_overlap:
         return None
-    if lesion.outcome.startswith("shell") and _side_of(region) in {_side_of(r) for r in lesion.regions}:
+    if lesion.outcome.startswith("shell") and side_of(region) in {side_of(r) for r in lesion.regions}:
         return None
     return False
 
@@ -313,7 +308,7 @@ def on_side(lesion: Lesion, organ: str, side: str) -> bool | None:
         return False
     if lesion.dropped:
         return None if lesion.near_sides is None or side in lesion.near_sides else False
-    sides = {_side_of(region) for region in lesion.regions}
+    sides = {side_of(region) for region in lesion.regions}
     if not lesion.regions or None in sides:
         return None
     if sides == {side}:
@@ -323,7 +318,7 @@ def on_side(lesion: Lesion, organ: str, side: str) -> bool | None:
 
 def lesion_side(lesion: Lesion) -> str | None:
     """The one side a placed lesion lies on, else ``None``."""
-    sides = {_side_of(region) for region in lesion.regions}
+    sides = {side_of(region) for region in lesion.regions}
     return sides.pop() if len(sides) == 1 else None
 
 

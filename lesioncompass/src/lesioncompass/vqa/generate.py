@@ -13,7 +13,6 @@ import json
 import math
 import random
 from collections import Counter, defaultdict
-from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, replace
 from functools import partial
 from itertools import zip_longest
@@ -23,6 +22,7 @@ from typing import Any
 import yaml
 
 from lesioncompass.config import CONFIGS_DIR
+from lesioncompass.parallel import parallel_map
 from lesioncompass.source import label_path
 from lesioncompass.vqa.questions import FAMILIES, Candidate, Context, SimpleBundle, VqaSettings, simple_bundle
 from lesioncompass.vqa.scene import (
@@ -97,11 +97,7 @@ def attach_visibility(
         region_to_index=region_to_index,
         min_mm3=settings.raw["min_visible_mm3"],
     )
-    if workers > 1:
-        with ProcessPoolExecutor(workers) as executor:
-            views_list = list(executor.map(reader, scan_ids_list, labels_list, chunksize=8))
-    else:
-        views_list = [reader(scan_id, labels) for scan_id, labels in zip(scan_ids_list, labels_list)]
+    views_list = parallel_map(reader, scan_ids_list, labels_list, workers=workers, desc="anatomy views")
     missing_list = [scan_id for scan_id, view in zip(scan_ids_list, views_list) if view is None]
     if missing_list:
         raise FileNotFoundError(
@@ -132,7 +128,7 @@ def _select_for_scan(candidates_list: list[Candidate], settings: VqaSettings, rn
         rest_list = positives_list[len(negatives_list) :] + negatives_list[len(positives_list) :]
         family_to_kept[family] = (interleaved_list + others_list + rest_list)[: family_to_cap.get(family, 0)]
     in_turn_list = [c for rank in zip_longest(*family_to_kept.values()) for c in rank if c is not None]
-    return in_turn_list[: settings.raw["max_per_sample"]]
+    return in_turn_list[: settings.raw["max_per_scan"]]
 
 
 def _balance_key(candidate: Candidate) -> str:

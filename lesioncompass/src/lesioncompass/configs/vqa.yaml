@@ -38,7 +38,7 @@ max_count: 5
 # A comparison or a superlative needs both: the voxel ratio holds on any spacing, the axis gap is what a reader sees.
 compare: {volume_ratio: 2.0, axis_gap_mm: 5.0}
 mcq_options: 4
-max_per_sample: 24
+max_per_scan: 24
 max_per_family:
   presence: 6
   region_choice: 1
