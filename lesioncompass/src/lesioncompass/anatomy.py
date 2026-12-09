@@ -1,7 +1,7 @@
 """The anatomy stage: run the TotalSegmentator tasks a scan's lesion classes need, and keep one mask per scan.
 
-The expensive stage, and the reason the method has two. Each scan is segmented once, the regions its classes need are
-merged into one multilabel mask, and the build reads only that mask, with no GPU. The anatomy directory holds:
+The expensive stage, and the reason the method runs in two stages. Each scan is segmented once, the regions its classes
+need are merged into one multilabel mask, and the build reads only that mask, with no GPU. The anatomy directory holds:
 
 ```
 <anatomy>/region_indices.json   # region -> its value in the masks; append-only, so a mask never changes meaning
@@ -34,14 +34,14 @@ REGION_INDICES_FILENAME = "region_indices.json"
 REGIONS_SUFFIX = ".regions.json"
 QUEUE_POLL_S = 60.0  # how often the stage checks its workers are still alive
 
-# The nnU-Net weight ids of each TotalSegmentator task on CT, as `python_api.totalsegmentator` picks them.
+# nnU-Net weights per TotalSegmentator task on CT: `total` is five part models, a roi_subset runs those it needs.
 TS_TASK_TO_WEIGHT_IDS = {"total": [291, 292, 293, 294, 295], "liver_segments": [570]}
 TS_CROP_WEIGHT_ID = 298  # the 6 mm `total` model run first to crop, for a roi_subset and for `liver_segments`
 
 
-def sample_regions(config: Config, split_classes_list: list[str]) -> set[str]:
+def scan_regions(config: Config, split_classes_list: list[str]) -> set[str]:
     """The regions a scan's mask must hold for these classes."""
-    return {region for task in tasks_for_sample(config, split_classes_list) for region in task.regions_list}
+    return {region for task in tasks_for_scan(config, split_classes_list) for region in task.regions_list}
 
 
 def recorded_regions(anatomy_dir: Path, scan_id: str) -> list[str] | None:
@@ -58,51 +58,51 @@ def anatomy_covers(anatomy_dir: Path, scan_id: str, regions: set[str]) -> bool:
     return recorded is not None and regions <= set(recorded)
 
 
-def split_classes(config: Config, source_dir: Path, scan: dict) -> list[str]:
+def split_classes(config: Config, source_dir: Path, scan: dict[str, str]) -> list[str]:
     """The scan's lesion classes, those the method splits into instances."""
     return config.split_classes(scan_labels(source_dir, scan["scan_id"]))
 
 
-def tasks_for_sample(config: Config, split_classes_list: list[str]) -> list[TaskConfig]:
+def tasks_for_scan(config: Config, split_classes_list: list[str]) -> list[TaskConfig]:
     """The TotalSegmentator tasks to run on one scan, each once: the union of what its classes need.
 
     When two classes pull the same task with different region sets, the regions are unioned. A gate survives only if
     every contributor gated it, and a gate whose task is not in the scan's list is dropped, since running it would
-    cost a whole extra inference pass just to decide whether to skip one. A class an overlay localises
-    (`label_localizations`) pulls only the tasks producing its localisation's regions, ungated: none at all for a
-    localisation named from its phrase alone.
+    cost a whole extra inference pass just to decide whether to skip one. A class an overlay localizes
+    (`label_localizations`) pulls only the tasks producing its localization's regions, ungated: none at all for a
+    localization named from its phrase alone.
     """
     name_to_regions: dict[str, dict[str, None]] = {}
     name_to_gate: dict[str, GateConfig | None] = {}
     for class_name in split_classes_list:
         localization = config.localization_for_label(class_name)
-        class_tasks = (
+        class_tasks_list = (
             config.tasks_for_label(class_name)
             if localization is None
             else _tasks_producing(config, set(config.regions_for_localization(localization)))
         )
-        for task in class_tasks:
+        for task in class_tasks_list:
             if task.name not in name_to_regions:
                 name_to_regions[task.name] = {}
                 name_to_gate[task.name] = task.gate
             name_to_regions[task.name].update(dict.fromkeys(task.regions_list))
             if task.gate is None:
                 name_to_gate[task.name] = None
-    selected = [TaskConfig(name, list(regions), name_to_gate[name]) for name, regions in name_to_regions.items()]
-    for task in selected:
+    selected_list = [TaskConfig(name, list(regions), name_to_gate[name]) for name, regions in name_to_regions.items()]
+    for task in selected_list:
         if task.gate is not None and task.gate.task not in name_to_regions:
             task.gate = None
     # A gated task must run after the task it is gated on.
-    return sorted(selected, key=lambda task: task.gate is not None)
+    return sorted(selected_list, key=lambda task: task.gate is not None)
 
 
 def _tasks_producing(config: Config, wanted: set[str]) -> list[TaskConfig]:
     """The tasks segmenting any of ``wanted``, restricted to those regions and ungated."""
     tasks_list = []
     for task in _all_tasks(config):
-        produced = [region for region in task.regions_list if region in wanted]
-        if produced:
-            tasks_list.append(TaskConfig(task.name, produced, None))
+        produced_list = [region for region in task.regions_list if region in wanted]
+        if produced_list:
+            tasks_list.append(TaskConfig(task.name, produced_list, None))
     return tasks_list
 
 
@@ -123,7 +123,7 @@ def segment_volume(
     """Run the scan's tasks and merge the selected regions into one multilabel mask.
 
     No task -- every class of the scan is named from its organ alone, such as a scan with pancreatic lesions only --
-    gives an empty mask: the build still needs one on the volume's grid.
+    gives an empty mask: the build still needs one on the scan's grid.
     """
     if not tasks_list:
         return nib.Nifti1Image(np.zeros(volume.shape[:3], dtype=np.uint8), volume.affine)
@@ -146,8 +146,8 @@ def segment_volume(
         # Only `total` takes a roi_subset; it then also segments the trigger regions of the tasks gated on it.
         roi_subset = None
         if task.name.startswith("total"):
-            gate_regions = [t.gate.region for t in tasks_list if t.gate and t.gate.task == task.name]
-            roi_subset = list(dict.fromkeys(task.regions_list + gate_regions))
+            gate_regions_list = [t.gate.region for t in tasks_list if t.gate and t.gate.task == task.name]
+            roi_subset = list(dict.fromkeys(task.regions_list + gate_regions_list))
         segmentation = totalsegmentator(
             input=volume,
             output=None,
@@ -159,7 +159,7 @@ def segment_volume(
         )
         output = np.asanyarray(segmentation.dataobj)
         if gate_mask is not None:
-            # The task's crop spills past its trigger structure, over the neighbouring regions.
+            # The task's crop spills past its trigger structure, over the neighboring regions.
             output = np.where(gate_mask, output, 0)
         name_to_output[task.name] = output
         affine = segmentation.affine
@@ -175,20 +175,21 @@ def segment_volume(
 
 def _worker(
     gpu_id: int,
-    jobs: list[tuple[str, str, list[str]]],
+    jobs_list: list[tuple[str, str, list[str]]],
     anatomy_dir: Path,
     config: Config,
     region_to_index: dict[str, int],
     queue: "mp.Queue[tuple[str, str, str]]",
 ) -> None:
-    for scan_id, path, classes in jobs:
+    """One GPU's share of the scans: segment each, write its mask and regions, and report it to the parent."""
+    for scan_id, path, classes_list in jobs_list:
         tmp_paths_list = [anatomy_dir / f".{scan_id}.tmp.nii.gz", anatomy_dir / f".{scan_id}{REGIONS_SUFFIX}.tmp"]
         try:
-            sample_tasks = tasks_for_sample(config, classes)
-            merged = segment_volume(nib.load(path), sample_tasks, region_to_index, gpu_id)
+            scan_tasks_list = tasks_for_scan(config, classes_list)
+            merged = segment_volume(nib.load(path), scan_tasks_list, region_to_index, gpu_id)
             # Both written aside, then renamed mask first: a crash leaves no half-written file.
             nib.save(merged, tmp_paths_list[0])
-            regions_list = sorted({region for task in sample_tasks for region in task.regions_list})
+            regions_list = sorted({region for task in scan_tasks_list for region in task.regions_list})
             tmp_paths_list[1].write_text(json.dumps(regions_list))
             tmp_paths_list[0].replace(anatomy_dir / f"{scan_id}.nii.gz")
             tmp_paths_list[1].replace(anatomy_dir / f"{scan_id}{REGIONS_SUFFIX}")
@@ -204,25 +205,25 @@ def _prefetch_weights(config: Config) -> None:
     TotalSegmentator's shared download file."""
     from totalsegmentator.libs import download_pretrained_weights
 
-    weight_ids: list[int] = [TS_CROP_WEIGHT_ID]
+    weight_ids_list: list[int] = [TS_CROP_WEIGHT_ID]
     for task in _all_tasks(config):
-        ids = TS_TASK_TO_WEIGHT_IDS.get(task.name)
-        if ids is None:
+        task_ids_list = TS_TASK_TO_WEIGHT_IDS.get(task.name)
+        if task_ids_list is None:
             logger.warning(f"No known weight ids for task {task.name}; run once with a single GPU to warm the cache")
             continue
-        weight_ids.extend(ids)
-    for task_id in dict.fromkeys(weight_ids):
+        weight_ids_list.extend(task_ids_list)
+    for task_id in dict.fromkeys(weight_ids_list):
         download_pretrained_weights(task_id)
 
 
-def build_region_to_index(config: Config, existing: dict[str, int] | None = None) -> dict[str, int]:
+def build_region_to_index(config: Config, existing_region_to_index: dict[str, int] | None = None) -> dict[str, int]:
     """Every region a task produces, with a unique value in the merged masks, checked against TotalSegmentator.
 
     New regions are appended to what the directory already assigned, never renumbered: the masks store these values.
     """
     from totalsegmentator.map_to_binary import class_map
 
-    region_to_index: dict[str, int] = dict(existing or {})
+    region_to_index: dict[str, int] = dict(existing_region_to_index or {})
     for task in _all_tasks(config):
         known = set(class_map[task.name].values())
         unknown_list = [region for region in task.regions_list if region not in known]
@@ -244,44 +245,47 @@ def read_region_to_index(anatomy_dir: Path) -> dict[str, int]:
 
 
 def run_anatomy(source_dir: Path, anatomy_dir: Path, config: Config, gpus_list: list[int]) -> None:
+    """Segment, on ``gpus_list``, the source's scans whose anatomy mask does not cover their regions yet."""
     anatomy_dir.mkdir(parents=True, exist_ok=True)
     indices_path = anatomy_dir / REGION_INDICES_FILENAME
-    existing = json.loads(indices_path.read_text()) if indices_path.exists() else None
-    region_to_index = build_region_to_index(config, existing)
+    existing_region_to_index = json.loads(indices_path.read_text()) if indices_path.exists() else None
+    region_to_index = build_region_to_index(config, existing_region_to_index)
     indices_path.write_text(json.dumps(region_to_index, indent=2))
 
-    jobs: list[tuple[str, str, list[str]]] = []
+    jobs_list: list[tuple[str, str, list[str]]] = []
     for scan in read_scans(source_dir):
-        classes = split_classes(config, source_dir, scan)
-        if classes and not anatomy_covers(anatomy_dir, scan["scan_id"], sample_regions(config, classes)):
-            jobs.append((scan["scan_id"], str(volume_path(source_dir, scan["scan_id"])), classes))
-    task_counts = Counter(task.name for _, _, classes in jobs for task in tasks_for_sample(config, classes))
-    logger.info(
-        f"TotalSegmentator: {len(jobs)} volumes on {len(gpus_list)} GPUs; volumes per task: {dict(task_counts)}"
+        classes_list = split_classes(config, source_dir, scan)
+        if classes_list and not anatomy_covers(anatomy_dir, scan["scan_id"], scan_regions(config, classes_list)):
+            jobs_list.append((scan["scan_id"], str(volume_path(source_dir, scan["scan_id"])), classes_list))
+    task_to_count = Counter(
+        task.name for _, _, classes_list in jobs_list for task in tasks_for_scan(config, classes_list)
     )
-    if not jobs:
+    logger.info(
+        f"TotalSegmentator: {len(jobs_list)} scans on {len(gpus_list)} GPUs; scans per task: {dict(task_to_count)}"
+    )
+    if not jobs_list:
         return
     _prefetch_weights(config)
-    per_gpu: list[list[tuple[str, str, list[str]]]] = [[] for _ in gpus_list]
-    for i, job in enumerate(jobs):
-        per_gpu[i % len(gpus_list)].append(job)
+    gpu_jobs_lists: list[list[tuple[str, str, list[str]]]] = [[] for _ in gpus_list]
+    for i, job in enumerate(jobs_list):
+        gpu_jobs_lists[i % len(gpus_list)].append(job)
     queue: "mp.Queue[tuple[str, str, str]]" = mp.Queue()
-    processes = [
-        mp.Process(target=_worker, args=(gpu_id, per_gpu[i], anatomy_dir, config, region_to_index, queue))
+    processes_list = [
+        mp.Process(target=_worker, args=(gpu_id, gpu_jobs_lists[i], anatomy_dir, config, region_to_index, queue))
         for i, gpu_id in enumerate(gpus_list)
     ]
-    for process in processes:
+    for process in processes_list:
         process.start()
-    n_errors = _collect_results(queue, processes, len(jobs))
-    logger.info(f"TotalSegmentator done: {len(jobs) - n_errors}/{len(jobs)} succeeded")
+    n_errors = _collect_results(queue, processes_list, len(jobs_list))
+    logger.info(f"TotalSegmentator done: {len(jobs_list) - n_errors}/{len(jobs_list)} succeeded")
 
 
-def _collect_results(queue: "mp.Queue[tuple[str, str, str]]", processes: list[mp.Process], n_jobs: int) -> int:
-    """How many volumes failed, once every worker has exited; raises when a worker died without reporting."""
+def _collect_results(queue: "mp.Queue[tuple[str, str, str]]", processes_list: list[mp.Process], n_jobs: int) -> int:
+    """How many scans failed, once every worker has exited; raises when a worker died without reporting."""
     n_errors = n_received = 0
     with tqdm(total=n_jobs, desc="TotalSegmentator") as progress:
         while n_received < n_jobs:
-            alive = any(process.is_alive() for process in processes)
+            alive = any(process.is_alive() for process in processes_list)
             try:
                 status, scan_id, payload = queue.get(timeout=QUEUE_POLL_S if alive else 1.0)
             except Empty:
@@ -293,11 +297,11 @@ def _collect_results(queue: "mp.Queue[tuple[str, str, str]]", processes: list[mp
             if status == "ERR":
                 n_errors += 1
                 tqdm.write(f"ERR {scan_id}: {payload.splitlines()[-1]}")
-    for process in processes:
+    for process in processes_list:
         process.join()
     if n_received < n_jobs:
-        exit_codes_list = [process.exitcode for process in processes]
+        exit_codes_list = [process.exitcode for process in processes_list]
         raise RuntimeError(
-            f"{n_jobs - n_received} volumes unreported: a TotalSegmentator worker died ({exit_codes_list})"
+            f"{n_jobs - n_received} scans unreported: a TotalSegmentator worker died ({exit_codes_list})"
         )
     return n_errors

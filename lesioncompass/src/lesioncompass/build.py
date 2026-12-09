@@ -28,7 +28,7 @@ import nibabel as nib
 import numpy as np
 from tqdm import tqdm
 
-from lesioncompass.anatomy import anatomy_covers, read_region_to_index, recorded_regions, sample_regions, split_classes
+from lesioncompass.anatomy import anatomy_covers, read_region_to_index, recorded_regions, scan_regions, split_classes
 from lesioncompass.config import Config, load_config, load_raw_config
 from lesioncompass.parallel import parallel_map
 from lesioncompass.prompts import name_scan
@@ -111,10 +111,10 @@ def _name_scan(
     """Name one scan and write its lesion mask and its image; a scan with no anatomy mask covering its regions is
     skipped."""
     scan_id, split = scan["scan_id"], scan["split"]
-    classes = split_classes(config, source_dir, scan)
-    if not classes:
+    classes_list = split_classes(config, source_dir, scan)
+    if not classes_list:
         return ScanResult(scan_id, split, [], [])
-    if not anatomy_covers(anatomy_dir, scan_id, sample_regions(config, classes)):
+    if not anatomy_covers(anatomy_dir, scan_id, scan_regions(config, classes_list)):
         return ScanResult(scan_id, split, [], [], skipped=True)
     ts_array = np.asanyarray(nib.load(anatomy_dir / f"{scan_id}.nii.gz").dataobj)
     result = name_scan(scan, source_dir, ts_array, config, region_to_index)
@@ -249,11 +249,11 @@ def _size_mm(qa: dict[str, Any], geometry: dict[str, Any]) -> float | None:
     """The longest box side of the lesion the answer hinges on: the largest it rests on for the families asking for
     any lesion, else the smallest."""
     instance_to_box, spacing = geometry.get("instances", {}), geometry.get("spacing")
-    boxes = [instance_to_box[str(i)] for i in qa["support"]["instances"] if str(i) in instance_to_box]
-    if not boxes or not spacing:
+    boxes_list = [instance_to_box[str(i)] for i in qa["support"]["instances"] if str(i) in instance_to_box]
+    if not boxes_list or not spacing:
         return None
-    sizes = [max((last - first + 1) * step for (first, last), step in zip(box, spacing)) for box in boxes]
-    return float(max(sizes) if qa["family"] in LARGEST_SIZE_FAMILIES else min(sizes))
+    sizes_list = [max((last - first + 1) * step for (first, last), step in zip(box, spacing)) for box in boxes_list]
+    return float(max(sizes_list) if qa["family"] in LARGEST_SIZE_FAMILIES else min(sizes_list))
 
 
 def _question_rows(
@@ -326,12 +326,12 @@ def _write_manifest(
         path = dataset_dir / folder / f"{task}.jsonl"
         if path.exists():
             rows_list = _read_jsonl(path)
-            for split, counts in split_to_counts.items():
-                split_rows = [row for row in rows_list if row["split"] == split]
-                counts |= {task: len(split_rows), f"{task}_short": sum(row["short"] for row in split_rows)}
+            for split, name_to_count in split_to_counts.items():
+                shorts_list = [row["short"] for row in rows_list if row["split"] == split]
+                name_to_count |= {task: len(shorts_list), f"{task}_short": sum(shorts_list)}
     paths_list = sorted(p for p in dataset_dir.rglob("*") if p.is_file() and p.name != MANIFEST_FILENAME)
-    files = {path.relative_to(dataset_dir).as_posix(): _sha256(path) for path in tqdm(paths_list, desc="sha256")}
-    manifest = {"dataset": name, "version": version, "counts": split_to_counts, "files": files}
+    path_to_sha256 = {p.relative_to(dataset_dir).as_posix(): _sha256(p) for p in tqdm(paths_list, desc="sha256")}
+    manifest = {"dataset": name, "version": version, "counts": split_to_counts, "files": path_to_sha256}
     _write_text(dataset_dir / MANIFEST_FILENAME, json.dumps(manifest, indent=1) + "\n")
     return split_to_counts
 
@@ -371,7 +371,7 @@ class Build:
             ]
             for scan in read_scans(self.source_dir)
         ]
-        inputs = {
+        name_to_input = {
             "lesioncompass": importlib.metadata.version("lesioncompass"),
             "source": [str(self.source_dir.resolve()), scans_list],
             "anatomy": [str(self.anatomy_dir.resolve()), self.region_to_index],
@@ -379,7 +379,7 @@ class Build:
             "version": self.version,
             "link_images": self.link_images,
         }
-        return hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
+        return hashlib.sha256(json.dumps(name_to_input, sort_keys=True).encode()).hexdigest()
 
     def lesions(self) -> Lesions:
         """The lesion step's results: read back if a command already wrote them here, computed and kept otherwise."""
@@ -452,7 +452,7 @@ class Build:
                 return
             settings = load_settings()
             anatomy = Anatomy.from_config(self.config)
-            scenes = build_scenes(
+            scan_to_scene = build_scenes(
                 {result.scan_id: (result.split, result.records_list) for result in lesions.kept_list}, anatomy
             )
             allowed = set(settings.raw.get("source_structures", {}).get(self.name, []))
@@ -461,7 +461,7 @@ class Build:
                 for scan in read_scans(self.source_dir)
             }
             attach_visibility(
-                scenes,
+                scan_to_scene,
                 self.anatomy_dir,
                 self.source_dir,
                 scan_to_source_labels,
@@ -469,7 +469,7 @@ class Build:
                 settings,
                 self.workers,
             )
-            scan_to_questions = generate_questions(scenes, anatomy, settings, settings.raw["scope"][self.name])
+            scan_to_questions = generate_questions(scan_to_scene, anatomy, settings, settings.raw["scope"][self.name])
             questions_list, answers_list = _question_rows(scan_to_questions)
             _write_jsonl(self.dataset_dir / "vqa" / "questions.jsonl", questions_list)
             _write_jsonl(answers_path, answers_list)

@@ -57,19 +57,19 @@ def _pylidc(raw_dir: Path) -> Any:
     return pylidc
 
 
-def _series_dirs(raw_dir: Path) -> dict[str, Path]:
+def _series_to_dir(raw_dir: Path) -> dict[str, Path]:
     """Series UID -> its DICOM folder, from the download's `metadata.csv`.
 
     Read by position from both ends: the release writes some file sizes with an unquoted comma ("6,91 MB"), which
     shifts the columns in the middle.
     """
     with (raw_dir / "metadata.csv").open(newline="") as file:
-        rows = list(csv.reader(file))
-    return {row[0]: raw_dir / row[-2].removeprefix("./") for row in rows[1:] if row}
+        rows_list = list(csv.reader(file))
+    return {row[0]: raw_dir / row[-2].removeprefix("./") for row in rows_list[1:] if row}
 
 
 def _nodule_mask(scan: Any, ct: nib.Nifti1Image) -> np.ndarray | None:
-    """The scan's nodules indexed in one mask on the grid of ``ct``, or None when pylidc's volume is not the CT's."""
+    """The scan's nodules indexed in one mask on the grid of ``ct``, or None when the CT pylidc reads is not ``ct``."""
     from pylidc.utils import consensus
 
     volume = np.flip(scan.to_volume(), axis=(0, 1)).transpose((1, 0, 2))
@@ -83,28 +83,28 @@ def _nodule_mask(scan: Any, ct: nib.Nifti1Image) -> np.ndarray | None:
 
 
 def _convert_patient(
-    row: dict[str, str], raw_dir: Path, series_dirs: dict[str, Path], source_dir: Path
+    row: dict[str, str], raw_dir: Path, series_to_dir: dict[str, Path], source_dir: Path
 ) -> dict[str, str] | None:
     pl = _pylidc(raw_dir)
     patient, series = row["patient_id"], row["series_instance_uid"]
     identifier = scan_id(NAME, patient)
     scan = pl.query(pl.Scan).filter(pl.Scan.series_instance_uid == series).first()
-    if scan is None or series not in series_dirs:
+    if scan is None or series not in series_to_dir:
         logger.warning(f"{patient}: series {series} not found")
         return None
     with tempfile.TemporaryDirectory() as tmp:
         subprocess.run(
-            ["dcm2niix", "-z", "y", "-f", "ct", "-o", tmp, str(series_dirs[series])], capture_output=True, check=False
+            ["dcm2niix", "-z", "y", "-f", "ct", "-o", tmp, str(series_to_dir[series])], capture_output=True, check=False
         )
         raw_path = Path(tmp) / "ct.nii.gz"
         if not raw_path.exists():
-            logger.warning(f"{patient}: dcm2niix wrote no volume")
+            logger.warning(f"{patient}: dcm2niix wrote no CT")
             return None
         raw = nib.load(raw_path)
         ct = nib.as_closest_canonical(raw)
         mask = _nodule_mask(scan, ct)
         if mask is None:
-            logger.warning(f"{patient}: the CT differs from pylidc's volume")
+            logger.warning(f"{patient}: the CT differs from the one pylidc reads")
             return None
         labels = nib.Nifti1Image(mask.astype(np.uint8), ct.affine, dtype=np.uint8, header=ct.header)
         (source_dir / identifier).mkdir(parents=True, exist_ok=True)
@@ -119,10 +119,10 @@ def convert(raw_dir: Path, out_dir: Path, workers: int = 8) -> None:
     `metadata.csv` and `LIDC-IDRI/` folder)."""
     with SPLIT_CSV.open(newline="") as file:
         rows_list = list(csv.DictReader(file))
-    series_dirs = _series_dirs(raw_dir)
+    series_to_dir = _series_to_dir(raw_dir)
     source_dir = out_dir / NAME
     source_dir.mkdir(parents=True, exist_ok=True)
-    worker = partial(_convert_patient, raw_dir=raw_dir, series_dirs=series_dirs, source_dir=source_dir)
+    worker = partial(_convert_patient, raw_dir=raw_dir, series_to_dir=series_to_dir, source_dir=source_dir)
     kept_list = [scan for scan in parallel_map(worker, rows_list, workers=workers, desc=NAME) if scan is not None]
     if len(kept_list) < len(rows_list):
         logger.warning(f"{len(rows_list) - len(kept_list)} of {len(rows_list)} patients could not be converted")

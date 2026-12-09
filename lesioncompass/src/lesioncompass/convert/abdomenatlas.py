@@ -45,13 +45,13 @@ def draw_splits(splits_dir: Path) -> dict[str, str]:
         with (splits_dir / name).open(newline="") as file:
             return [row["BDMAP ID"] for row in csv.DictReader(file)]
 
-    test_ids, train_val_ids = ids("IID_test.csv"), ids("IID_train.csv")
-    random.Random(0).shuffle(train_val_ids)
-    cut = int(0.85 * len(train_val_ids))
+    test_ids_list, train_val_ids_list = ids("IID_test.csv"), ids("IID_train.csv")
+    random.Random(0).shuffle(train_val_ids_list)
+    cut = int(0.85 * len(train_val_ids_list))
     return {
-        **dict.fromkeys(train_val_ids[:cut], "train"),
-        **dict.fromkeys(train_val_ids[cut:], "val"),
-        **dict.fromkeys(test_ids, "test"),
+        **dict.fromkeys(train_val_ids_list[:cut], "train"),
+        **dict.fromkeys(train_val_ids_list[cut:], "val"),
+        **dict.fromkeys(test_ids_list, "test"),
     }
 
 
@@ -77,9 +77,9 @@ def _copy_lesion_on_grid(copy_dir: Path, label: str, reference: nib.Nifti1Image)
     return np.asanyarray(copy_nii.dataobj) > 0
 
 
-def _convert_case(case: str, split: str, copies: list[str], raw_dir: Path, source_dir: Path) -> dict[str, str]:
+def _convert_case(case: str, split: str, copies_list: list[str], raw_dir: Path, source_dir: Path) -> dict[str, str]:
     case_dir = raw_dir / case
-    for folder in (case_dir, *(raw_dir / copy for copy in copies)):
+    for folder in (case_dir, *(raw_dir / copy for copy in copies_list)):
         if not (folder / "segmentations").is_dir():
             raise FileNotFoundError(f"{folder / 'segmentations'} missing: extract the masks into the CTs' folders")
     identifier = scan_id(ID_NAME, case)
@@ -97,7 +97,7 @@ def _convert_case(case: str, split: str, copies: list[str], raw_dir: Path, sourc
             data = np.zeros(output_volume.shape, dtype=bool)
             affine, header = output_volume.affine, None
         if label in LESION_LABELS:
-            for copy in copies:
+            for copy in copies_list:
                 data |= _copy_lesion_on_grid(raw_dir / copy, label, output_volume)
         if not data.any():
             continue
@@ -126,7 +126,8 @@ def convert(raw_dir: Path, out_dir: Path, workers: int = 8, splits_dir: Path | N
     source_dir = out_dir / NAME
     source_dir.mkdir(parents=True, exist_ok=True)
     cases_list = list(case_to_split)
-    copies_list = [case_to_copies.get(case, []) for case in cases_list]
+    splits_list = [case_to_split[case] for case in cases_list]
+    copies_lists = [case_to_copies.get(case, []) for case in cases_list]
     worker = partial(_convert_case, raw_dir=raw_dir, source_dir=source_dir)
-    scans_list = parallel_map(worker, cases_list, list(case_to_split.values()), copies_list, workers=workers, desc=NAME)
+    scans_list = parallel_map(worker, cases_list, splits_list, copies_lists, workers=workers, desc=NAME)
     write_scans(source_dir, scans_list)
