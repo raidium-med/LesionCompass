@@ -13,20 +13,16 @@ questions use to prove an organ in view are written beside them.
 """
 
 import csv
-import logging
 import random
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import nibabel as nib
 import numpy as np
-from nibabel.orientations import io_orientation
 from tqdm import tqdm
 
 from lesioncompass.convert.common import DATA_DIR, scan_id, to_ras
 from lesioncompass.source import label_path, volume_path, write_scans
-
-logger = logging.getLogger(__name__)
 
 NAME = "AbdomenAtlas-3.0"
 ID_NAME = "AbdomenAtlas"  # the dataset name the scan ids are drawn from
@@ -59,18 +55,13 @@ def draw_splits(splits_dir: Path) -> dict[str, str]:
     }
 
 
-def read_decisions(decisions_csv: Path) -> list[dict[str, str]]:
-    with decisions_csv.open(newline="") as file:
-        return list(csv.DictReader(file))
-
-
 def load_on_ct_grid(mask_path: Path, source_volume: nib.Nifti1Image) -> nib.Nifti1Image:
     """A mask reoriented to RAS. One on the CT's voxel grid whose header differs takes the CT's header first: reoriented
     by its own, it would come out mirrored."""
     label_nii = nib.load(mask_path)
     if label_nii.shape == source_volume.shape and not np.allclose(label_nii.affine, source_volume.affine, atol=1e-3):
         label_nii = nib.Nifti1Image(np.asanyarray(label_nii.dataobj), source_volume.affine)
-    return label_nii.as_reoriented(io_orientation(label_nii.affine))
+    return nib.as_closest_canonical(label_nii)
 
 
 def _copy_lesion_on_grid(copy_dir: Path, label: str, reference: nib.Nifti1Image) -> np.ndarray:
@@ -107,8 +98,7 @@ def _convert_case(case: str, split: str, copies: list[str], raw_dir: Path, sourc
                 data |= _copy_lesion_on_grid(raw_dir / copy, label, output_volume)
         if not data.any():
             continue
-        mask = nib.Nifti1Image(data.astype(np.uint8), affine, header)
-        mask.set_data_dtype(np.uint8)
+        mask = nib.Nifti1Image(data.astype(np.uint8), affine, header, dtype=np.uint8)
         nib.save(mask, label_path(source_dir, identifier, label))
     return {"scan_id": identifier, "split": split}
 
@@ -118,16 +108,18 @@ def convert(raw_dir: Path, out_dir: Path, workers: int = 8, splits_dir: Path | N
     `BDMAP_*` folder per case (`ct.nii.gz`, `segmentations/`); ``splits_dir`` holds the release's `IID_train.csv` and
     `IID_test.csv` (default: `raw_dir/TrainTestIDS`)."""
     case_to_split = draw_splits(splits_dir or raw_dir / "TrainTestIDS")
-    decisions = read_decisions(DECISIONS_CSV)
-    for row in decisions:
+    with DECISIONS_CSV.open(newline="") as file:
+        decisions_list = list(csv.DictReader(file))
+    for row in decisions_list:
         if case_to_split.get(row["bdmap_id"]) != row["split"]:
             raise ValueError(
                 f"{row['bdmap_id']} is drawn into {case_to_split.get(row['bdmap_id'])}, not {row['split']}"
             )
-    for row in decisions:
         if row["action"] == "drop":
             del case_to_split[row["bdmap_id"]]
-    case_to_copies = {row["bdmap_id"]: row["linked_bdmap_ids"].split() for row in decisions if row["action"] == "union"}
+    case_to_copies = {
+        row["bdmap_id"]: row["linked_bdmap_ids"].split() for row in decisions_list if row["action"] == "union"
+    }
     source_dir = out_dir / NAME
     source_dir.mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(workers) as executor:

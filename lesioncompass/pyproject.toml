@@ -18,7 +18,7 @@ dependencies = [
 # TotalSegmentator 2.13 needs nnU-Net 2.6; the dataset was built with 2.12.
 anatomy = ["totalsegmentator>=2.12.0,<2.13"]
 # pylidc imports pkg_resources, which setuptools 82 dropped.
-lidc = ["dcm2niix>=1.0.20250506", "pandas>=2.0", "pylidc>=0.2.3", "setuptools>=70,<82"]
+lidc = ["dcm2niix>=1.0.20250506", "pylidc>=0.2.3", "setuptools>=70,<82"]
 
 [project.scripts]
 lesioncompass = "lesioncompass.cli:main"

@@ -102,26 +102,23 @@ def _convert_patient(
             logger.warning(f"{patient}: dcm2niix wrote no volume")
             return None
         raw = nib.load(raw_path)
-        ct = raw.as_reoriented(nib.io_orientation(raw.affine))
+        ct = nib.as_closest_canonical(raw)
         mask = _nodule_mask(scan, ct)
         if mask is None:
             logger.warning(f"{patient}: the CT differs from pylidc's volume")
             return None
         labels = nib.Nifti1Image(mask.astype(np.uint8), ct.affine, dtype=np.uint8, header=ct.header)
-        labels = labels.as_reoriented(nib.io_orientation(labels.affine))
-        labels.set_data_dtype(np.uint8)
         (source_dir / identifier).mkdir(parents=True, exist_ok=True)
         nib.save(to_ras(raw, np.int16), volume_path(source_dir, identifier))
-        labels = to_ras(labels, np.uint8)
         if np.asanyarray(labels.dataobj).any():
             nib.save(labels, label_path(source_dir, identifier, LABEL))
     return {"scan_id": identifier, "split": row["split"]}
 
 
-def convert(raw_dir: Path, out_dir: Path, workers: int = 8, split_csv: Path = SPLIT_CSV) -> None:
+def convert(raw_dir: Path, out_dir: Path, workers: int = 8) -> None:
     """Write the source format of LIDC-IDRI to ``out_dir/LIDC-IDRI`` from the TCIA download ``raw_dir`` (its
     `metadata.csv` and `LIDC-IDRI/` folder)."""
-    with split_csv.open(newline="") as file:
+    with SPLIT_CSV.open(newline="") as file:
         rows_list = list(csv.DictReader(file))
     series_dirs = _series_dirs(raw_dir)
     source_dir = out_dir / NAME
