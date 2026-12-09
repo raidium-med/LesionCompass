@@ -11,7 +11,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-11-26T09:37:00.956118866Z"
+exclude-newer = "2026-12-02T14:18:00.553996414Z"
 exclude-newer-span = "P7D"
 
 [[package]]
@@ -848,9 +848,6 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
-abdomenatlas = [
-    { name = "pandas" },
-]
 anatomy = [
     { name = "totalsegmentator" },
 ]
@@ -872,7 +869,6 @@ requires-dist = [
     { name = "dcm2niix", marker = "extra == 'lidc'", specifier = ">=1.0.20250506" },
     { name = "nibabel", specifier = ">=5.0" },
     { name = "numpy", specifier = ">=1.24" },
-    { name = "pandas", marker = "extra == 'abdomenatlas'", specifier = ">=2.0" },
     { name = "pandas", marker = "extra == 'lidc'", specifier = ">=2.0" },
     { name = "pylidc", marker = "extra == 'lidc'", specifier = ">=0.2.3" },
     { name = "pyyaml", specifier = ">=6.0" },
@@ -881,7 +877,7 @@ requires-dist = [
     { name = "totalsegmentator", marker = "extra == 'anatomy'", specifier = ">=2.12.0,<2.13" },
     { name = "tqdm", specifier = ">=4.0" },
 ]
-provides-extras = ["anatomy", "lidc", "abdomenatlas"]
+provides-extras = ["anatomy", "lidc"]
 
 [package.metadata.requires-dev]
 dev = [{ name = "pre-commit", specifier = ">=3.5" }]

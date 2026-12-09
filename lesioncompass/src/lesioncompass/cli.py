@@ -15,13 +15,7 @@ def _convert(args: argparse.Namespace) -> None:
     else:
         from lesioncompass.convert.abdomenatlas import convert
 
-        convert(args.raw, args.out, args.workers, args.decisions, args.splits_dir)
-
-
-def _audit(args: argparse.Namespace) -> None:
-    from lesioncompass.convert.abdomenatlas_audit import audit
-
-    audit(args.raw, args.out, args.work_dir, args.workers, args.splits_dir, args.metadata_csv)
+        convert(args.raw, args.out, args.workers, args.splits_dir)
 
 
 def _anatomy(args: argparse.Namespace) -> None:
@@ -48,21 +42,8 @@ def main() -> None:
     convert.add_argument("--raw", type=Path, required=True, help="the downloaded release")
     convert.add_argument("--out", type=Path, required=True, help="where to write the source, in <out>/<dataset name>")
     convert.add_argument("--workers", type=int, default=8)
-    convert.add_argument(
-        "--decisions", type=Path, default=None, help="AbdomenAtlas: another decisions CSV than the shipped one"
-    )
     convert.add_argument("--splits-dir", type=Path, default=None, help="AbdomenAtlas: default <raw>/TrainTestIDS")
     convert.set_defaults(run=_convert)
-
-    audit = commands.add_parser("audit", help="find the copies of the AbdomenAtlas 3.0 release (hours)")
-    audit.add_argument("dataset", choices=["abdomenatlas"])
-    audit.add_argument("--raw", type=Path, required=True, help="the downloaded release")
-    audit.add_argument("--out", type=Path, required=True, help="the decisions CSV to write")
-    audit.add_argument("--work-dir", type=Path, required=True, help="where to keep the intermediate files")
-    audit.add_argument("--workers", type=int, default=16)
-    audit.add_argument("--splits-dir", type=Path, default=None, help="default <raw>/TrainTestIDS")
-    audit.add_argument("--metadata-csv", type=Path, default=None, help="default <raw>/AbdomenAtlas3.0MiniWithMeta.csv")
-    audit.set_defaults(run=_audit)
 
     anatomy = commands.add_parser("anatomy", help="segment the regions the lesions are placed in (GPU)")
     anatomy.add_argument("--source", type=Path, required=True)

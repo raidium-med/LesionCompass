@@ -19,7 +19,6 @@ dependencies = [
 anatomy = ["totalsegmentator>=2.12.0,<2.13"]
 # pylidc imports pkg_resources, which setuptools 82 dropped.
 lidc = ["dcm2niix>=1.0.20250506", "pandas>=2.0", "pylidc>=0.2.3", "setuptools>=70,<82"]
-abdomenatlas = ["pandas>=2.0"]
 
 [project.scripts]
 lesioncompass = "lesioncompass.cli:main"

@@ -18,9 +18,9 @@ from them. The paper describes the method (Sec. 3 and App. A); the scorer of the
 
 ```bash
 cd lesioncompass
-uv sync                                    # the method
-uv sync --extra anatomy                    # + TotalSegmentator, to segment the anatomy yourself (GPU)
-uv sync --extra lidc --extra abdomenatlas  # + the converters' dependencies
+uv sync                  # the method, and the AbdomenAtlas converter
+uv sync --extra anatomy  # + TotalSegmentator, to segment the anatomy yourself (GPU)
+uv sync --extra lidc     # + the LIDC-IDRI converter's dependencies
 ```
 
 Python 3.11 or 3.12.
@@ -45,9 +45,10 @@ uv run lesioncompass convert abdomenatlas --raw <cases> --splits-dir <TrainTestI
 
 They write `sources/LIDC-IDRI/` and `sources/AbdomenAtlas-3.0/`: a source folder's name is its dataset's, which picks
 its settings (`configs/<name>.yaml`). The LIDC-IDRI split ships with the package (`convert/data/lidc_idri_split.csv`).
-The AbdomenAtlas split is drawn from the release's IID split, then the copies of a scan across splits are removed as
-`convert/data/abdomenatlas_decisions.csv` decides; `lesioncompass audit abdomenatlas` recomputes that file from the
-release (hours).
+The AbdomenAtlas split is drawn from the release's IID split, then `convert/data/abdomenatlas_decisions.csv` drops each
+train or val scan whose patient has a scan in a later split, each extra copy of a CT, and the train and val scans with
+faulty lesion masks, and gives each scan kept the union of its copies' lesion masks. Each row names a scan, its action,
+the scans linked to it and the reason; App. B.1 of the paper describes the audit that wrote the file.
 
 **3. Segment the anatomy**, or download the masks the paper's dataset was built with:
 

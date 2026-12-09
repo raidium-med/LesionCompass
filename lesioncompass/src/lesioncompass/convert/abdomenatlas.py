@@ -2,12 +2,11 @@
 
 The release (`AbdomenAtlas/AbdomenAtlas3.0Mini` on Hugging Face) splits its scans into IID train and test sets. The
 test set is kept as the test split, and the train set drawn 85 / 15 into train and val. The release stores some CTs
-twice, under two ids and in two orientations, and some copies are annotated more exhaustively than others: the
-decisions of `lesioncompass audit abdomenatlas` (`data/abdomenatlas_decisions.csv`) drop from train and val the scans
-linked to a scan of another split and the extra copies within a split, and give each scan kept the union of its
-copies' lesion masks. They also drop the train and val scans whose lesion masks of two organs overlap, or whose
-lesion lies outside its organ. A mask on the CT's voxel grid whose header flips an axis against the CT's is read on
-the CT's grid.
+twice, under two ids and in two orientations, and some copies are annotated more exhaustively than others. The
+decisions of the paper's audit (`data/abdomenatlas_decisions.csv`) drop each train or val scan whose patient has a scan
+in a later split and the extra copies within a split, and give each scan kept the union of its copies' lesion masks.
+They also drop the train and val scans whose lesion masks of two organs overlap, or whose lesion lies outside its
+organ. A mask on the CT's voxel grid whose header flips an axis against the CT's is read on the CT's grid.
 
 A scan's lesion masks are written binary, one per organ; the build splits them into lesions. The organ masks the
 questions use to prove an organ in view are written beside them.
@@ -114,18 +113,12 @@ def _convert_case(case: str, split: str, copies: list[str], raw_dir: Path, sourc
     return {"scan_id": identifier, "split": split}
 
 
-def convert(
-    raw_dir: Path,
-    out_dir: Path,
-    workers: int = 8,
-    decisions_csv: Path | None = None,
-    splits_dir: Path | None = None,
-) -> None:
+def convert(raw_dir: Path, out_dir: Path, workers: int = 8, splits_dir: Path | None = None) -> None:
     """Write the source format of AbdomenAtlas 3.0 to ``out_dir/AbdomenAtlas-3.0`` from the release ``raw_dir``, one
     `BDMAP_*` folder per case (`ct.nii.gz`, `segmentations/`); ``splits_dir`` holds the release's `IID_train.csv` and
     `IID_test.csv` (default: `raw_dir/TrainTestIDS`)."""
     case_to_split = draw_splits(splits_dir or raw_dir / "TrainTestIDS")
-    decisions = read_decisions(decisions_csv or DECISIONS_CSV)
+    decisions = read_decisions(DECISIONS_CSV)
     for row in decisions:
         if case_to_split.get(row["bdmap_id"]) != row["split"]:
             raise ValueError(
