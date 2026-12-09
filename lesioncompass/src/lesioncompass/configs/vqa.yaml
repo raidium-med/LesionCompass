@@ -26,9 +26,6 @@ simple:
     presence:
       closed:
         questions: ["Is there a lesion in {place}?"]
-        answers:
-          positive: ["Yes, there is a lesion in {place}."]
-          negative: ["No, there is no lesion in {place}."]
     organ_choice:
       mcq:
         questions: ["Which organ contains the lesion?"]
@@ -89,7 +86,7 @@ organs:
 # Placeholders: {finding} / {findings} the finding, {finding_n} / {is_are} the finding and its verb in the
 # lesions' number, {place} where, {part} / {parts} a region kind, {side_part} the part a side names ("kidney"),
 # {organ} the organ, {adjective} its adjective, {referent} one designated lesion, {first} / {second} two of them,
-# {word} a size or position word, {answer} / {answer_phrase} the answer, as a word or a phrase, in answer sentences.
+# {word} a size or position word.
 templates:
   presence:
     closed:
@@ -100,11 +97,6 @@ templates:
         - Can you see a {finding} in {place}?
         - Is there any {finding} in {place}?
         - Is a {finding} present in {place}?
-      answers:
-        positive_one: ["Yes, there is a {finding} in {place}."]
-        positive_several: ["Yes, there are {findings} in {place}."]
-        positive: ["Yes, at least one {finding} is present in {place}."]
-        negative: ["No, there is no {finding} in {place}."]
   region_choice:
     mcq:
       questions:
@@ -137,9 +129,6 @@ templates:
         - What is the number of {findings} in {place}?
         - Count the {findings} in {place}.
         - How many {findings} are present in {place}?
-      answers:
-        one: ["There is one {finding} in {place}."]
-        several: ["There are {answer} {findings} in {place}."]
     mcq: *count
   location:
     open: &location
@@ -149,8 +138,6 @@ templates:
         - Where is the {adjective} {finding} located? Name the {part}.
         - In which {part} of {organ} is the {finding}?
         - Identify the {part} where the {adjective} {finding} lies.
-      answers:
-        open: ["The {adjective} {finding} is located in the {answer}."]
     mcq: *location
   largest:
     open: &largest
@@ -160,8 +147,6 @@ templates:
         - Where is the largest {adjective} {finding} located? Name the {part}.
         - Identify the {part} holding the largest {adjective} {finding}.
         - The largest {adjective} {finding} lies in which {part}?
-      answers:
-        open: ["The largest {adjective} {finding} is in the {answer}."]
     mcq: *largest
   laterality:
     open: &laterality
@@ -171,8 +156,6 @@ templates:
         - In which {side_part} {is_are} the {adjective} {finding_n} located?
         - Which side {is_are} the {adjective} {finding_n} on?
         - On which side of the body {is_are} the {adjective} {finding_n} found?
-      answers:
-        open: ["The {adjective} {finding_n} {is_are} in {answer_phrase}."]
     mcq: *laterality
   size_compare:
     closed:
@@ -182,9 +165,6 @@ templates:
         - Is {first} greater in size than {second}?
         - Compared with {second}, is {first} larger?
         - Does {first} appear larger than {second}?
-      answers:
-        positive: ["Yes, {first} is larger than {second}."]
-        negative: ["No, {first} is smaller than {second}."]
     mcq:
       questions:
         - Which of the following is larger?
@@ -213,13 +193,6 @@ templates:
           - Is {referent} at the hepatic dome?
           - Is {referent} situated at the liver dome?
           - Is {referent} found at the hepatic dome?
-      answers:
-        depth_positive: ["Yes, {referent} is {word}."]
-        depth_negative: ["No, {referent} is not {word}."]
-        part_positive: ["Yes, {referent} is in the {word} part of the {part}."]
-        part_negative: ["No, {referent} is not in the {word} part of the {part}."]
-        dome_positive: ["Yes, {referent} is at the hepatic dome."]
-        dome_negative: ["No, {referent} is not at the hepatic dome."]
   size_category:
     closed:
       questions:
@@ -228,6 +201,3 @@ templates:
         - Is {referent} {word} in size?
         - Does {referent} appear {word}?
         - Can {referent} be called {word}?
-      answers:
-        positive: ["Yes, {referent} is {word}."]
-        negative: ["No, {referent} is not {word}."]

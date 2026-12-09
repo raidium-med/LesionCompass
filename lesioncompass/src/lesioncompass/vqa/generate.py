@@ -136,13 +136,6 @@ def _select_for_sample(candidates_list: list[Candidate], settings: VqaSettings, 
     return kept[: settings.raw["max_per_sample"]]
 
 
-def _drop(items_list: list[_Item], to_drop: list[_Item], rejected: Counter, reason: str) -> list[_Item]:
-    dropped_ids = {id(item) for item in to_drop}
-    for item in to_drop:
-        rejected[(item.candidate.family, reason)] += 1
-    return [item for item in items_list if id(item) not in dropped_ids]
-
-
 def _balance_key(candidate: Candidate) -> str:
     """What a question asks, short of the scan: the unit its answers are balanced over.
 
@@ -171,7 +164,7 @@ def _rank(item: _Item, seed: int, salt: str) -> int:
     return int(hashlib.sha256(text.encode()).hexdigest(), 16)
 
 
-def _balance(items_list: list[_Item], settings: VqaSettings, rejected: Counter) -> list[_Item]:
+def _balance(items_list: list[_Item], settings: VqaSettings) -> list[_Item]:
     """Across a split: as many yes as no per closed question kind, and no categorical answer above its share.
 
     A cut keeps the first questions by `_rank` rather than a draw over the group: a question more or less
@@ -191,8 +184,8 @@ def _balance(items_list: list[_Item], settings: VqaSettings, rejected: Counter) 
                 to_drop += answer_items[floor:]
         if family in CATEGORICAL_FAMILIES:
             to_drop += _over_share(ranked, settings.raw["max_answer_share"])
-    balanced = _drop(items_list, [item for item in to_drop if item.candidate.format == "closed"], rejected, "balance")
-    return _drop(balanced, [item for item in to_drop if item.candidate.format != "closed"], rejected, "answer_share")
+    dropped_ids = {id(item) for item in to_drop}
+    return [item for item in items_list if id(item) not in dropped_ids]
 
 
 def _over_share(group: list[_Item], max_share: float) -> list[_Item]:
@@ -249,60 +242,41 @@ def _render(
     index: int,
     taken: frozenset[str] = frozenset(),
 ) -> dict[str, Any]:
-    """A question as written in its file; its wording is never one of ``taken``."""
+    """A question as `build` and the short subset read it; its wording is never one of ``taken``."""
     candidate = item.candidate
-    rng = random.Random(_rank(item, settings.raw["seed"], "wording"))
     templates = settings.raw["simple"]["templates"] if candidate.tier == "simple" else settings.raw["templates"]
-    spec = templates[candidate.family][candidate.format]
-    questions = spec["questions"]
+    questions = templates[candidate.family][candidate.format]["questions"]
     if isinstance(questions, dict):
         questions = questions[candidate.template_group]
     tier = "simple" if candidate.tier == "simple" else ""
     kind = (tier, candidate.family, candidate.format, candidate.template_group or "")
     q_index = deck.draw(kind, len(questions))
-    slots = {**candidate.slots, "answer": candidate.answer}
-    question = questions[q_index].format(**slots)
+    question = questions[q_index].format(**candidate.slots)
     for _ in range(2 * len(questions)):
         if question not in taken:
             break
         q_index = deck.draw(kind, len(questions))
-        question = questions[q_index].format(**slots)
-    template_id = ".".join(part for part in (*kind, f"q{q_index}") if part)
-    options, answer_index, answer, answer_text = None, None, candidate.answer, None
+        question = questions[q_index].format(**candidate.slots)
+    options, answer_index, answer = None, None, candidate.answer
     if candidate.format == "mcq":
         distractors = list(candidate.options[1:])
-        rng.shuffle(distractors)
+        random.Random(_rank(item, settings.raw["seed"], "wording")).shuffle(distractors)
         options = distractors[:position] + [candidate.options[0]] + distractors[position:]
-        answer_index = position
-        answer = LETTERS[position]
-        answer_text = f"{answer}. {candidate.options[0]}"
+        answer_index, answer = position, LETTERS[position]
         question += "".join(f"\n{LETTERS[i]}. {option}" for i, option in enumerate(options))
-    else:
-        answers_list = spec["answers"][candidate.answer_key]
-        answer_text = answers_list[rng.randrange(len(answers_list))].format(**slots)
+    support = candidate.instance_ids if candidate.support_instances is None else candidate.support_instances
     return {
         "id": f"{item.sample_uuid}-{index:02d}",
         "tier": candidate.tier,
         "family": candidate.family,
         "format": candidate.format,
-        "template_id": template_id,
         "question": question,
         "options": options,
         "answer_index": answer_index,
         "answer": answer,
-        "answer_text": answer_text,
-        "polarity": candidate.polarity,
         "distance": candidate.distance,
-        "spacing_free": candidate.spacing_free,
         "organ": candidate.organ,
-        "instance_ids": candidate.instance_ids,
-        "support": {
-            "instances": sorted(
-                candidate.instance_ids if candidate.support_instances is None else candidate.support_instances
-            ),
-            "structures": candidate.support_structures,
-        },
-        "facts": candidate.facts,
+        "support": {"instances": sorted(support)},
     }
 
 
@@ -398,22 +372,15 @@ def _cut_organs(scene: Scene, organ_to_members: dict[str, list[str]]) -> frozens
     )
 
 
-def _geometry(scene: Scene, organ_to_members: dict[str, list[str]]) -> dict[str, Any]:
-    """Where the scan's lesions, visible structures and organs lie, on the volume's grid: what a benchmark needs to
-    tell whether a question is within a model's view, or to crop the scan around the organ a question is about."""
-    cut = _cut_organs(scene, organ_to_members)
+def _geometry(scene: Scene) -> dict[str, Any]:
+    """The volume's spacing and each lesion's box on its grid: what the size of the lesion a question hinges on is
+    measured from."""
     return {
-        "shape": list(scene.shape),
         "spacing": [round(zoom, 4) for zoom in scene.spacing],
         "instances": {
             str(lesion.instance_id): [list(axis) for axis in lesion.bbox_voxel]
             for lesion in scene.lesions_list
             if lesion.bbox_voxel is not None
-        },
-        "structures": scene.structure_to_box,
-        "organs": {
-            organ: {"box": box, "structures": organ_to_members[organ], "cut": organ in cut}
-            for organ, box in _organ_boxes(scene, organ_to_members).items()
         },
     }
 
@@ -456,7 +423,7 @@ def _mcq_positions(items_list: list[_Item], seed: int) -> dict[int, int]:
 
 @dataclass
 class ScanQuestions:
-    """A scan's questions, in order, and where its lesions and organs lie (`_geometry`)."""
+    """A scan's questions, in order, and its lesions' boxes (`_geometry`)."""
 
     split: str
     qa_list: list[dict[str, Any]]
@@ -478,20 +445,19 @@ def generate_questions(
     """
     organ_to_members = _organ_members(anatomy, settings)
     seed = settings.raw["seed"]
-    rejected: Counter = Counter()
     items_list: list[_Item] = []
     bundles_list: list[SimpleBundle] = []
     for scan_id, scene in scenes.items():
         _mark_misplaced(scene, organ_to_members, settings.raw["misplaced_margin_mm"])
         scope = frozenset(scope_list) - _cut_organs(scene, organ_to_members)
-        ctx = Context(anatomy, settings, scope, random.Random(f"{seed}:{scan_id}"), rejected)
+        ctx = Context(anatomy, settings, scope, random.Random(f"{seed}:{scan_id}"))
         candidates_list = [candidate for family in FAMILIES.values() for candidate in family(scene, ctx)]
         selected_list = _select_for_sample(candidates_list, settings, ctx.rng)
         items_list += [_Item(scan_id, scene.split, candidate) for candidate in selected_list]
         bundle = simple_bundle(scene, ctx) if simple_drawn else None
         if bundle is not None:
             bundles_list.append(bundle)
-    items_list = _balance(items_list, settings, rejected)
+    items_list = _balance(items_list, settings)
     for bundle, picked_list in _choose_simple(bundles_list):
         items_list += [_Item(bundle.sample_uuid, bundle.split, candidate) for candidate in picked_list]
 
@@ -503,7 +469,7 @@ def generate_questions(
         scan_id: ScanQuestions(
             scene.split,
             _render_sample(scan_id, scan_to_items.get(scan_id, []), settings, positions),
-            _geometry(scene, organ_to_members),
+            _geometry(scene),
         )
         for scan_id, scene in scenes.items()
     }
