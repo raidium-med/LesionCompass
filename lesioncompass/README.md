@@ -11,7 +11,7 @@ position, and from these attributes writes:
 
 Each prompt designates exactly its target lesions, so a model ignoring the stated location is penalized. This package
 holds the method, the converters of LIDC-IDRI and AbdomenAtlas 3.0, and the build of LesionLoc-BodyCT, the dataset made
-from them. [`METHOD.md`](METHOD.md) describes each step and the module it lives in; the scorer of the benchmark is in
+from them. The paper describes the method (Sec. 3 and App. A); the scorer of the benchmark is in
 [`../benchmark/`](../benchmark/).
 
 ## Install
@@ -68,7 +68,8 @@ use the paper's anatomy masks.
 uv run lesioncompass build --source sources/LIDC-IDRI --anatomy anatomy/LIDC-IDRI --out data --workers 12
 ```
 
-`data/LIDC-IDRI/` then holds the dataset in the release format of the benchmark
+`build` places each lesion in its region and measures it (`lesions/`), then writes the prompts with their masks
+(`seg/`) and the questions (`vqa/`). `data/LIDC-IDRI/` then holds the dataset in the release format of the benchmark
 ([`DATA_FORMAT.md`](../benchmark/DATA_FORMAT.md)), every split side by side, and the lesion attributes:
 
 ```
@@ -99,16 +100,28 @@ waits for the lesions of the first.
 |---|---|
 | `lesion_id`, `scan_id`, `split` | Which lesion |
 | `source_label`, `organ` | The source's class, and the organ the lesion is counted in |
-| `outcome` | How the cascade placed it ([`METHOD.md`](METHOD.md)): `single`, `merged`, `relaxed`, `shell-single`, `shell-merged`, `spread`; `annotated` when the source names its organ; `dropped` when nothing placed it |
+| `outcome` | How the cascade placed it (below): `single`, `merged`, `relaxed`, `shell-single`, `shell-merged`, `spread`; `annotated` when the source names its organ; `dropped` when nothing placed it |
 | `assigned_regions` | The regions naming it, at most two; for a `spread` lesion, those of its grouping |
 | `withheld` | Placed, but in no prompt: a dropped lesion near its place leaves every prompt of that place ambiguous |
 | `longest_axis_mm`, `bbox_size_mm`, `volume_mm3`, `n_voxels` | Its size; the longest side of its bounding box is the size the prompts and questions use |
 | `bbox_voxel`, `centroid_voxel`, `centroid_mm` | Where it lies on the image's grid |
 | `overlaps`, `overlap_total` | The share of the lesion in each candidate region |
 | `n_fragments_attached` | The annotation specks joined to it |
-| `geometry` | Its depth and position measurements, in the lung and the liver ([`METHOD.md`](METHOD.md)) |
+| `geometry` | Its depth and position measurements, in the lung and the liver (below) |
 | `relative_words` | The word each measurement earns: a word, `""` when the lesion clearly has none, `null` when it lies in the band around a threshold |
 | `organ_distance_mm`, `side_to_distance_mm` | For a dropped lesion: how far it lies from its organ, and from each side |
+
+The cascade (Sec. 3.1 of the paper) names a lesion after the region holding at least half of it (`single`),
+with a second region of the same organ holding 35 % of it (`merged`); else after the two regions of one organ holding
+half of it together (`merged`); else after a region holding 30 % of it, 10 % in the lung (`relaxed`); else after the
+regions it abuts, by the first two rules on its 5 mm shell (`shell-single`, `shell-merged`). A liver lesion over three
+regions or more, each holding 10 % of it, is `spread`: it is named after the smallest hepatic lobe or section, or the
+liver, holding 90 % of its part in the liver.
+
+`geometry` holds, in the lung and the liver: `surface_mm`, the distance from the lesion to the organ's surface;
+`depth_rel`, the depth of its centre, 0 at the surface and 1 at the deepest point of its part of the organ;
+`below_top_mm`, from the top of the organ down to its centre; for a lesion in one region, its centre's quantile (`q_*`)
+and offset (`offset_*_mm`) along each patient axis.
 
 ## Apply it to another dataset
 
