@@ -79,6 +79,9 @@ def _copy_lesion_on_grid(copy_dir: Path, label: str, reference: nib.Nifti1Image)
 
 def _convert_case(case: str, split: str, copies: list[str], raw_dir: Path, source_dir: Path) -> dict[str, str]:
     case_dir = raw_dir / case
+    for folder in (case_dir, *(raw_dir / copy for copy in copies)):
+        if not (folder / "segmentations").is_dir():
+            raise FileNotFoundError(f"{folder / 'segmentations'} missing: extract the masks into the CTs' folders")
     identifier = scan_id(ID_NAME, case)
     (source_dir / identifier).mkdir(parents=True, exist_ok=True)
     source_volume = nib.load(case_dir / "ct.nii.gz")

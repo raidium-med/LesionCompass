@@ -22,7 +22,11 @@ MASK_SUFFIX = ".nii.gz"
 
 
 def dataset_name(source_dir: Path) -> str:
-    return source_dir.resolve().name
+    """The source folder's name as the path writes it, ``..`` undone: a link to a folder is named after the link."""
+    parts_list: list[str] = []
+    for part in source_dir.absolute().parts:
+        parts_list = parts_list[:-1] if part == ".." else [*parts_list, part]
+    return parts_list[-1]
 
 
 def read_scans(source_dir: Path) -> list[dict[str, str]]:

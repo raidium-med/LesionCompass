@@ -34,7 +34,8 @@ Per dataset: convert the public release to the source format, segment the region
 - LIDC-IDRI, from [TCIA](https://www.cancerimagingarchive.net/collection/lidc-idri/) (DOI 10.7937/K9/TCIA.2015.LO9QL9SX):
   the CT series (the `LIDC-IDRI/` folder) and their `metadata.csv`. pylidc holds the readers' annotations.
 - AbdomenAtlas 3.0, from [Hugging Face](https://huggingface.co/datasets/AbdomenAtlas/AbdomenAtlas3.0Mini), revision
-  `f94cd3f4b9aa046e681f00b21a880af39c511146`: the `BDMAP_*` cases, extracted, and `TrainTestIDS/`.
+  `f94cd3f4b9aa046e681f00b21a880af39c511146`: `TrainTestIDS/`, and the tarballs of `image_only/` and `mask_only/`,
+  both extracted into the same `BDMAP_*` folders (each with its `ct.nii.gz` and `segmentations/`).
 
 **2. Convert them** to the source format (`src/lesioncompass/source.py`):
 
