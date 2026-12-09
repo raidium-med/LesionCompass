@@ -108,9 +108,10 @@ may run at once in one directory: they take turns, one step at a time.
 The cascade (Sec. 3.1 of the paper) names a lesion after the region holding at least half of it (`single`),
 with a second region of the same organ holding 35 % of it (`merged`); else after the two regions of one organ holding
 half of it together (`merged`); else after a region holding 30 % of it, 10 % in the lung (`relaxed`); else after the
-regions it abuts, by the first two rules on its 5 mm shell (`shell-single`, `shell-merged`). A liver lesion over three
-regions or more, each holding 10 % of it, is `spread`: it is named after the smallest hepatic lobe or section, or the
-liver, holding 90 % of its part in the liver.
+regions it abuts, by the first two rules on its 5 mm shell, where the top region pairs only with the next region of
+its organ and no relaxed tier follows (`shell-single`, `shell-merged`). A liver lesion over three regions or more,
+each holding 10 % of it, is `spread`: it is named after the smallest hepatic lobe or section, or the liver, holding
+90 % of its part in the liver.
 
 `geometry` holds, in the lung and the liver: `surface_mm`, the distance from the lesion to the organ's surface;
 `depth_rel`, the depth of its center, 0 at the surface and 1 at the deepest point of its part of the organ;
