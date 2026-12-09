@@ -35,12 +35,10 @@ REGIONS_SUFFIX = ".regions.json"  # beside each mask: the regions its run asked 
 QUEUE_POLL_S = 60.0  # how often the stage checks its workers are still alive
 
 # nnU-Net weight ids per TotalSegmentator task, mirroring `python_api.totalsegmentator` for CT. `total` at 1.5 mm is a
-# five-model ensemble, `liver_segments` a single model; --fast swaps `total` for one 3 mm model. 298 is the 6 mm
-# `total` model TotalSegmentator always runs first to crop, for a roi_subset and for `liver_segments` (liver).
+# five-model ensemble, `liver_segments` a single model. 298 is the 6 mm `total` model TotalSegmentator always runs
+# first to crop, for a roi_subset and for `liver_segments` (liver).
 TS_TASK_TO_WEIGHT_IDS = {"total": [291, 292, 293, 294, 295], "liver_segments": [570]}
-TS_TASK_TO_FAST_WEIGHT_IDS = {"total": [297]}
 TS_CROP_WEIGHT_ID = 298
-TS_TASKS_WITHOUT_FAST = frozenset({"liver_segments"})
 
 
 def sample_regions(config: Config, split_classes_list: list[str]) -> set[str]:
@@ -121,7 +119,7 @@ def _gate_region_index(task_name: str, region: str) -> int:
 
 
 def segment_volume(
-    volume: nib.Nifti1Image, tasks_list: list[TaskConfig], region_to_index: dict[str, int], gpu_id: int, fast: bool
+    volume: nib.Nifti1Image, tasks_list: list[TaskConfig], region_to_index: dict[str, int], gpu_id: int
 ) -> nib.Nifti1Image:
     """Run the scan's tasks and merge the selected regions into one multilabel mask.
 
@@ -158,7 +156,6 @@ def segment_volume(
             ml=True,
             task=task.name,
             roi_subset=roi_subset,
-            fast=fast,
             device=f"gpu:{gpu_id}",
             quiet=True,
         )
@@ -185,14 +182,13 @@ def _worker(
     anatomy_dir: Path,
     config: Config,
     region_to_index: dict[str, int],
-    fast: bool,
     queue: "mp.Queue[tuple[str, str, str]]",
 ) -> None:
     for scan_id, path, classes in jobs:
         tmp_paths_list = [anatomy_dir / f".{scan_id}.tmp.nii.gz", anatomy_dir / f".{scan_id}{REGIONS_SUFFIX}.tmp"]
         try:
             sample_tasks = tasks_for_sample(config, classes)
-            merged = segment_volume(nib.load(path), sample_tasks, region_to_index, gpu_id, fast)
+            merged = segment_volume(nib.load(path), sample_tasks, region_to_index, gpu_id)
             # Both written aside, then renamed mask first: a crash leaves no half-written file.
             nib.save(merged, tmp_paths_list[0])
             regions_list = sorted({region for task in sample_tasks for region in task.regions_list})
@@ -206,15 +202,14 @@ def _worker(
             queue.put(("ERR", scan_id, traceback.format_exc()))
 
 
-def _prefetch_weights(config: Config, fast: bool) -> None:
+def _prefetch_weights(config: Config) -> None:
     """Download the nnU-Net weights before forking: two workers reaching an absent checkpoint at once race on
     TotalSegmentator's shared download file."""
     from totalsegmentator.libs import download_pretrained_weights
 
     weight_ids: list[int] = [TS_CROP_WEIGHT_ID]
     for task in _all_tasks(config):
-        fast_ids = TS_TASK_TO_FAST_WEIGHT_IDS.get(task.name) if fast else None
-        ids = fast_ids if fast_ids is not None else TS_TASK_TO_WEIGHT_IDS.get(task.name)
+        ids = TS_TASK_TO_WEIGHT_IDS.get(task.name)
         if ids is None:
             logger.warning(f"No known weight ids for task {task.name}; run once with a single GPU to warm the cache")
             continue
@@ -251,18 +246,7 @@ def read_region_to_index(anatomy_dir: Path) -> dict[str, int]:
     return json.loads(path.read_text())
 
 
-def run_anatomy(
-    source_dir: Path,
-    anatomy_dir: Path,
-    config: Config,
-    splits_list: list[str],
-    gpus_list: list[int],
-    fast: bool,
-    limit: int | None = None,
-) -> None:
-    unsupported = [task.name for task in _all_tasks(config) if fast and task.name in TS_TASKS_WITHOUT_FAST]
-    if unsupported:
-        raise ValueError(f"TotalSegmentator tasks {unsupported} do not support --fast")
+def run_anatomy(source_dir: Path, anatomy_dir: Path, config: Config, gpus_list: list[int]) -> None:
     anatomy_dir.mkdir(parents=True, exist_ok=True)
     indices_path = anatomy_dir / REGION_INDICES_FILENAME
     existing = json.loads(indices_path.read_text()) if indices_path.exists() else None
@@ -270,25 +254,23 @@ def run_anatomy(
     indices_path.write_text(json.dumps(region_to_index, indent=2))
 
     jobs: list[tuple[str, str, list[str]]] = []
-    for scan in read_scans(source_dir, splits_list):
+    for scan in read_scans(source_dir):
         classes = split_classes(config, source_dir, scan)
         if classes and not anatomy_covers(anatomy_dir, scan["scan_id"], sample_regions(config, classes)):
             jobs.append((scan["scan_id"], str(volume_path(source_dir, scan["scan_id"])), classes))
-    if limit is not None:
-        jobs = jobs[:limit]
     task_counts = Counter(task.name for _, _, classes in jobs for task in tasks_for_sample(config, classes))
     logger.info(
         f"TotalSegmentator: {len(jobs)} volumes on {len(gpus_list)} GPUs; volumes per task: {dict(task_counts)}"
     )
     if not jobs:
         return
-    _prefetch_weights(config, fast)
+    _prefetch_weights(config)
     per_gpu: list[list[tuple[str, str, list[str]]]] = [[] for _ in gpus_list]
     for i, job in enumerate(jobs):
         per_gpu[i % len(gpus_list)].append(job)
     queue: "mp.Queue[tuple[str, str, str]]" = mp.Queue()
     processes = [
-        mp.Process(target=_worker, args=(gpu_id, per_gpu[i], anatomy_dir, config, region_to_index, fast, queue))
+        mp.Process(target=_worker, args=(gpu_id, per_gpu[i], anatomy_dir, config, region_to_index, queue))
         for i, gpu_id in enumerate(gpus_list)
     ]
     for process in processes:

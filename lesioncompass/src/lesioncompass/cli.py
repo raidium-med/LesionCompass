@@ -4,8 +4,6 @@ import argparse
 import logging
 from pathlib import Path
 
-from lesioncompass.source import SPLITS
-
 
 def _convert(args: argparse.Namespace) -> None:
     if args.dataset == "lidc-idri":
@@ -23,8 +21,7 @@ def _anatomy(args: argparse.Namespace) -> None:
     from lesioncompass.config import load_config
     from lesioncompass.source import dataset_name
 
-    config = load_config(dataset_name(args.source))
-    run_anatomy(args.source, args.anatomy, config, args.splits, args.gpus, args.fast, args.limit)
+    run_anatomy(args.source, args.anatomy, load_config(dataset_name(args.source)), args.gpus)
 
 
 def _build(args: argparse.Namespace) -> None:
@@ -49,9 +46,6 @@ def main() -> None:
     anatomy.add_argument("--source", type=Path, required=True)
     anatomy.add_argument("--anatomy", type=Path, required=True, help="the anatomy directory to fill")
     anatomy.add_argument("--gpus", type=int, nargs="+", default=[0])
-    anatomy.add_argument("--splits", nargs="+", choices=SPLITS, default=list(SPLITS))
-    anatomy.add_argument("--fast", action="store_true", help="TotalSegmentator's 3 mm models (not the paper's)")
-    anatomy.add_argument("--limit", type=int, default=None, help="segment at most this many scans")
     anatomy.set_defaults(run=_anatomy)
 
     dataset = argparse.ArgumentParser(add_help=False)

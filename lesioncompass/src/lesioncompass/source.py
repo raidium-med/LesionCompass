@@ -25,10 +25,10 @@ def dataset_name(source_dir: Path) -> str:
     return source_dir.resolve().name
 
 
-def read_scans(source_dir: Path, splits_list: list[str] | tuple[str, ...] = SPLITS) -> list[dict[str, str]]:
-    """The scans of the given splits, in file order."""
+def read_scans(source_dir: Path) -> list[dict[str, str]]:
+    """The scans of the three splits, in file order."""
     with (source_dir / SCANS_FILENAME).open(newline="") as file:
-        return [scan for scan in csv.DictReader(file) if scan["split"] in splits_list]
+        return [scan for scan in csv.DictReader(file) if scan["split"] in SPLITS]
 
 
 def write_scans(source_dir: Path, scans_list: list[dict[str, str]]) -> None:
