@@ -22,6 +22,7 @@ DEFAULT_CONFIG_PATH = CONFIGS_DIR / "lesioncompass.yaml"
 SCOPES = ("organ", "part")
 LOCALIZATION_KEYS = {"phrase", "profile", "region_group", "scope"}
 GROUPING_KEYS = {"phrase", "regions", "region_groups", "scope"}
+TASK_KEYS = {"name", "regions", "region_groups", "run_if"}
 LABEL_RULE_KEYS = {"labels", "tasks", "profile", "relaxed_overlap_threshold"}
 CONFIG_KEYS = frozenset(
     """overlap_threshold second_region_threshold relaxed_overlap_threshold min_region_overlap fragments shell_mm
@@ -220,28 +221,26 @@ def merge_configs(base: dict[str, Any], overlay: dict[str, Any]) -> dict[str, An
     return merged
 
 
-def _resolve_regions(spec: dict[str, Any], region_groups: dict[str, list[str]]) -> list[str]:
-    """A task names its regions directly, by group, or both: deduplicated, in order."""
+def _resolve_regions(where: str, spec: dict[str, Any], region_groups: dict[str, list[str]]) -> list[str]:
+    """The regions a task or a grouping names directly, by group, or both: deduplicated, in order."""
     regions: dict[str, None] = {}
     for group in spec.get("region_groups") or []:
         if group not in region_groups:
-            raise ValueError(f"Unknown region group {group!r}; defined groups are {sorted(region_groups)}")
+            raise ValueError(f"{where}: unknown region group {group!r}; defined groups are {sorted(region_groups)}")
         regions.update(dict.fromkeys(region_groups[group]))
     regions.update(dict.fromkeys(spec.get("regions") or []))
     if not regions:
-        raise ValueError(f"Task {spec.get('name')!r} selects no region")
+        raise ValueError(f"{where} selects no region")
     return list(regions)
 
 
 def _parse_tasks(specs_list: list[dict[str, Any]], region_groups: dict[str, list[str]]) -> list[TaskConfig]:
-    tasks_list = [
-        TaskConfig(
-            name=spec["name"],
-            regions_list=_resolve_regions(spec, region_groups),
-            gate=GateConfig(**spec["run_if"]) if spec.get("run_if") else None,
-        )
-        for spec in specs_list
-    ]
+    tasks_list = []
+    for spec in specs_list:
+        where = f"task {spec.get('name')!r}"
+        _check_keys(where, spec, TASK_KEYS)
+        gate = GateConfig(**spec["run_if"]) if spec.get("run_if") else None
+        tasks_list.append(TaskConfig(spec["name"], _resolve_regions(where, spec, region_groups), gate))
     task_names = [task.name for task in tasks_list]
     for position, task in enumerate(tasks_list):
         if task.gate and task.gate.task not in task_names[:position]:
@@ -268,11 +267,10 @@ def _parse_groupings(
     known |= {region for rule in label_rules_list for task in rule.tasks_list for region in task.regions_list}
     profile_to_groupings: dict[str, list[Grouping]] = {}
     for profile_name, entries_list in (raw or {}).items():
-        if profile_name not in PROFILE_CLASSES:
-            raise ValueError(f"groupings names unknown profile {profile_name!r}; known: {sorted(PROFILE_CLASSES)}")
+        _check_profile("groupings", profile_name)
         for entry in entries_list:
             _check_keys(f"groupings.{profile_name} entry {entry.get('phrase')!r}", entry, GROUPING_KEYS)
-            regions_list = _resolve_regions(entry, region_groups)
+            regions_list = _resolve_regions(f"grouping {entry.get('phrase')!r}", entry, region_groups)
             unknown_list = sorted(set(regions_list) - known)
             if unknown_list:
                 raise ValueError(f"grouping {entry.get('phrase')!r} names regions no task segments: {unknown_list}")
@@ -292,6 +290,11 @@ def _check_keys(where: str, mapping: dict[str, Any], known: set[str]) -> None:
         raise ValueError(f"{where} has unknown keys {unknown_list}; known: {sorted(known)}")
 
 
+def _check_profile(where: str, name: str | None) -> None:
+    if name and name not in PROFILE_CLASSES:
+        raise ValueError(f"{where} names unknown profile {name!r}; known: {sorted(PROFILE_CLASSES)}")
+
+
 def _section(raw: dict[str, Any], name: str, known: set[str]) -> dict[str, Any]:
     """A nested section of the config, refused when it holds a key nothing reads."""
     section = raw.get(name) or {}
@@ -303,8 +306,7 @@ def _parse_relative_terms(raw: dict[str, Any] | None) -> dict[str, dict[str, dic
     """`relative_terms`, keyed by profile: each profile's entry sets exactly the thresholds its terms read."""
     profile_to_terms: dict[str, dict[str, dict[str, float]]] = {}
     for name, sections in (raw or {}).items():
-        if name not in PROFILE_CLASSES:
-            raise ValueError(f"relative_terms names unknown profile {name!r}; known: {sorted(PROFILE_CLASSES)}")
+        _check_profile("relative_terms", name)
         if not sections:
             continue
         needed = PROFILE_CLASSES[name].relative_threshold_paths()
@@ -326,6 +328,7 @@ def _parse_label_rules(raw: dict[str, Any], region_groups: dict[str, list[str]])
     """The rules, with the overlay's `label_aliases` joined to the rule of the class each alias stands for."""
     for position, spec in enumerate(raw.get("label_rules") or []):
         _check_keys(f"label_rules[{position}]", spec, LABEL_RULE_KEYS)
+        _check_profile(f"label_rules[{position}]", spec.get("profile"))
     label_rules_list = [
         LabelRule(
             labels_list=list(spec["labels"]),
@@ -335,9 +338,6 @@ def _parse_label_rules(raw: dict[str, Any], region_groups: dict[str, list[str]])
         )
         for spec in (raw.get("label_rules") or [])
     ]
-    unknown_profiles = {rule.profile for rule in label_rules_list} - set(PROFILE_CLASSES) - {None}
-    if unknown_profiles:
-        raise ValueError(f"Unknown profile {sorted(unknown_profiles)}; known: {sorted(PROFILE_CLASSES)}")
     claimed: dict[str, int] = {}
     for position, rule in enumerate(label_rules_list):
         for label in rule.labels_list:
@@ -355,10 +355,15 @@ def _parse_label_rules(raw: dict[str, Any], region_groups: dict[str, list[str]])
     return label_rules_list
 
 
-def _parse_localizations(raw: dict[str, Any]) -> tuple[dict[str, dict[str, Any]], dict[str, str]]:
+def _parse_localizations(
+    raw: dict[str, Any], region_groups: dict[str, list[str]]
+) -> tuple[dict[str, dict[str, Any]], dict[str, str]]:
     localization_to_spec = {name: dict(spec or {}) for name, spec in (raw.get("localizations") or {}).items()}
     for name, spec in localization_to_spec.items():
         _check_keys(f"localizations.{name}", spec, LOCALIZATION_KEYS)
+        _check_profile(f"localizations.{name}", spec.get("profile"))
+        if spec.get("region_group") and spec["region_group"] not in region_groups:
+            raise ValueError(f"localizations.{name}: unknown region group {spec['region_group']!r}")
         if spec.get("scope") not in (None, *SCOPES):
             raise ValueError(f"localizations.{name} has scope {spec['scope']!r}; known: {list(SCOPES)}")
     label_to_localization = {
@@ -375,7 +380,7 @@ def parse_config(raw: dict[str, Any]) -> Config:
     region_groups = {name: list(regions) for name, regions in (raw.get("region_groups") or {}).items()}
     tasks_list = _parse_tasks(raw["tasks"], region_groups)
     label_rules_list = _parse_label_rules(raw, region_groups)
-    localization_to_spec, label_to_localization = _parse_localizations(raw)
+    localization_to_spec, label_to_localization = _parse_localizations(raw, region_groups)
 
     finding = raw["finding"]
     if isinstance(finding, str):
