@@ -2,10 +2,8 @@
 
 `Config` is `configs/lesioncompass.yaml` after parsing, plus the `label_rules` that override it per class. A dataset
 overlay (`configs/<dataset name>.yaml`) is deep-merged over the shared file, so an exception costs a few keys rather
-than a copy of everything.
-
-Tolerances resolve in three steps: the rule's own override, then the anatomy profile's default, then the value here.
-`profiles` holds the middle one.
+than a copy of everything. The relaxed floor resolves in three steps: the rule's own override, then the profile's,
+then the shared value.
 """
 
 import logging
@@ -27,10 +25,9 @@ GROUPING_KEYS = {"phrase", "regions", "region_groups", "scope"}
 LABEL_RULE_KEYS = {"labels", "tasks", "profile", "relaxed_overlap_threshold"}
 CONFIG_KEYS = frozenset(
     """overlap_threshold second_region_threshold relaxed_overlap_threshold min_region_overlap fragments shell_mm
-    min_shell_region_fraction size_nouns measurement_rounding_mm measured_separation connectivity max_merged_regions
-    keep_source_instances lesion_classes split_label_patterns skip_labels drop_labels finding region_groups tasks
-    localizations label_rules label_aliases label_localizations groupings spread_lesions dropped_lesions
-    relative_terms region_phrases""".split()
+    min_shell_region_fraction size_nouns measurement_rounding_mm measured_separation keep_source_instances
+    lesion_classes split_label_patterns skip_labels drop_labels finding region_groups tasks localizations label_rules
+    label_aliases label_localizations groupings spread_lesions dropped_lesions relative_terms region_phrases""".split()
 )
 
 
@@ -103,38 +100,31 @@ class Config:
     """Which classes to split, into which regions, with which tolerances."""
 
     tasks_list: list[TaskConfig]
-    label_rules_list: list[LabelRule] = field(default_factory=list)
-    split_label_patterns_list: list[str] = field(default_factory=lambda: ["lesion"])
-    skip_labels_list: list[str] = field(default_factory=list)
-    drop_labels_list: list[str] = field(default_factory=list)
-    keep_source_instances: bool = False
-    lesion_classes_list: list[str] = field(default_factory=list)
-    # Overlay key `label_localizations`: a class whose every lesion sits in one localisation, keyed lowercased.
-    label_to_localization: dict[str, str] = field(default_factory=dict)
-    region_to_phrases: dict[str, list[str]] = field(default_factory=dict)
-    name_to_profile: dict[str, AnatomyProfile] = field(default_factory=dict)
-    localization_to_spec: dict[str, dict[str, Any]] = field(default_factory=dict)
-    region_groups: dict[str, list[str]] = field(default_factory=dict)
-    # The organ (profile name) each region belongs to, from the localisations and rules naming both.
-    region_to_organ: dict[str, str] = field(default_factory=dict)
-    shell_mm: float = 0.0
-    min_shell_region_fraction: float = 0.10
-    overlap_threshold: float = 0.5
-    second_region_threshold: float | None = 0.35
-    relaxed_overlap_threshold: float | None = 0.3
-    min_region_overlap: float = 0.1
-    fragment_bands_list: list[FragmentBand] = field(default_factory=list)
-    connectivity: int = 26
-    max_merged_regions: int = 2
-    # A dropped lesion this close to its candidate regions counts in its organ's prompts; farther, it is ignored.
-    dropped_max_distance_mm: float = 10.0
+    label_rules_list: list[LabelRule]
+    split_label_patterns_list: list[str]
+    skip_labels_list: list[str]
+    drop_labels_list: list[str]
+    keep_source_instances: bool
+    lesion_classes_list: list[str]
+    label_to_localization: dict[str, str]  # `label_localizations`, keyed lowercased
+    region_to_phrases: dict[str, list[str]]
+    name_to_profile: dict[str, AnatomyProfile]
+    localization_to_spec: dict[str, dict[str, Any]]
+    region_groups: dict[str, list[str]]
+    region_to_organ: dict[str, str]  # the organ (profile name) of each region a localisation or a rule gives one
+    shell_mm: float
+    min_shell_region_fraction: float
+    overlap_threshold: float
+    second_region_threshold: float | None
+    relaxed_overlap_threshold: float | None
+    min_region_overlap: float
+    fragment_bands_list: list[FragmentBand]
+    dropped_max_distance_mm: float
 
     def tasks_for_label(self, class_name: str) -> list[TaskConfig]:
         """The tasks a class is assigned against: its rule's, or the default set."""
-        for rule in self.label_rules_list:
-            if rule.matches(class_name):
-                return rule.tasks_list
-        return self.tasks_list
+        rule = self.rule_for_label(class_name)
+        return self.tasks_list if rule is None else rule.tasks_list
 
     def regions_for_label(self, class_name: str) -> list[str]:
         return [region for task in self.tasks_for_label(class_name) for region in task.regions_list]
@@ -142,25 +132,23 @@ class Config:
     def rule_for_label(self, class_name: str) -> LabelRule | None:
         return next((rule for rule in self.label_rules_list if rule.matches(class_name)), None)
 
-    def relaxed_threshold_for_label(self, class_name: str) -> float | None:
-        """The relaxed tier depends on how much is known of the lesion's location before any segmentation runs.
-
-        A class that names its organ (``lesion_lung``) restricts the candidates to that organ's regions, so a low
-        floor is safe; a bare ``lesion`` scored against every region would attach to whatever it grazes.
-        """
-        rule = self.rule_for_label(class_name)
-        if rule is not None and "relaxed_overlap_threshold" in rule.overrides:
-            return rule.overrides["relaxed_overlap_threshold"]
-        return self.profile_for_label(class_name).threshold("relaxed_overlap_threshold", self.relaxed_overlap_threshold)
-
     def relaxed_threshold_for(self, class_name: str, localization: str | None) -> float | None:
-        """`relaxed_threshold_for_label`, unless a localisation names an organ with regions: it then restricts the
-        candidates exactly as a class naming the organ does, so it gets that organ's floor."""
+        """The relaxed tier's floor: the rule's override, else the profile's, else the shared value.
+
+        A class naming its organ (``lesion_lung``), or localised in an organ with regions, has its candidates restricted
+        to that organ's regions, so a low floor is safe; a bare ``lesion`` scored against every region would attach to
+        whatever it grazes.
+        """
         spec = self.localization_spec(localization)
         if spec is not None and spec.get("profile") and spec.get("region_group"):
             profile = self.profile_for_localization(localization)
-            return profile.threshold("relaxed_overlap_threshold", self.relaxed_overlap_threshold)
-        return self.relaxed_threshold_for_label(class_name)
+        else:
+            rule = self.rule_for_label(class_name)
+            if rule is not None and "relaxed_overlap_threshold" in rule.overrides:
+                return rule.overrides["relaxed_overlap_threshold"]
+            profile = self.profile_for_label(class_name)
+        floor = profile.relaxed_overlap_threshold
+        return self.relaxed_overlap_threshold if floor is None else floor
 
     def localization_spec(self, localization: str | None) -> dict[str, Any] | None:
         return self.localization_to_spec.get(localization) if localization else None
@@ -209,15 +197,11 @@ class Config:
         """The one name of a region, for the places that need exactly one: the first wording."""
         return self.region_phrases(region)[0]
 
-    def should_drop(self, class_name: str) -> bool:
-        """Classes left out entirely, typically aggregates the finer labels cover."""
-        return class_name.lower() in {label.lower() for label in self.drop_labels_list}
-
     def should_split(self, class_name: str) -> bool:
         """A lesion class: its name matches `split_label_patterns`, and neither `skip_labels` nor `drop_labels`
         names it."""
         lowered = class_name.lower()
-        if self.should_drop(class_name) or lowered in {label.lower() for label in self.skip_labels_list}:
+        if lowered in {label.lower() for label in self.skip_labels_list + self.drop_labels_list}:
             return False
         return any(pattern in lowered for pattern in self.split_label_patterns_list)
 
@@ -352,11 +336,7 @@ def _parse_label_rules(raw: dict[str, Any], region_groups: dict[str, list[str]])
             labels_list=list(spec["labels"]),
             tasks_list=_parse_tasks(spec["tasks"], region_groups),
             profile=spec.get("profile"),
-            overrides={
-                key: (None if spec[key] is None else float(spec[key]))
-                for key in ("relaxed_overlap_threshold",)
-                if key in spec
-            },
+            overrides={key: _optional_float(spec[key]) for key in ("relaxed_overlap_threshold",) if key in spec},
         )
         for spec in (raw.get("label_rules") or [])
     ]
@@ -402,17 +382,16 @@ def parse_config(raw: dict[str, Any]) -> Config:
     label_rules_list = _parse_label_rules(raw, region_groups)
     localization_to_spec, label_to_localization = _parse_localizations(raw)
 
-    finding = raw.get("finding", ["lesion", "lesions"])
+    finding = raw["finding"]
     if isinstance(finding, str):
         finding = [finding, f"{finding}s"]
-    # `null` disables the relaxed tier entirely; absent means the 0.3 default.
-    raw_relaxed = raw.get("relaxed_overlap_threshold", 0.3)
     separation = _section(raw, "measured_separation", {"min_mm"})
     spread = _section(raw, "spread_lesions", {"min_regions", "min_overlap", "min_cover"})
     dropped = _section(raw, "dropped_lesions", {"max_distance_mm"})
+    region_to_phrases = _phrases_map(raw.get("region_phrases"))
     # Every profile shares the config's vocabulary; its own defaults decide what it emits from it.
     vocabulary = {
-        "region_to_phrases": _phrases_map(raw.get("region_phrases")),
+        "region_to_phrases": region_to_phrases,
         "size_nouns_list": [SizeNoun(**band) for band in (raw.get("size_nouns") or [])],
         "finding_singular": finding[0],
         "finding_plural": finding[1],
@@ -442,30 +421,30 @@ def parse_config(raw: dict[str, Any]) -> Config:
     return Config(
         tasks_list=tasks_list,
         label_rules_list=label_rules_list,
-        split_label_patterns_list=[pattern.lower() for pattern in raw.get("split_label_patterns", ["lesion"])],
+        split_label_patterns_list=[pattern.lower() for pattern in raw["split_label_patterns"]],
         skip_labels_list=list(raw.get("skip_labels") or []),
         drop_labels_list=list(raw.get("drop_labels") or []),
-        keep_source_instances=bool(raw.get("keep_source_instances", False)),
+        keep_source_instances=bool(raw["keep_source_instances"]),
         lesion_classes_list=list(raw.get("lesion_classes") or []),
         label_to_localization=label_to_localization,
-        region_to_phrases=_phrases_map(raw.get("region_phrases")),
+        region_to_phrases=region_to_phrases,
         name_to_profile=name_to_profile,
         localization_to_spec=localization_to_spec,
         region_groups=region_groups,
         region_to_organ=region_to_organ,
-        shell_mm=float(raw.get("shell_mm", 0.0)),
-        min_shell_region_fraction=float(raw.get("min_shell_region_fraction", 0.10)),
-        overlap_threshold=float(raw.get("overlap_threshold", 0.5)),
-        second_region_threshold=(
-            None if raw.get("second_region_threshold") is None else float(raw["second_region_threshold"])
-        ),
-        relaxed_overlap_threshold=None if raw_relaxed is None else float(raw_relaxed),
-        min_region_overlap=float(raw.get("min_region_overlap", 0.1)),
+        shell_mm=float(raw["shell_mm"]),
+        min_shell_region_fraction=float(raw["min_shell_region_fraction"]),
+        overlap_threshold=float(raw["overlap_threshold"]),
+        second_region_threshold=_optional_float(raw["second_region_threshold"]),
+        relaxed_overlap_threshold=_optional_float(raw["relaxed_overlap_threshold"]),  # `null` disables the tier
+        min_region_overlap=float(raw["min_region_overlap"]),
         fragment_bands_list=_parse_fragment_bands(raw.get("fragments") or []),
-        connectivity=int(raw.get("connectivity", 26)),
-        max_merged_regions=int(raw.get("max_merged_regions", 2)),
         dropped_max_distance_mm=float(dropped.get("max_distance_mm", 10.0)),
     )
+
+
+def _optional_float(value: Any) -> float | None:
+    return None if value is None else float(value)
 
 
 def overlay_path(dataset_name: str) -> Path | None:
@@ -474,16 +453,16 @@ def overlay_path(dataset_name: str) -> Path | None:
     return candidate if candidate.exists() else None
 
 
-def load_raw_config(dataset_name: str, config_path: Path = DEFAULT_CONFIG_PATH) -> dict[str, Any]:
+def load_raw_config(dataset_name: str) -> dict[str, Any]:
     """The shared config with the dataset's overlay merged over it, as read from YAML."""
-    raw = yaml.safe_load(config_path.read_text()) or {}
+    raw = yaml.safe_load(DEFAULT_CONFIG_PATH.read_text()) or {}
     overlay = overlay_path(dataset_name)
     if overlay is not None:
         raw = merge_configs(raw, yaml.safe_load(overlay.read_text()) or {})
     return raw
 
 
-def load_config(dataset_name: str, config_path: Path = DEFAULT_CONFIG_PATH) -> Config:
+def load_config(dataset_name: str) -> Config:
     if overlay_path(dataset_name) is None:
         logger.warning(f"No overlay configs/{dataset_name}.yaml: {dataset_name} gets the shared settings only")
-    return parse_config(load_raw_config(dataset_name, config_path))
+    return parse_config(load_raw_config(dataset_name))

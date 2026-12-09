@@ -12,8 +12,6 @@ relaxed_overlap_threshold: 0.3
 min_region_overlap: 0.1 # a region holding less of the lesion is no candidate at all
 shell_mm: 5.0
 min_shell_region_fraction: 0.1
-max_merged_regions: 2
-connectivity: 26
 # Annotation speckle: a piece under a band's volume joins the nearest lesion within its distance; beyond it, it stays
 # a lesion of its own, or is left out (`discard`) when too small to be one.
 fragments:

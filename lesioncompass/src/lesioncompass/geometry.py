@@ -92,7 +92,7 @@ def measure_geometry(
     border slice withholds nothing.
 
     ``instances_list`` holds ``(instance id, full-volume mask, assigned regions, voxel bounding box)``,
-    the box inclusive, as the record carries it. A lesion with an empty mask is left out.
+    the box inclusive, as the record carries it.
     """
     code_of = {region: code for code, region in enumerate(region_to_index, 1)}
     lut = np.zeros(max(int(ts_array.max()), *region_to_index.values(), 0) + 1, np.uint8)
@@ -105,8 +105,6 @@ def measure_geometry(
     for axis in range(3):
         others = tuple(a for a in range(3) if a != axis)
         extent = np.flatnonzero(in_regions.any(axis=others) | class_mask.any(axis=others))
-        if not extent.size:
-            return {}
         box_list.append(slice(max(int(extent[0]) - 1, 0), int(extent[-1]) + 2))
     box = tuple(box_list)
     region_map = np.ascontiguousarray(region_map_full[box])
@@ -135,8 +133,6 @@ def measure_geometry(
         full = tuple(slice(lower, upper + 1) for lower, upper in bbox_voxel)
         local = tuple(slice(f.start - b.start, f.stop - b.start) for f, b in zip(full, box))
         mask = mask_full[full]
-        if not mask.any():
-            continue
         centroid = np.argwhere(mask).mean(axis=0) + [s.start for s in local]
         centre = tuple(int(v) for v in np.clip(np.round(centroid), 0, np.array(organ.shape) - 1))
         part = int(parts[centre]) or int(np.bincount(parts[local][mask]).argmax())

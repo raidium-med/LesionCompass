@@ -11,7 +11,7 @@ into each wording family.
 
 import math
 from dataclasses import dataclass, field
-from itertools import combinations
+from itertools import combinations, takewhile
 from typing import Any, Callable, ClassVar
 
 
@@ -157,38 +157,17 @@ class SizeNoun:
 class AnatomyProfile:
     """What a lesion class inherits from the anatomy it lives in.
 
-    Selection and vocabulary:
+    - ``name``: what a `label_rules` or `localizations` entry asks for, its key in `PROFILE_CLASSES`.
+    - The vocabulary, the config's: ``region_to_phrases`` (a region's wordings, the first naming it wherever one name
+      is needed), the finding nouns, ``size_nouns_list``, ``measurement_rounding_mm`` and ``separation_min_mm``
+      (`separating_variants`), the spread thresholds (`spread_grouping`).
+    - ``organ`` builds the side and "both" forms and "lesions in the <organ>" ("the right lung", "both lungs");
+      ``organ_adjective`` the noun-final form ("pulmonary nodule").
+    - ``groupings_list`` and ``relative_terms``: the profile's entries in `groupings` and `relative_terms`.
+    - ``relaxed_overlap_threshold``: the profile's floor for the relaxed tier, ``None`` for the shared one.
+    - ``multiple_from``: the count from which "multiple lesions in ..." is also emitted.
 
-    - ``name`` is the string a `label_rules` or `localizations` entry uses to ask for this profile,
-      and the key it is registered under in `PROFILE_CLASSES`.
-    - ``region_to_phrases`` overrides TotalSegmentator's class names. A region absent from it falls
-      back to its class name with the underscores blanked. A region may carry several attested wordings;
-      the first is its name wherever one name is needed, and the rest are emitted as labels of their
-      own only under ``emits_attested_variants``.
-    - ``organ`` is the parent structure the regions belong to: the side and "both" forms and "lesions
-      in the <organ>" are built from it ("the right lung", "both lungs"). The liver has no sides, and
-      its coarser forms come from its `groupings` instead.
-    - ``organ_adjective`` gives the noun-final coarse form ("pulmonary nodule"). The corpus attests
-      the adjective and not the organ name: "left lung nodule" appears once in 7180 findings.
-    - ``finding_singular`` / ``finding_plural`` are the generic noun, used when size says nothing;
-      ``size_nouns_list`` may add a size-derived one beside it.
-    - ``multiple_from`` is the instance count from which "multiple lesions in ..." is also emitted.
-    - ``measurement_rounding_mm`` is the step a `measuring` prompt rounds to, and
-      ``separation_min_mm`` is the gap from which a size tells two lesions of one group apart
-      (`separating_variants`).
-    - ``groupings_list`` holds the aggregates the config declares for this anatomy (`groupings`),
-      on top of the built-in side forms.
-    - ``spread_min_regions`` / ``spread_min_overlap`` / ``spread_min_cover``: see `spread_grouping`.
-    - ``relative_terms`` holds the thresholds of the relative wordings, per term; empty means none.
-
-    Tolerances -- ``overlap_threshold``, ``relaxed_overlap_threshold``, ``shell_mm``. ``None`` here
-    means "this profile states nothing", so the shared config value applies; it does not mean zero
-    or disabled. Downstream the same ``None`` on the relaxed floor *does* disable the tier, which is
-    why a per-rule override travels as `_INHERIT` rather than None.
-
-    The ``emits_*`` switches are False -- but ``emits_organ_phrase``, which only matters once
-    ``emits_aggregates`` is on: this class is the generic behaviour, one label per region set, no
-    variants. A subclass opts into one switch at a time.
+    The ``emits_*`` switches are off but ``emits_organ_phrase``, which matters only with ``emits_aggregates``.
     """
 
     name: str = "generic"
@@ -196,9 +175,7 @@ class AnatomyProfile:
     organ_adjective: str | None = None
     region_to_phrases: dict[str, list[str]] = field(default_factory=dict)
     size_nouns_list: list[SizeNoun] = field(default_factory=list)
-    overlap_threshold: float | None = None
     relaxed_overlap_threshold: float | None = None
-    shell_mm: float | None = None
     finding_singular: str = "lesion"
     finding_plural: str = "lesions"
     multiple_from: int = 3
@@ -263,7 +240,7 @@ class AnatomyProfile:
         return f"{noun} in {canonical}"
 
     def prompt_variants(
-        self, regions: tuple[str, ...], sizes_mm: list[float | None], merged_phrase: str | None = None
+        self, regions: tuple[str, ...], sizes_mm: list[float | None], merged_phrase: str | None
     ) -> list[PromptVariant]:
         """Every wording emitted for one region group; each becomes a label of its own.
 
@@ -290,10 +267,10 @@ class AnatomyProfile:
                 # `noun`, not the generic plural: the size band is exactly what "multiple nodules"
                 # says over "multiple lesions", and `finding_nouns` already returns it pluralised.
                 variants_list.append(PromptVariant(f"multiple {noun} in {canonical}", "multiple"))
-        return _first_per_label(variants_list)
+        return variants_list
 
     def separating_variants(
-        self, regions: tuple[str, ...], sizes_mm: list[float | None], merged_phrase: str | None = None
+        self, regions: tuple[str, ...], sizes_mm: list[float | None], merged_phrase: str | None
     ) -> list[tuple[int, PromptVariant]]:
         """`measuring` prompts that single one lesion out of a group, as ``(index in group, variant)``.
 
@@ -302,7 +279,7 @@ class AnatomyProfile:
         """
         if not self.emits_size_measurement or not all(sizes_mm):
             return []
-        known_list = [float(size) for size in sizes_mm if size is not None]
+        known_list = [float(size) for size in sizes_mm]
         canonical = self._canonical_phrase(regions, merged_phrase)
         separating_list: list[tuple[int, PromptVariant]] = []
         for index, size in enumerate(known_list):
@@ -373,7 +350,7 @@ class AnatomyProfile:
         regions: tuple[str, ...],
         geometries_list: list[dict[str, Any] | None],
         sizes_mm: list[float | None],
-        merged_phrase: str | None = None,
+        merged_phrase: str | None,
     ) -> list[tuple[int, PromptVariant]]:
         """Prompts singling one lesion out of its group by where it sits, as ``(index, variant)``.
 
@@ -435,7 +412,7 @@ class AnatomyProfile:
         regions: tuple[str, ...],
         geometries_list: list[dict[str, Any] | None],
         sizes_mm: list[float | None],
-        merged_phrase: str | None = None,
+        merged_phrase: str | None,
     ) -> list[tuple[list[int], PromptVariant]]:
         """Finer localisations of a group, as ``(indices of the lesions named, variant)``.
 
@@ -514,9 +491,7 @@ class AnatomyProfile:
         return prompts_list
 
     def aggregate_prompts(  # noqa: C901
-        self,
-        regions_to_sizes: dict[tuple[str, ...], list[float | None]],
-        extra_sizes: list[float | None] | None = None,
+        self, regions_to_sizes: dict[tuple[str, ...], list[float | None]], extra_sizes: list[float | None]
     ) -> list[AggregatePrompt]:
         """The coarser prompts over this sample's groups, one `AggregatePrompt` each.
 
@@ -529,25 +504,17 @@ class AnatomyProfile:
         ``extra_sizes`` are lesions of the organ no region claimed: they count in the organ-wide forms
         only, never in a `sided` one (their side is unknown).
         """
-        extra_sizes = list(extra_sizes or [])
         if not regions_to_sizes and not extra_sizes:
             return []
         prompts_list = self._declared_aggregates(regions_to_sizes, extra_sizes)
         if not self.organ_adjective and (not self.emits_aggregates or not self.organ):
             return prompts_list
         # Insertion-ordered rather than a set: the region order decides the emitted label order.
-        regions_present: dict[str, None] = {}
-        for regions in regions_to_sizes:
-            for region in regions:
-                regions_present[region] = None
-        # Laterality is checked after the organ-level forms, not before: Couinaud segments carry
-        # none, and "in the liver" is valid regardless.
+        regions_present = dict.fromkeys(region for regions in regions_to_sizes for region in regions)
         side_to_regions: dict[str, list[str]] = {}
         for region in regions_present:
-            side = _side_of(region)
-            if side:
+            if side := _side_of(region):
                 side_to_regions.setdefault(side, []).append(region)
-
         all_regions_list = list(regions_present)
 
         def groups_within(regions_list: list[str]) -> list[tuple[str, ...]]:
@@ -598,25 +565,6 @@ class AnatomyProfile:
                     if len({_side_of(region) for region in regions_list}) == 2:
                         add(f"both {_pluralise_head(kind.split())}", regions_list, "part", "bilateral")
         return prompts_list
-
-    # -- tolerances ------------------------------------------------------------------------------
-
-    def threshold(self, name: str, fallback: float | None) -> float | None:
-        """A profile default, or the shared config value when the profile states none."""
-        value = getattr(self, name, None)
-        return fallback if value is None else value
-
-
-def _first_per_label(variants_list: list[PromptVariant]) -> list[PromptVariant]:
-    """Keep the first variant of each label, in order.
-
-    Two nouns can produce the same string (`multiple lesions in …`), and the first is the one whose
-    wording describes it.
-    """
-    seen: dict[str, PromptVariant] = {}
-    for variant in variants_list:
-        seen.setdefault(variant.label, variant)
-    return list(seen.values())
 
 
 SIDE_WORDS = frozenset({"left", "right"})
@@ -684,18 +632,12 @@ def _by_kind(regions: dict[str, Any], organ: str) -> dict[str, list[str]]:
 
 def _common_head(phrases_list: list[str], from_end: bool) -> tuple[list[str], list[list[str]]]:
     """Split each phrase into the words all of them share at one end, and what is left."""
-    words_lists = [phrase.split() for phrase in phrases_list]
-    shared: list[str] = []
-    while all(words_lists):
-        index = -1 if from_end else 0
-        candidate = words_lists[0][index]
-        if not all(words[index] == candidate for words in words_lists):
-            break
-        shared.append(candidate)
-        words_lists = [words[:-1] if from_end else words[1:] for words in words_lists]
+    words_lists = [phrase.split()[::-1] if from_end else phrase.split() for phrase in phrases_list]
+    n_shared = len(list(takewhile(lambda words: len(set(words)) == 1, zip(*words_lists))))
+    shared, rest_lists = words_lists[0][:n_shared], [words[n_shared:] for words in words_lists]
     if from_end:
-        shared.reverse()
-    return shared, words_lists
+        return shared[::-1], [words[::-1] for words in rest_lists]
+    return shared, rest_lists
 
 
 PREPOSITIONS = frozenset({"of", "in", "at", "on"})
@@ -896,9 +838,6 @@ PROFILE_CLASSES: dict[str, type[AnatomyProfile]] = {
 }
 
 
-def build_profile(name: str | None, **overrides: Any) -> AnatomyProfile:
-    """Instantiate a profile by name, applying the config's overrides on top of its defaults."""
-    profile_class = PROFILE_CLASSES.get(name or "generic")
-    if profile_class is None:
-        raise ValueError(f"Unknown profile {name!r}; known: {sorted(PROFILE_CLASSES)}")
-    return profile_class(**{key: value for key, value in overrides.items() if value is not None})
+def build_profile(name: str, **overrides: Any) -> AnatomyProfile:
+    """Instantiate a profile by name, the config's non-null values over its defaults."""
+    return PROFILE_CLASSES[name](**{key: value for key, value in overrides.items() if value is not None})

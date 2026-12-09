@@ -8,7 +8,8 @@ with a second one holding `second_region_threshold`; else the best pair summing 
 relaxed floor; else the regions the instance *abuts*, read off a shell around it; else nothing, and the instance is
 dropped. The shell tier exists because the first three divide by the instance volume, which collapses on a large
 mass: TotalSegmentator segments parenchyma, a tumour is not parenchyma, so the bigger the mass the smaller the share
-any region holds.
+any region holds. Only regions holding `min_region_overlap` of the instance are candidates, and two regions named
+together belong to one organ: a mass on a rib and a lobe is one place in neither.
 """
 
 import itertools
@@ -23,36 +24,18 @@ from lesioncompass.config import Config, FragmentBand
 
 
 def assign_instance(
-    region_to_overlap: dict[str, float],
-    regions_list: list[str],
-    threshold: float,
-    max_merged_regions: int,
-    min_region_overlap: float = 0.0,
-    relaxed_threshold: float | None = None,
-    region_to_organ: dict[str, str] | None = None,
-    second_threshold: float | None = None,
+    region_to_overlap: dict[str, float], regions_list: list[str], config: Config, relaxed_threshold: float | None
 ) -> tuple[tuple[str, ...], str] | None:
-    """Return ``(regions, outcome)`` for an instance, or ``None`` when nothing claims it.
-
-    The cascade, in order: one region above ``threshold``; else a combination of up to
-    ``max_merged_regions`` regions summing above it; else, as a last resort, the single best region
-    if it holds at least ``relaxed_threshold``. With ``region_to_organ``, a combination stays within
-    one organ: a mass on a rib and a lobe is one place in neither. A region above ``threshold`` is
-    named with a second one holding ``second_threshold``: a lesion 53 % in one segment and 46 % in the
-    next is shared, and naming one would hide almost half of it.
-
-    Only regions holding at least ``min_region_overlap`` of the instance are candidates. Beyond
-    keeping the combinatorics proportional to the 1-3 structures a lesion really spans, this stops
-    a combination from being propped up by regions the lesion merely grazes: a name listing a
-    structure that holds 2% of the lesion describes it worse than not naming it at all.
-    """
-    floor = max(min_region_overlap, np.finfo(float).tiny)
+    """The cascade's tiers on the instance's own voxels: ``(regions, outcome)``, or ``None`` when none claims it."""
+    region_to_organ = config.region_to_organ or None
+    second_threshold = config.second_region_threshold
+    floor = max(config.min_region_overlap, np.finfo(float).tiny)
     candidates_list = [region for region in regions_list if region_to_overlap.get(region, 0.0) >= floor]
     if not candidates_list:
         return None
 
     best_region = max(candidates_list, key=lambda region: region_to_overlap[region])
-    if region_to_overlap[best_region] >= threshold:
+    if region_to_overlap[best_region] >= config.overlap_threshold:
         organ = (region_to_organ or {}).get(best_region, best_region)
         shared_list = [
             region
@@ -62,47 +45,36 @@ def assign_instance(
             and region_to_overlap[region] >= second_threshold
             and (region_to_organ is None or region_to_organ.get(region, region) == organ)
         ]
-        if shared_list and max_merged_regions >= 2:
+        if shared_list:
             second = max(shared_list, key=lambda region: region_to_overlap[region])
             return tuple(region for region in candidates_list if region in {best_region, second}), "merged"
         return (best_region,), "single"
-    for size in range(2, min(max_merged_regions, len(candidates_list)) + 1):
-        combinations = (
-            combo
-            for combo in itertools.combinations(candidates_list, size)
-            if region_to_organ is None or len({region_to_organ.get(region, region) for region in combo}) == 1
-        )
-        best_combination = max(combinations, key=lambda combo: sum(region_to_overlap[r] for r in combo), default=None)
-        if best_combination is None:
-            break
-        if sum(region_to_overlap[region] for region in best_combination) >= threshold:
-            return best_combination, "merged"
+    pairs = (
+        pair
+        for pair in itertools.combinations(candidates_list, 2)
+        if region_to_organ is None or len({region_to_organ.get(region, region) for region in pair}) == 1
+    )
+    best_pair = max(pairs, key=lambda pair: sum(region_to_overlap[r] for r in pair), default=None)
+    if best_pair is not None and sum(region_to_overlap[region] for region in best_pair) >= config.overlap_threshold:
+        return best_pair, "merged"
     if relaxed_threshold is not None and region_to_overlap[best_region] >= relaxed_threshold:
         return (best_region,), "relaxed"
     return None
 
 
-def _mask_bbox(mask: np.ndarray, pad_list: tuple[int, ...] | None = None) -> tuple[slice, ...] | None:
-    """The mask's bounding box, padded per axis and clipped to the array. ``None`` if it is empty.
-
-    Reduced axis by axis rather than through ``argwhere``, which would materialise one coordinate
-    triple per set voxel before throwing all but six numbers away.
-    """
-    pad_list = pad_list or (0,) * mask.ndim
+def _mask_bbox(mask: np.ndarray) -> tuple[slice, ...] | None:
+    """The mask's bounding box, from one projection per axis; ``None`` if it is empty."""
     bounds_list = []
-    for axis, pad in zip(range(mask.ndim), pad_list):
+    for axis in range(mask.ndim):
         present = np.flatnonzero(mask.any(axis=tuple(other for other in range(mask.ndim) if other != axis)))
         if present.size == 0:
             return None
-        bounds_list.append(slice(max(0, int(present[0]) - pad), min(mask.shape[axis], int(present[-1]) + 1 + pad)))
+        bounds_list.append(slice(int(present[0]), int(present[-1]) + 1))
     return tuple(bounds_list)
 
 
 def _attach_fragments(
-    components: np.ndarray,
-    binary_mask: np.ndarray,
-    zooms: tuple[float, ...],
-    bands_list: list[FragmentBand],
+    components: np.ndarray, zooms: tuple[float, ...], bands_list: list[FragmentBand]
 ) -> tuple[np.ndarray, dict[int, int]]:
     """Relabel speckle-sized components with the id of the nearest real instance within reach.
 
@@ -120,23 +92,18 @@ def _attach_fragments(
     """
     if not bands_list:
         return components, {}
-    intersected = components * binary_mask
-    volumes = np.bincount(intersected.reshape(-1)) * float(np.prod(zooms[:3]))
+    volumes = np.bincount(components.reshape(-1)) * float(np.prod(zooms[:3]))
     below_mm3 = bands_list[-1].below_mm3
-    fragment_ids = [i for i in range(1, len(volumes)) if 0 < volumes[i] < below_mm3]
+    fragment_ids = [i for i in range(1, len(volumes)) if volumes[i] < below_mm3]
     parent_ids = [i for i in range(1, len(volumes)) if volumes[i] >= below_mm3]
     if not fragment_ids:
         return components, {}
 
-    bbox = _mask_bbox(intersected != 0)
+    bbox = _mask_bbox(components != 0)
     offset_list = tuple(box.start for box in bbox)
-    cropped = intersected[bbox]
+    cropped = components[bbox]
     if parent_ids:
-        # One distance transform per sample: `indices` maps every voxel to its nearest parent voxel,
-        # so each fragment is resolved with a single lookup instead of a scan per parent. Over the
-        # components' bounding box rather than the volume -- every parent sits inside it by
-        # construction, so the nearest parent in the box is the nearest parent at all. `indices` is
-        # box-relative, hence the offsets applied before reading back from `intersected`.
+        # `indices` maps each voxel of the components' box, which holds every parent, to its nearest parent voxel.
         distances, indices = ndimage.distance_transform_edt(
             ~np.isin(cropped, parent_ids), sampling=zooms[:3], return_indices=True
         )
@@ -145,8 +112,6 @@ def _attach_fragments(
     relabelled = components.copy()
     for fragment_id in fragment_ids:
         voxels = np.argwhere(cropped == fragment_id)
-        if voxels.size == 0:
-            continue
         band = next(band for band in bands_list if volumes[fragment_id] < band.below_mm3)
         reach = None
         if parent_ids:
@@ -156,7 +121,7 @@ def _attach_fragments(
         if reach is not None and reach <= band.max_distance_mm:
             seed = tuple(voxels[closest])
             nearest = tuple(int(axis[seed]) + offset for axis, offset in zip(indices, offset_list))
-            fragment_to_parent[fragment_id] = int(intersected[nearest])
+            fragment_to_parent[fragment_id] = int(components[nearest])
             relabelled[components == fragment_id] = fragment_to_parent[fragment_id]
         elif band.discard:
             relabelled[components == fragment_id] = 0
@@ -164,14 +129,13 @@ def _attach_fragments(
 
 
 def assign_by_shell(
-    binary_mask: np.ndarray,
     instance_mask: np.ndarray,
     bbox: tuple[slice, ...],
     ts_array: np.ndarray,
     zooms: tuple[float, ...],
     index_to_region: dict[int, str],
     regions_list: list[str],
-    config: "Config",
+    config: Config,
 ) -> tuple[tuple[str, ...], str] | None:
     """Assign an instance by the tissue it abuts, when none of it sits inside a region.
 
@@ -190,9 +154,9 @@ def assign_by_shell(
     pad_list = [int(np.ceil(config.shell_mm / zoom)) + 1 for zoom in zooms]
     wide = tuple(
         slice(max(0, box.start - pad), min(dim, box.stop + pad))
-        for box, pad, dim in zip(bbox, pad_list, binary_mask.shape)
+        for box, pad, dim in zip(bbox, pad_list, ts_array.shape)
     )
-    grown_source = np.zeros(binary_mask.shape, dtype=bool)
+    grown_source = np.zeros(ts_array.shape, dtype=bool)
     grown_source[bbox] = instance_mask
     instance = grown_source[wide]
     shell = ndimage.binary_dilation(instance, structure=_spacing_aware_ball(config.shell_mm, zooms)) & ~instance
@@ -216,8 +180,6 @@ def assign_by_shell(
         ),
         None,
     )
-    if config.max_merged_regions < 2:
-        partner = None
     if ordered[0][1] >= config.overlap_threshold:
         second = config.second_region_threshold
         if partner is None or second is None or partner[1] < second:
@@ -235,10 +197,7 @@ def _instance_overlaps(
     if not index_to_region:
         return {}
     counts = np.bincount(ts_crop[instance_crop].ravel(), minlength=max(index_to_region) + 1)
-    return {
-        region: (float(counts[index]) / n_voxels if index < len(counts) else 0.0)
-        for index, region in index_to_region.items()
-    }
+    return {region: float(counts[index]) / n_voxels for index, region in index_to_region.items()}
 
 
 def _instance_geometry(
@@ -246,7 +205,7 @@ def _instance_geometry(
     bbox: tuple[slice, ...],
     zooms: tuple[float, ...],
     affine: np.ndarray,
-    core_crop: np.ndarray | None = None,
+    core_crop: np.ndarray,
 ) -> dict[str, Any]:
     """Size and position of an instance, in voxels and in millimetres.
 
@@ -259,7 +218,7 @@ def _instance_geometry(
     """
     origin = np.array([s.start for s in bbox]).reshape(3, 1)
     coords = np.array(np.where(instance_crop)) + origin
-    core_coords = coords if core_crop is None else np.array(np.where(core_crop)) + origin
+    core_coords = np.array(np.where(core_crop)) + origin
     centroid_voxel = coords.mean(axis=1)
     lower, upper = coords.min(axis=1), coords.max(axis=1)
     core_lower, core_upper = core_coords.min(axis=1), core_coords.max(axis=1)
@@ -333,10 +292,16 @@ class InstanceComponents(NamedTuple):
 def instance_components(binary_mask: np.ndarray, config: Config, zooms: tuple[float, ...]) -> InstanceComponents:
     """A binary mask's instances: its connected components, without dilation, specks attached to the nearest
     instance within reach."""
-    components = cc3d.connected_components(binary_mask, connectivity=config.connectivity)
-    labels, fragment_to_parent = _attach_fragments(components, binary_mask, tuple(zooms), config.fragment_bands_list)
+    components = cc3d.connected_components(binary_mask, connectivity=26)
+    labels, fragment_to_parent = _attach_fragments(components, tuple(zooms), config.fragment_bands_list)
     core_labels = np.where(labels == 0, 0, components)
     return InstanceComponents(labels, core_labels, Counter(fragment_to_parent.values()))
+
+
+def source_components(instance_labels: np.ndarray) -> InstanceComponents:
+    """The instances a source annotates one by one: no speckle to join."""
+    labels = instance_labels.astype(np.uint32)
+    return InstanceComponents(labels, labels, Counter())
 
 
 def split_label_into_regions(
@@ -348,127 +313,80 @@ def split_label_into_regions(
     zooms: tuple[float, ...],
     affine: np.ndarray,
     regions_list: list[str],
-    instance_labels: np.ndarray | None,
     relaxed_overlap_threshold: float | None,
-    dropped_list: list[tuple[int, np.ndarray]],
-    split: InstanceComponents | None,
-) -> tuple[dict[tuple[str, ...], list[tuple[int, np.ndarray]]], list[dict[str, Any]]]:
-    """Group one class's instances by the regions they were assigned to.
+    split: InstanceComponents,
+) -> tuple[dict[tuple[str, ...], list[tuple[int, np.ndarray]]], list[dict[str, Any]], list[tuple[int, np.ndarray]]]:
+    """Place one class's instances by the cascade.
 
-    ``split`` is the mask already split by `instance_components`, whose cores give the sizes; without
-    it the mask is split here. ``instance_labels`` are instances the source gives.
-
-    Returns ``(regions -> [(instance_id, instance_mask)], per-instance records)``; the instances no
-    region claims go to ``dropped_list``.
+    Returns ``(regions -> [(instance id, mask)], one record per instance, [(instance id, mask)] of those no region
+    claims)``.
     """
-    if instance_labels is not None:
-        # The source annotated each lesion separately: the fragment attachment, which guesses an instance
-        # decomposition, does not apply.
-        components = instance_labels.astype(np.uint32)
-        core_labels = components if split is None else split.core_labels
-        parent_to_fragments: Counter = Counter() if split is None else split.n_fragments
-    else:
-        split = split or instance_components(binary_mask, config, zooms)
-        components, core_labels, parent_to_fragments = split.labels, split.core_labels, split.n_fragments
-    statistics = cc3d.statistics(components)
+    statistics = cc3d.statistics(split.labels)
     index_to_region = {index: region for region, index in region_to_index.items()}
-
     regions_to_instances: dict[tuple[str, ...], list[tuple[int, np.ndarray]]] = {}
-    records: list[dict[str, Any]] = []
+    records_list: list[dict[str, Any]] = []
+    dropped_list: list[tuple[int, np.ndarray]] = []
     instance_id = first_instance_id
-
-    for component_id in range(1, int(components.max()) + 1):
+    for component_id in range(1, int(split.labels.max()) + 1):
         bbox = statistics["bounding_boxes"][component_id]
-        instance_crop = (components[bbox] == component_id) & binary_mask[bbox]
+        instance_crop = (split.labels[bbox] == component_id) & binary_mask[bbox]
         n_voxels = int(instance_crop.sum())
         if n_voxels == 0:
             continue  # an id vacated by _attach_fragments, its voxels now carried by the parent
         region_to_overlap = _instance_overlaps(instance_crop, ts_array[bbox], index_to_region, n_voxels)
-        assignment = assign_instance(
-            region_to_overlap,
-            regions_list,
-            config.overlap_threshold,
-            config.max_merged_regions,
-            config.min_region_overlap,
-            relaxed_overlap_threshold,
-            config.region_to_organ or None,
-            config.second_region_threshold,
-        )
+        assignment = assign_instance(region_to_overlap, regions_list, config, relaxed_overlap_threshold)
         if assignment is None:
-            shell = assign_by_shell(
-                binary_mask, instance_crop, bbox, ts_array, zooms, index_to_region, regions_list, config
-            )
-            if shell is not None:
-                assignment = shell
+            assignment = assign_by_shell(instance_crop, bbox, ts_array, zooms, index_to_region, regions_list, config)
         regions, outcome = assignment if assignment else (None, "dropped")
-        instance_mask = (components == component_id) & binary_mask
+        instance_mask = (split.labels == component_id) & binary_mask
         if regions is not None:
             regions_to_instances.setdefault(regions, []).append((instance_id, instance_mask))
         else:
             dropped_list.append((instance_id, instance_mask))
-        records.append(
+        core_crop = (split.core_labels[bbox] == component_id) & binary_mask[bbox]
+        records_list.append(
             {
                 "instance_id": instance_id,
                 "outcome": outcome,
                 "assigned_regions": list(regions) if regions else None,
                 "n_voxels": n_voxels,
-                **_instance_geometry(
-                    instance_crop,
-                    bbox,
-                    zooms,
-                    affine,
-                    (core_labels[bbox] == component_id) & binary_mask[bbox],
-                ),
-                "n_fragments_attached": int(parent_to_fragments.get(component_id, 0)),
+                **_instance_geometry(instance_crop, bbox, zooms, affine, core_crop),
+                "n_fragments_attached": int(split.n_fragments.get(component_id, 0)),
                 "overlap_total": round(sum(region_to_overlap.values()), 4),
                 "overlaps": {region: round(overlap, 4) for region, overlap in region_to_overlap.items()},
             }
         )
         instance_id += 1
+    return regions_to_instances, records_list, dropped_list
 
-    return regions_to_instances, records
 
-
-def _records_without_regions(
-    instance_labels: np.ndarray,
+def records_without_regions(
+    split: InstanceComponents,
     ids_list: list[int],
     first_instance_id: int,
     zooms: tuple[float, ...],
     affine: np.ndarray,
     localization: str | None,
-    split: InstanceComponents | None = None,
 ) -> list[dict[str, Any]]:
-    """Per-instance records for a localisation no region can refine: geometry, but no cascade.
-
-    ``split`` is how the caller split a binary mask into ``instance_labels``, for the sizes."""
-    records: list[dict[str, Any]] = []
-    bboxes_list = ndimage.find_objects(instance_labels.astype(np.int32, copy=False))
+    """Per-instance records for a localisation no region can refine: geometry, but no cascade."""
+    records_list: list[dict[str, Any]] = []
+    bboxes_list = ndimage.find_objects(split.labels.astype(np.int32, copy=False))
     for object_idx in sorted(ids_list):
-        bbox = bboxes_list[object_idx - 1] if object_idx <= len(bboxes_list) else None
-        if bbox is None:
-            continue
-        instance_crop = instance_labels[bbox] == object_idx
-        n_voxels = int(instance_crop.sum())
-        if not n_voxels:
-            continue
-        records.append(
+        bbox = bboxes_list[object_idx - 1]
+        instance_crop = split.labels[bbox] == object_idx
+        core_crop = (split.core_labels[bbox] == object_idx) & instance_crop
+        records_list.append(
             {
-                "instance_id": first_instance_id + len(records),
+                "instance_id": first_instance_id + len(records_list),
                 "object_idx": object_idx,
                 "outcome": "annotated",
                 "assigned_regions": None,
                 "annotated_localization": localization,
-                "n_voxels": n_voxels,
-                **_instance_geometry(
-                    instance_crop,
-                    bbox,
-                    zooms,
-                    affine,
-                    None if split is None else (split.core_labels[bbox] == object_idx) & instance_crop,
-                ),
-                "n_fragments_attached": 0 if split is None else int(split.n_fragments.get(object_idx, 0)),
+                "n_voxels": int(instance_crop.sum()),
+                **_instance_geometry(instance_crop, bbox, zooms, affine, core_crop),
+                "n_fragments_attached": int(split.n_fragments.get(object_idx, 0)),
                 "overlap_total": 0.0,
                 "overlaps": {},
             }
         )
-    return records
+    return records_list
