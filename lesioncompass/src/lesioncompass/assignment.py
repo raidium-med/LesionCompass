@@ -3,13 +3,19 @@
 Pure computation: no I/O and no TotalSegmentator, so the cascade can be replayed against other thresholds without
 segmenting anything again.
 
-The cascade, in order (Sec. 3.1 of the paper): one region holding at least `overlap_threshold` of the instance, named
-with a second one holding `second_region_threshold`; else the best pair summing to it; else one region above the
-relaxed floor; else the regions the instance *abuts*, read off a shell around it; else nothing, and the instance is
-dropped. The shell tier exists because the first three divide by the instance volume, which collapses on a large
-mass: TotalSegmentator segments parenchyma, a tumour is not parenchyma, so the bigger the mass the smaller the share
-any region holds. Only regions holding `min_region_overlap` of the instance are candidates, and two regions named
-together belong to one organ: a mass on a rib and a lobe is one place in neither.
+The cascade, in order (Sec. 3.1 of the paper): (i) the region holding the most of the instance, when it holds at least
+`overlap_threshold`, named with the next region of its organ when that one holds at least `second_region_threshold`;
+(ii) else the pair of regions of one organ holding the most, when it holds at least `overlap_threshold`; (iii) else
+the top region, when it holds at least the relaxed floor; (iv) else rules (i) and (ii) on the regions the instance
+*abuts*, read off a `shell_mm` shell around it; (v) else nothing, and the instance is dropped. Only regions holding at
+least `min_region_overlap` of the instance are candidates of (i)-(iii), and two regions named together belong to one
+organ: a mass on a rib and a lobe is one place in neither.
+
+The shell tier exists because the first three divide by the instance volume, which collapses on a large mass:
+TotalSegmentator segments parenchyma, a tumor is not parenchyma, so the bigger the mass the smaller the share any
+region holds. On the shell, the shares are those of its candidate-region voxels, which must make up
+`min_shell_region_fraction` of the shell; the top region pairs only with the next region of its organ, without the
+`min_region_overlap` floor, and there is no relaxed tier.
 """
 
 import itertools
@@ -26,7 +32,7 @@ from lesioncompass.config import Config, FragmentBand
 def assign_instance(
     region_to_overlap: dict[str, float], regions_list: list[str], config: Config, relaxed_threshold: float | None
 ) -> tuple[tuple[str, ...], str] | None:
-    """The cascade's tiers on the instance's own voxels: ``(regions, outcome)``, or ``None`` when none claims it."""
+    """Rules (i)-(iii) of the cascade on the instance's own voxels: ``(regions, outcome)``, or ``None``."""
     region_to_organ = config.region_to_organ or None
     second_threshold = config.second_region_threshold
     floor = max(config.min_region_overlap, np.finfo(float).tiny)
@@ -76,11 +82,11 @@ def _mask_bbox(mask: np.ndarray) -> tuple[slice, ...] | None:
 def _attach_fragments(
     components: np.ndarray, zooms: tuple[float, ...], bands_list: list[FragmentBand]
 ) -> tuple[np.ndarray, dict[int, int]]:
-    """Relabel speckle-sized components with the id of the nearest real instance within reach.
+    """Relabel each speck, a component under the last band's volume, with the id of the nearest instance in reach.
 
-    A piece under the last band's volume is speckle: it joins the instance closest to any of its voxels when that
-    instance lies within its band's ``max_distance_mm``. Beyond, it stays an instance of its own, or, in a ``discard``
-    band, is left out. Returns ``(relabeled components, fragment id -> parent id)``.
+    A speck joins the instance closest to any of its voxels (between voxel centers) when that instance lies within its
+    band's ``max_distance_mm``. Beyond, it stays an instance of its own, or, in a ``discard`` band, is left out.
+    Returns ``(relabeled components, speck id -> instance id)``.
     """
     if not bands_list:
         return components, {}
@@ -129,11 +135,11 @@ def assign_by_shell(
     regions_list: list[str],
     config: Config,
 ) -> tuple[tuple[str, ...], str] | None:
-    """The shell tier: the first two rules of the cascade on the region voxels of the instance's ``shell_mm`` shell.
+    """Rule (iv), when the overlap tiers place nothing: rules (i) and (ii) on the instance's ``shell_mm`` shell.
 
-    The shares are of the shell's region voxels only: a shell also touches mediastinum, chest wall or bowel, none of
-    which says where the lesion grew. A shell holding less than ``min_shell_region_fraction`` of candidate tissue
-    names nothing.
+    The shares are of the shell's candidate-region voxels only: a shell also touches mediastinum, chest wall or bowel,
+    none of which says where the lesion grew. A shell whose candidate regions make up less than
+    ``min_shell_region_fraction`` of it names nothing.
     """
     if config.shell_mm <= 0:
         return None
@@ -195,10 +201,10 @@ def _instance_geometry(
     affine: np.ndarray,
     core_crop: np.ndarray,
 ) -> dict[str, Any]:
-    """Size and position of an instance, in voxels and in millimetres.
+    """Size and position of an instance, in voxels and in millimeters.
 
-    The size is the lesion's own, ``core_crop``, without the speckle `_attach_fragments` joined to it: a speck 9 mm
-    off a 4 mm lesion is part of its mask, not of its size. The box and the centroid cover the whole mask.
+    The size is the lesion's own, ``core_crop``, without the specks `_attach_fragments` joined to it: a speck 9 mm off
+    a 4 mm lesion is part of its mask, not of its size. The box and the centroid cover the whole mask.
     """
     origin = np.array([s.start for s in bbox]).reshape(3, 1)
     coords = np.array(np.where(instance_crop)) + origin
@@ -250,7 +256,7 @@ def organ_distance_mm(
 def _spacing_aware_ball(radius_mm: float, zooms: tuple[float, ...]) -> np.ndarray:
     """A structuring element approximating a ball of ``radius_mm`` on an anisotropic grid.
 
-    Working in millimetres rather than voxels keeps the shell comparable across voxel spacings: a
+    Working in millimeters rather than voxels keeps the shell comparable across voxel spacings: a
     fixed one-voxel element would reach much further through-plane on thick slices.
     """
     half_sizes_list = [int(np.ceil(radius_mm / zoom)) for zoom in zooms]
@@ -260,8 +266,8 @@ def _spacing_aware_ball(radius_mm: float, zooms: tuple[float, ...]) -> np.ndarra
 
 
 class InstanceComponents(NamedTuple):
-    """A class's instances: ``labels`` holds each with the speckle joined to it, ``core_labels`` the same ids before
-    the joining (the lesion alone, which its size is measured on), ``id_to_n_fragments`` the pieces each absorbed."""
+    """A class's instances: ``labels`` holds each with the specks joined to it, ``core_labels`` the same ids before
+    the joining (the lesion alone, which its size is measured on), ``id_to_n_fragments`` the specks each absorbed."""
 
     labels: np.ndarray
     core_labels: np.ndarray
@@ -278,7 +284,7 @@ def instance_components(binary_mask: np.ndarray, config: Config, zooms: tuple[fl
 
 
 def source_components(instance_labels: np.ndarray) -> InstanceComponents:
-    """The instances a source annotates one by one: no speckle to join."""
+    """The instances a source annotates one by one: no specks to join."""
     labels = instance_labels.astype(np.uint32)
     return InstanceComponents(labels, labels, Counter())
 
@@ -311,7 +317,7 @@ def split_label_into_regions(
         instance_crop = (split.labels[bbox] == component_id) & binary_mask[bbox]
         n_voxels = int(instance_crop.sum())
         if n_voxels == 0:
-            continue  # an id vacated by _attach_fragments, its voxels now carried by the parent
+            continue  # an id vacated by _attach_fragments: its speck joined an instance or was left out
         region_to_overlap = _instance_overlaps(instance_crop, ts_array[bbox], index_to_region, n_voxels)
         assignment = assign_instance(region_to_overlap, regions_list, config, relaxed_overlap_threshold)
         if assignment is None:
@@ -347,7 +353,7 @@ def records_without_regions(
     affine: np.ndarray,
     localization: str | None,
 ) -> list[dict[str, Any]]:
-    """Per-instance records for a localisation no region can refine: geometry, but no cascade."""
+    """Per-instance records for a localization no region can refine: geometry, but no cascade."""
     records_list: list[dict[str, Any]] = []
     bboxes_list = ndimage.find_objects(split.labels.astype(np.int32, copy=False))
     for object_idx in sorted(ids_list):

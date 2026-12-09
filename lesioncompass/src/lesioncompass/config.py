@@ -43,7 +43,7 @@ class GateConfig:
 
 @dataclass(frozen=True)
 class FragmentBand:
-    """Speckle under ``below_mm3`` joins the nearest instance within ``max_distance_mm``; beyond, it stays an instance
+    """A speck under ``below_mm3`` joins the nearest instance within ``max_distance_mm``; beyond, it stays an instance
     of its own, or is left out with ``discard``."""
 
     below_mm3: float
@@ -107,7 +107,7 @@ class Config:
     name_to_profile: dict[str, AnatomyProfile]
     localization_to_spec: dict[str, dict[str, Any]]
     region_groups: dict[str, list[str]]
-    region_to_organ: dict[str, str]  # the organ (profile name) of each region a localisation or a rule gives one
+    region_to_organ: dict[str, str]  # the organ (profile name) of each region a localization or a rule gives one
     shell_mm: float
     min_shell_region_fraction: float
     overlap_threshold: float
@@ -131,7 +131,7 @@ class Config:
     def relaxed_threshold_for(self, class_name: str, localization: str | None) -> float | None:
         """The relaxed tier's floor: the rule's override, else the profile's, else the shared value.
 
-        A class naming its organ (``lesion_lung``), or localised in an organ with regions, has its candidates restricted
+        A class naming its organ (``lesion_lung``), or localized in an organ with regions, has its candidates restricted
         to that organ's regions, so a low floor is safe; a bare ``lesion`` scored against every region would attach to
         whatever it grazes.
         """
@@ -153,7 +153,7 @@ class Config:
         return localization if localization in self.localization_to_spec else None
 
     def regions_for_localization(self, localization: str | None) -> list[str]:
-        """The regions TotalSegmentator may refine a localisation into, if any."""
+        """The regions TotalSegmentator may refine a localization into, if any."""
         group = (self.localization_spec(localization) or {}).get("region_group")
         return list(self.region_groups.get(group, [])) if group else []
 
@@ -162,16 +162,18 @@ class Config:
         return self.name_to_profile.get(spec.get("profile") or "generic") or AnatomyProfile()
 
     def localization_for_label(self, class_name: str) -> str | None:
-        """The localisation a dataset overlay gives every lesion of the class (`label_localizations`), or None: the
-        source names their organ, and they are named from the localisation's phrase and profile."""
+        """The localization a dataset overlay gives every lesion of the class (`label_localizations`), or None.
+
+        The source names the organ of such a class: its lesions are named from the localization's phrase and profile.
+        """
         return self.label_to_localization.get(class_name.lower())
 
     def localization_scope(self, localization: str | None) -> str | None:
-        """How much of its organ a localisation's phrase names (`organ` or `part`); None if undeclared."""
+        """How much of its organ a localization's phrase names (`organ` or `part`); None if undeclared."""
         return (self.localization_spec(localization) or {}).get("scope")
 
     def localization_phrase(self, localization: str | None) -> str | None:
-        """How to name a localisation TotalSegmentator cannot refine; None means do not name it."""
+        """How to name a localization TotalSegmentator cannot refine; None means do not name it."""
         spec = self.localization_spec(localization)
         if spec is None:
             return None
@@ -379,7 +381,7 @@ def _parse_localizations(
     }
     unknown_list = sorted(set(label_to_localization.values()) - set(localization_to_spec))
     if unknown_list:
-        raise ValueError(f"label_localizations names unknown localisations {unknown_list}")
+        raise ValueError(f"label_localizations names unknown localizations {unknown_list}")
     return localization_to_spec, label_to_localization
 
 

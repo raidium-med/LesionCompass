@@ -18,7 +18,7 @@ _NAME_TO_AXIS = {"right": 0, "anterior": 1, "superior": 2}
 
 
 def _patient_axes(affine: np.ndarray, zooms: tuple[float, ...]) -> dict[int, tuple[int, float]]:
-    """Patient axis -> ``(array axis, signed millimetres per index step)``: position = index * step."""
+    """Patient axis -> ``(array axis, signed millimeters per index step)``: position = index * step."""
     return {
         int(patient_axis): (array_axis, zooms[array_axis] * float(flip))
         for array_axis, (patient_axis, flip) in enumerate(nib.io_orientation(affine))
@@ -26,7 +26,7 @@ def _patient_axes(affine: np.ndarray, zooms: tuple[float, ...]) -> dict[int, tup
 
 
 def _fill_holes(mask: np.ndarray) -> np.ndarray:
-    """`binary_fill_holes` by labelling the background once: a component off the array border is a hole."""
+    """`binary_fill_holes` by labeling the background once: a component off the array border is a hole."""
     background, _ = ndimage.label(~mask)
     faces_list = [background.take(0, axis) for axis in range(3)] + [background.take(-1, axis) for axis in range(3)]
     outside = np.unique(np.concatenate([face.ravel() for face in faces_list]))
@@ -66,7 +66,7 @@ def measure_geometry(
 ) -> dict[int, dict[str, Any]]:
     """Where each lesion sits in its organ and in its region, as ``{instance id: geometry}``.
 
-    The organ is the candidate regions plus the class's lesions, holes filled: TotalSegmentator carves a tumour out
+    The organ is the candidate regions plus the class's lesions, holes filled: TotalSegmentator carves a tumor out
     of the parenchyma, and a lesion must not make its own surface. A distance transform of it gives depths and
     distances to its surface. Positions are read on patient axes, whatever the storage orientation.
 
@@ -74,8 +74,8 @@ def measure_geometry(
 
     - ``surface_mm``: from the lesion to the organ surface (pleura, capsule);
     - ``depth_rel``: depth of the centroid, 0 at the surface and 1 at the deepest point of its part of
-      the organ (a lung, the liver), a fragment under ``FRAGMENT_SHARE`` of the largest part counting as it;
-      ``None`` when the scan cuts that part;
+      the organ (a lung, the liver), a part smaller than ``FRAGMENT_SHARE`` of the largest being measured as the
+      largest; ``None`` when the scan cuts that part;
     - ``below_top_mm``: from the top of its part of the organ down to the centroid, ``None`` when the
       scan cuts that part at the top;
     - per axis ``right`` / ``anterior`` / ``superior``, for a lesion assigned to one region only
@@ -150,6 +150,7 @@ def measure_geometry(
         record: dict[str, Any] = {
             "surface_mm": round(float(depth[local][mask].min()), 2),
             "depth_rel": round(float(depth[center]) / max_depth, 3) if max_depth else None,
+            # numpy's round (half-even) on an np.float64: a float() here would change the values written
             "below_top_mm": round(top - axis_to_position[_NAME_TO_AXIS["superior"]], 2) if top is not None else None,
         }
         region = regions[0] if len(regions) == 1 and regions[0] in region_to_code else None

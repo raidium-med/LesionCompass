@@ -1,9 +1,9 @@
 """The prompts of one scan: its lesions placed and measured, then named.
 
 Two passes per lesion class. `derive_instances` turns the masks into `Instance` objects (regions or phrase, geometry,
-profile) and names nothing; `name_instances` names them and reads no mask. No prompt is decided before every lesion of
-the class is known, which is what an aggregate needs: "lesions in both lower lobes" exists only because pass 2 sees the
-left and the right lesion at once.
+profile) and names nothing; `name_instances` names them, no wording decision reading a mask. No prompt is decided
+before every lesion of the class is known, which is what an aggregate needs: "lesions in both lower lobes" exists only
+because pass 2 sees the left and the right lesion at once.
 """
 
 import logging
@@ -36,7 +36,8 @@ class Instance:
 
     ``regions`` is the cascade's answer, ``None`` when nothing claimed it; ``phrase`` is set instead when the source
     names the lesion's organ and TotalSegmentator has nothing finer. A ``spread`` lesion is named by a grouping, whose
-    regions ``regions`` then holds. A ``dropped`` lesion reaches only the organ-wide prompts.
+    regions ``regions`` then holds. A ``dropped`` lesion near its organ joins the organ-wide prompts when an overlay
+    localizes its class in an organ with regions (`label_localizations`), and otherwise withholds them.
     """
 
     instance_id: int
@@ -51,7 +52,7 @@ class Instance:
 
 @dataclass
 class DerivedLabel:
-    """What pass 1 yields for one source class of one sample."""
+    """What pass 1 yields for one source class of one scan."""
 
     instances_list: list[Instance]
     records_list: list[dict[str, Any]]  # every record, including those no instance kept
@@ -72,8 +73,8 @@ def derive_instances(  # noqa: C901
 ) -> DerivedLabel:
     """Pass 1: one source class's mask as instances, each placed and measured; no wording yet.
 
-    A class with no region to be placed among, as one an overlay localises in an organ TotalSegmentator cannot refine,
-    is named from its localisation's phrase; any other goes through the cascade, and its record gets the geometry
+    A class with no region to be placed among, as one an overlay localizes in an organ TotalSegmentator cannot refine,
+    is named from its localization's phrase; any other goes through the cascade, and its record gets the geometry
     (`geometry.py`) and, for a lesion named by a grouping, the `spread` outcome.
     """
     localization = config.localization_for_label(class_name)
@@ -216,8 +217,8 @@ def derive_instances(  # noqa: C901
 
 @dataclass(frozen=True)
 class _Place:
-    """Where a group of lesions is: its organ, the cascade's regions (``None`` for a place named by its phrase alone),
-    the scope its prompts name, and the phrase naming it instead of its regions."""
+    """Where a group of lesions is: its organ, its regions (the cascade's, or a grouping's or an aggregate's; ``None``
+    for a place named by its phrase alone), the scope its prompts name, and the phrase naming it instead."""
 
     organ: str
     regions: tuple[str, ...] | None
@@ -279,7 +280,7 @@ def _sizes(instances_list: list[Instance]) -> list[float | None]:
 
 
 def name_instances(derived: DerivedLabel, config: Config) -> _PromptWriter:
-    """Pass 2: name the instances of one class. Nothing here reads a mask: every input is in the instances."""
+    """Pass 2: name the instances of one class from what pass 1 measured; masks are only joined into the prompts'."""
     groups = _group_instances(derived.instances_list)
     writer = _PromptWriter(config)
     _cascade_group_prompts(writer, groups)
@@ -315,7 +316,7 @@ def _group_prompts(
 def _finer_prompts(
     writer: _PromptWriter, profile: AnatomyProfile, place: _Place, instances_list: list[Instance]
 ) -> None:
-    """The labels finer than a group's own, in two steps.
+    """The prompts finer than a group's own, in two steps.
 
     1. In a group of two lesions or more, each lesion its size or its position tells apart from all
        the others, on its own mask: "nodule in the right upper lobe measuring 23 mm", "subpleural
@@ -323,7 +324,7 @@ def _finer_prompts(
     2. The group's finer places, on the mask of the lesions having the word, one or several:
        "subpleural nodules in the right upper lobe"; `name_scan` keeps step 1's when both write a text.
 
-    A relative label says whether it singles one lesion out of several (`discriminating`).
+    A relative prompt says whether it singles one lesion out of several (`discriminating`).
     """
     regions = place.regions or ()
     sizes_list = _sizes(instances_list)
@@ -345,7 +346,7 @@ def _finer_prompts(
 
 
 def _cascade_group_prompts(writer: _PromptWriter, groups: _Groups) -> None:
-    """Each cascade group's labels.
+    """Each cascade group's prompts.
 
     A region that is a whole side of an organ ("left kidney") is a side form: withheld, with its
     variants, when a dropped lesion of that organ lies within `dropped_max_distance_mm` of that side.
@@ -357,14 +358,14 @@ def _cascade_group_prompts(writer: _PromptWriter, groups: _Groups) -> None:
         sides = {f"{side} {profile.organ}" for side in profile_to_sides.get(profile.name, set())}
         if len(regions) == 1 and profile.organ and config.region_phrase(regions[0]) in sides:
             continue
-        # A part, unless its regions are all its organ has, as the pancreas alone or both kidneys are.
+        # A part, unless its regions are all its organ has, as both kidneys are.
         organ_regions = config.organ_regions(config.region_to_organ.get(regions[0]))
         scope = "organ" if organ_regions and set(regions) == set(organ_regions) else "part"
         _group_prompts(writer, profile, _Place(profile.name, regions, scope), instances_list)
 
 
 def _annotated_group_prompts(writer: _PromptWriter, groups: _Groups) -> None:
-    """Each localisation named by its phrase: the organ the source names."""
+    """Each localization named by its phrase: the organ the source names."""
     for phrase, instances_list in groups.phrase_to_instances.items():
         localization = instances_list[0].record.get("annotated_localization")
         organ = writer.config.canonical_localization(localization) or "generic"
@@ -373,7 +374,7 @@ def _annotated_group_prompts(writer: _PromptWriter, groups: _Groups) -> None:
 
 
 def _spread_lesion_prompts(writer: _PromptWriter, groups: _Groups) -> None:
-    """A spread lesion has no label at its regions, only a `measuring` one when its size sets it apart."""
+    """A spread lesion has no prompt at its regions, only a `measuring` one when its size sets it apart."""
     for instance in groups.spread_list:
         covered_list = groups.within(instance.regions)
         phrase = instance.spread.phrases_list[0]
@@ -415,9 +416,10 @@ def _aggregate_prompts(writer: _PromptWriter, groups: _Groups) -> None:
     all its regions are among the aggregate's.
 
     A lesion of the profile the cascade dropped has no side: the "both" and paired forms are withheld,
-    and the side forms of the sides it lies near. If its annotation names the organ it joins the
-    organ-wide forms; otherwise those would miss it, and are withheld too. Only a dropped lesion near
-    its organ counts (`_near_dropped`); a far one is taken for an annotation defect and ignored.
+    and the side forms of the sides it lies near. When an overlay localizes its class in an organ with
+    regions (`label_localizations`), it joins the organ-wide forms; otherwise those would miss it, and are
+    withheld too. Only a dropped lesion near its organ counts (`_near_dropped`); a far one is taken for an
+    annotation defect and ignored.
     """
     regions_to_profile: dict[tuple[str, ...], AnatomyProfile] = {}
     profile_to_groups: dict[str, tuple[AnatomyProfile, dict[tuple[str, ...], list[float | None]]]] = {}
@@ -518,7 +520,7 @@ def name_scan(
         for text, mask, ids_list, info in writer.emitted_list:
             if text not in text_to_prompt:
                 text_to_prompt[text] = {"text": text, "info": info, "lesion_ids": ids_list, "mask": mask}
-    # A placed lesion all of whose prompts a near dropped one withheld (`_near_sides`) is in no prompt: `withheld`.
+    # A placed lesion whose every prompt a near dropped lesion withheld is in no prompt: `withheld`.
     covered = {i for prompt in text_to_prompt.values() for i in prompt["lesion_ids"]}
     records_list = []
     for class_name, class_records in class_records_list:
