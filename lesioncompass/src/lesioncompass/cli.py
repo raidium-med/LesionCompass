@@ -1,4 +1,4 @@
-"""`lesioncompass`: convert a public release to the source format, segment its anatomy, build the dataset."""
+"""Convert a public release to the source format, segment its anatomy, build the dataset."""
 
 import argparse
 import logging
@@ -38,22 +38,22 @@ def main() -> None:
     convert.add_argument("dataset", choices=["lidc-idri", "abdomenatlas"])
     convert.add_argument("--raw", type=Path, required=True, help="the downloaded release")
     convert.add_argument("--out", type=Path, required=True, help="where to write the source, in <out>/<dataset name>")
-    convert.add_argument("--workers", type=int, default=8)
+    convert.add_argument("--workers", type=int, default=8, help="the number of processes")
     convert.add_argument("--splits-dir", type=Path, default=None, help="AbdomenAtlas: default <raw>/TrainTestIDS")
     convert.set_defaults(run=_convert)
 
     anatomy = commands.add_parser("anatomy", help="segment the regions the lesions are placed in (GPU)")
-    anatomy.add_argument("--source", type=Path, required=True)
+    anatomy.add_argument("--source", type=Path, required=True, help="the source folder, named after its dataset")
     anatomy.add_argument("--anatomy", type=Path, required=True, help="the anatomy directory to fill")
-    anatomy.add_argument("--gpus", type=int, nargs="+", default=[0])
+    anatomy.add_argument("--gpus", type=int, nargs="+", default=[0], help="the GPUs the scans are shared among")
     anatomy.set_defaults(run=_anatomy)
 
     dataset = argparse.ArgumentParser(add_help=False)
-    dataset.add_argument("--source", type=Path, required=True)
-    dataset.add_argument("--anatomy", type=Path, required=True)
-    dataset.add_argument("--out", type=Path, required=True, help="the data directory; the dataset goes in <out>/<name>")
+    dataset.add_argument("--source", type=Path, required=True, help="the source folder, named after its dataset")
+    dataset.add_argument("--anatomy", type=Path, required=True, help="the anatomy directory of the source")
+    dataset.add_argument("--out", type=Path, required=True, help="the data directory: <out>/<dataset name>")
     dataset.add_argument("--version", default="1.0.0", help="the dataset version recorded in its manifest")
-    dataset.add_argument("--workers", type=int, default=8)
+    dataset.add_argument("--workers", type=int, default=8, help="the number of processes")
     dataset.add_argument(
         "--link-images", action="store_true", help="link the images to the source's CTs, headers as they are"
     )

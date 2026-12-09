@@ -209,11 +209,12 @@ def _lesion_rows(results_list: list[ScanResult], anatomy: Anatomy) -> list[dict[
     return rows_list
 
 
-def _prior_key(qa: dict[str, Any]) -> tuple[str, str, str, bool]:
-    """A question's type: its format, its family, its organ (but for an organ choice, whose answer is the organ), and
-    for an open question whether it asks of several lesions."""
+def _prior_key(qa: dict[str, Any]) -> tuple[str, str, str, str, bool]:
+    """A question's type: its tier, its format, its family, its organ (but for an organ choice, whose answer is the
+    organ), and for an open question whether it asks of several lesions."""
     organ = qa["organ"] if qa["family"] != "organ_choice" else ""
-    return qa["format"], qa["family"], organ, qa["format"] == "open" and bool(PLURAL.search(qa["question"]))
+    plural = qa["format"] == "open" and bool(PLURAL.search(qa["question"]))
+    return qa["tier"], qa["format"], qa["family"], organ, plural
 
 
 def _answer_text(qa: dict[str, Any]) -> str:
@@ -221,26 +222,26 @@ def _answer_text(qa: dict[str, Any]) -> str:
 
 
 def _prior_answers(scan_to_questions: dict[str, ScanQuestions]) -> dict[str, str | None]:
-    """Per question, the per-question-type prior: the training split's most frequent answer to its type, per tier.
+    """Per question, the per-question-type prior: the training split's most frequent answer to its type.
 
     A multiple choice takes the option whose text was most often right, the first on a tie (so `A` for a type no
     training question has); another format the most frequent answer, the first in alphabetical order on a tie, or
     None for a type no training question has.
     """
-    tier_to_counts: dict[str, dict[tuple, Counter]] = defaultdict(lambda: defaultdict(Counter))
+    type_to_answer_counts: dict[tuple[str, str, str, str, bool], Counter] = defaultdict(Counter)
     for questions in scan_to_questions.values():
         if questions.split == "train":
             for qa in questions.qa_list:
-                tier_to_counts[qa["tier"]][_prior_key(qa)][_answer_text(qa)] += 1
+                type_to_answer_counts[_prior_key(qa)][_answer_text(qa)] += 1
     id_to_prior: dict[str, str | None] = {}
     for questions in scan_to_questions.values():
         for qa in questions.qa_list:
-            seen = tier_to_counts[qa["tier"]].get(_prior_key(qa), Counter())
+            answer_to_count = type_to_answer_counts.get(_prior_key(qa), Counter())
             if qa["format"] == "mcq":
-                best = max(range(len(qa["options"])), key=lambda i, qa=qa, seen=seen: (seen[qa["options"][i]], -i))
-                id_to_prior[qa["id"]] = LETTERS[best]
+                counts_list = [answer_to_count[option] for option in qa["options"]]
+                id_to_prior[qa["id"]] = LETTERS[counts_list.index(max(counts_list))]
             else:
-                id_to_prior[qa["id"]] = max(sorted(seen), key=seen.get) if seen else None
+                id_to_prior[qa["id"]] = max(sorted(answer_to_count), key=answer_to_count.get, default=None)
     return id_to_prior
 
 

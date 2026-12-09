@@ -9,8 +9,8 @@ One scan per patient, and the patients split 80 / 10 / 10 at random. The draw ca
 processes), so the split ships as `data/lidc_idri_split.csv`: patient, series and split of the 981 scans converted
 for the paper, 850 of which hold a nodule.
 
-Each nodule is written as its whole bounding box, so the box of a later nodule erases the part of an earlier one lying
-in it: a deviation kept so that the dataset is the paper's (README, "Known deviation").
+Each nodule's whole bounding box is written, zeros included, so the box of a later nodule erases the part of an
+earlier one lying in it: a deviation kept so that the dataset is the paper's (README, "Known deviation").
 
 Needs the `lidc` extra (pylidc, dcm2niix).
 """
@@ -42,7 +42,8 @@ LABEL = "lesions"
 def _pylidc(raw_dir: Path) -> Any:
     """pylidc 0.2.3, its last release, reading the DICOM files of ``raw_dir`` rather than those its configuration file
     names. It still uses names Python 3.12 and NumPy 1.24 removed: `configparser.SafeConfigParser`, and `np.int`,
-    `np.float` and `np.bool`, which were the built-in types; they are put back as they were."""
+    `np.float` and `np.bool`, aliases of the built-in types; the missing ones are put back as those types (NumPy 2 has
+    a `np.bool` of its own, which serves)."""
     if not hasattr(configparser, "SafeConfigParser"):
         configparser.SafeConfigParser = configparser.ConfigParser
     for name, builtin in (("int", int), ("float", float), ("bool", bool)):

@@ -37,7 +37,8 @@ The scorer reads `manifest.json` for both tasks, plus `seg/prompts.jsonl` and `s
 
 - **Images** are the CT volumes at their native voxel spacing, in Hounsfield units, reoriented to the closest canonical
   RAS orientation (`nibabel.as_closest_canonical`): axes are permuted and flipped, never resampled.
-- **Masks** have exactly the shape and the affine of the image of their scan. Their voxels are 0 or 1 (`uint8`).
+- **Masks** (`seg/masks/`) have exactly the shape and the affine of the image of their scan. Their voxels are 0 or 1
+  (`uint8`); the lesion masks hold lesion ids ([Lesions](#lesions)).
 
 Predicted masks must be on the same grid: same shape, same affine.
 
@@ -143,14 +144,14 @@ never in it.
 `largest`, `laterality`, `location`, `organ_choice`, `region_choice`, `size_compare` (multiple choice); `count`,
 `largest`, `laterality`, `location` (open).
 
-**Size.** The longest side, in millimetres, of the bounding box of the lesion the question hinges on. For `presence`,
+**Size.** The longest side, in millimeters, of the bounding box of the lesion the question hinges on. For `presence`,
 `region_choice` and `organ_choice`, that is the largest lesion the answer rests on; for the other families, the
 smallest. The scorer bins it into `<5`, `5-10`, `10-20` and `>=20 mm`.
 
 **Per-question-type prior.** The training split's most frequent answer to questions of the same type. A type is the
-format, the family, the organ (except for `organ_choice`, whose answer is the organ), and for open questions whether
-the question is in the plural. A multiple choice takes the option whose text was most often the right one, the first
-option on a tie, and so `A` when no training question has its type; another format takes the most frequent answer,
+tier, the format, the family, the organ (except for `organ_choice`, whose answer is the organ), and for open questions
+whether the question is in the plural. A multiple choice takes the option whose text was most often the right one, the
+first option on a tie, and so `A` when no training question has its type; another format takes the most frequent answer,
 the first in alphabetical order on a tie.
 
 **Chance**: one half on closed questions, one over the number of options on multiple choices. Open questions have

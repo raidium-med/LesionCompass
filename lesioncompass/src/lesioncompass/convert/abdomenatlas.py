@@ -3,10 +3,10 @@
 The release (`AbdomenAtlas/AbdomenAtlas3.0Mini` on Hugging Face) splits its scans into IID train and test sets. The
 test set is kept as the test split, and the train set drawn 85 / 15 into train and val. The release stores some CTs
 twice, under two ids and in two orientations, and some copies are annotated more exhaustively than others. The
-decisions of the paper's audit (`data/abdomenatlas_decisions.csv`) drop each train or val scan whose patient has a scan
-in a later split and the extra copies within a split, and give each scan kept the union of its copies' lesion masks.
-They also drop the train and val scans whose lesion masks of two organs overlap, or whose lesion lies outside its
-organ. A mask on the CT's voxel grid whose header flips an axis against the CT's is read on the CT's grid.
+decisions shipped in `data/abdomenatlas_decisions.csv` (App. B.1) drop each train or val scan linked to a scan of a
+later split and the extra copies of a CT within train or val, and give each scan kept the union of its copies' lesion
+masks. They also drop the train and val scans whose lesion masks of two organs overlap, or whose lesion lies outside
+its organ. A mask with the CT's shape but another affine is read on the CT's grid.
 
 A scan's lesion masks are written binary, one per organ; the build splits them into lesions. The organ masks the
 questions use to prove an organ in view are written beside them.
@@ -25,7 +25,7 @@ from lesioncompass.parallel import parallel_map
 from lesioncompass.source import label_path, volume_path, write_scans
 
 NAME = "AbdomenAtlas-3.0"
-ID_NAME = "AbdomenAtlas"  # the dataset name the scan ids are drawn from
+ID_NAME = "AbdomenAtlas"  # the dataset name the scan ids are hashed from
 DECISIONS_CSV = DATA_DIR / "abdomenatlas_decisions.csv"
 LESION_LABELS = ("liver_lesion", "kidney_lesion", "colon_lesion", "pancreatic_lesion")
 ORGAN_LABELS = (
@@ -56,8 +56,8 @@ def draw_splits(splits_dir: Path) -> dict[str, str]:
 
 
 def load_on_ct_grid(mask_path: Path, source_volume: nib.Nifti1Image) -> nib.Nifti1Image:
-    """A mask reoriented to RAS. One on the CT's voxel grid whose header differs takes the CT's header first: reoriented
-    by its own, it would come out mirrored."""
+    """A mask reoriented to RAS. One with the CT's shape but another affine takes the CT's affine first: reoriented by
+    its own, it would come out mirrored."""
     label_nii = nib.load(mask_path)
     if label_nii.shape == source_volume.shape and not np.allclose(label_nii.affine, source_volume.affine, atol=1e-3):
         label_nii = nib.Nifti1Image(np.asanyarray(label_nii.dataobj), source_volume.affine)

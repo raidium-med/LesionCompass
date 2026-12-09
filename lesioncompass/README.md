@@ -18,12 +18,12 @@ from them. The paper describes the method (Sec. 3 and App. A); the scorer of the
 
 ```bash
 cd lesioncompass
-uv sync                  # the method, and the AbdomenAtlas converter
-uv sync --extra anatomy  # + TotalSegmentator, to segment the anatomy yourself (GPU)
-uv sync --extra lidc     # + the LIDC-IDRI converter's dependencies
+uv sync  # the method and the AbdomenAtlas converter
 ```
 
-Python 3.11 or 3.12.
+Python 3.11 or 3.12. The commands that need more name an extra, `uv run --extra lidc` (pylidc and dcm2niix, for the
+LIDC-IDRI converter) or `uv run --extra anatomy` (TotalSegmentator), which adds it to what is installed; a
+`uv sync --extra ...` would remove the extras it does not name.
 
 ## Rebuild LesionLoc-BodyCT
 
@@ -40,16 +40,19 @@ Per dataset: convert the public release to the source format, segment the region
 **2. Convert them** to the source format (`src/lesioncompass/source.py`):
 
 ```bash
-uv run lesioncompass convert lidc-idri --raw <TCIA download> --out sources
+uv run --extra lidc lesioncompass convert lidc-idri --raw <TCIA download> --out sources
 uv run lesioncompass convert abdomenatlas --raw <cases> --splits-dir <TrainTestIDS> --out sources
 ```
 
 They write `sources/LIDC-IDRI/` and `sources/AbdomenAtlas-3.0/`: a source folder's name is its dataset's, which picks
-its settings (`configs/<name>.yaml`). The LIDC-IDRI split ships with the package (`convert/data/lidc_idri_split.csv`).
-The AbdomenAtlas split is drawn from the release's IID split, then `convert/data/abdomenatlas_decisions.csv` drops each
-train or val scan whose patient has a scan in a later split, each extra copy of a CT, and the train and val scans with
-faulty lesion masks, and gives each scan kept the union of its copies' lesion masks. Each row names a scan, its action,
-the scans linked to it and the reason; App. B.1 of the paper describes the audit that wrote the file.
+its settings (`src/lesioncompass/configs/<name>.yaml`). The LIDC-IDRI split ships with the package
+(`src/lesioncompass/convert/data/lidc_idri_split.csv`). The AbdomenAtlas split is drawn from the release's IID split,
+then edited by `src/lesioncompass/convert/data/abdomenatlas_decisions.csv`, one row per scan with its action, the scans
+linked to it and the reason. It drops the 283 train and val scans linked to a scan of a later split (159 copies of its
+CT, the others likely of the same patient), the 265 extra copies of a CT within train or val, and the 25 train and val
+scans whose lesion masks of two organs overlap or whose lesion lies outside its organ; the 419 scans kept with copies
+take the union of their copies' lesion masks. Three pairs of copies stay in test, both scans of each. App. B.1 of the
+paper says how the links were found.
 
 **3. Segment the anatomy**, or download the masks the paper's dataset was built with:
 
@@ -58,9 +61,9 @@ uv run --extra anatomy lesioncompass anatomy --source sources/LIDC-IDRI --anatom
 ```
 
 TotalSegmentator 2.12 segments, per scan, only the regions its lesion classes need: the five lung lobes, the two
-kidneys, the eight Couinaud segments. Its GPU inference is not seeded, so a new run may differ from the paper's masks by
-a few voxels, and a lesion at a region's border may then be placed otherwise. To rebuild the paper's dataset exactly,
-use the paper's anatomy masks.
+kidneys, the eight Couinaud segments. Its GPU inference is not deterministic, so a new run may differ from the paper's
+masks by a few voxels, and a lesion at a region's border may then be placed otherwise. To rebuild the paper's dataset
+exactly, use the paper's anatomy masks.
 
 > To be confirmed: where the anatomy masks are published, and under which license.
 
@@ -110,8 +113,8 @@ regions or more, each holding 10 % of it, is `spread`: it is named after the sma
 liver, holding 90 % of its part in the liver.
 
 `geometry` holds, in the lung and the liver: `surface_mm`, the distance from the lesion to the organ's surface;
-`depth_rel`, the depth of its centre, 0 at the surface and 1 at the deepest point of its part of the organ;
-`below_top_mm`, from the top of the organ down to its centre; for a lesion in one region, its centre's quantile (`q_*`)
+`depth_rel`, the depth of its center, 0 at the surface and 1 at the deepest point of its part of the organ;
+`below_top_mm`, from the top of the organ down to its center; for a lesion in one region, its center's quantile (`q_*`)
 and offset (`offset_*_mm`) along each patient axis.
 
 ## Apply it to another dataset
@@ -121,15 +124,16 @@ Write the dataset in the source format (`src/lesioncompass/source.py`): a folder
 non-empty label (`<label>.nii.gz`), binary or, with `keep_source_instances` in the overlay, one value per lesion. Name
 the lesion classes after their organ (`lesion_liver`, `lesion_lung`, `lesion_kidney`), or map them in an overlay,
 `src/lesioncompass/configs/<dataset name>.yaml`, as the two given ones do; a scan's lesions are numbered class after
-class, in the overlay's `lesion_classes` order, then alphabetically. List in `configs/vqa.yaml` the organs whose
-lesions are all annotated (`scope`): only there may a question assert an absence or a count. The thresholds were set on
-LIDC-IDRI and AbdomenAtlas 3.0 and may need adapting to other datasets (App. A.1 of the paper).
+class, in the overlay's `lesion_classes` order, then alphabetically. List in `src/lesioncompass/configs/vqa.yaml` the
+organs whose lesions are all annotated (`scope`): only there may a question assert an absence or a count. The thresholds
+were set on LIDC-IDRI and AbdomenAtlas 3.0 and may need adapting to other datasets (App. A.1 of the paper).
 
 ## Known deviation
 
-The LIDC-IDRI converter writes each nodule as its whole bounding box, so the box of a later nodule erases the part of
-an earlier one lying in it. It is kept, so that the converter gives the paper's dataset: six nodules lose voxels, three
-of them most of their voxels, all in the training split; one test nodule loses a single voxel.
+The LIDC-IDRI converter writes each nodule's whole bounding box, zeros included, so the box of a later nodule erases
+the part of an earlier one lying in it. It is kept, so that the converter gives the paper's dataset: seven nodules lose
+voxels, six in the training split, three of them most of their voxels (one all of them, so it is missing), and one test
+nodule, a single voxel.
 
 ## License and data
 
