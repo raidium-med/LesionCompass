@@ -5,7 +5,7 @@ asserts is a predicate over a `Scene`, in three-valued logic: ``True``, ``False`
 question is kept only when its answer holds whatever the undecided values turn out to be.
 
 A lesion's organ comes from its record alone -- the organ the source names when TotalSegmentator cannot refine
-it, else the organ its candidate regions (the keys of ``overlaps``) belong to.
+it, else the organ of its assigned regions, else that of its candidate regions (the keys of ``overlaps``).
 """
 
 from collections.abc import Iterable
@@ -31,13 +31,13 @@ ANY_ORGAN = "*"  # in `undecided_organs`: nothing places the lesion, so it may b
 class Lesion:
     """One instance of a scan, with what the questions may read off it.
 
-    ``regions`` are the cascade's, empty for a lesion named by its localisation or one no region claimed
-    (``dropped``). A dropped lesion near its organ counts there, as the build counts it; ``near_sides`` are the
-    sides it lies near, ``None`` for an organ without sides. One farther (``far``) the build takes for an
-    annotation defect, but its mask is there: its label and its position disagree. ``undecided_organs`` are
-    those a lesion may or may not belong to: its label and its position disagree (a ``far`` lesion, or one lying
-    beyond its organ), or its regions span several organs (a ``generic`` lesion), or nothing places it
-    (``ANY_ORGAN``).
+    ``regions`` are the cascade's, empty for a lesion named by its localization or one no region claimed
+    (``dropped``). A dropped lesion near its organ may lie in it, undecided there unless its annotation names the
+    organ; ``near_sides`` are the sides it lies near, ``None`` for an organ without sides. One farther (``far``)
+    the build takes for an annotation defect, but its mask is there: its label and its position disagree.
+    ``undecided_organs`` are those a lesion may or may not belong to: its label and its position disagree (a
+    ``far`` lesion, or one lying beyond its organ), or its regions span several organs (a ``generic`` lesion), or
+    nothing places it (``ANY_ORGAN``).
     """
 
     instance_id: int
@@ -141,8 +141,8 @@ class Anatomy:
 
 
 def _lesion(record: dict[str, Any], anatomy: Anatomy) -> Lesion:
-    """A record as a `Lesion`. A dropped lesion far from its organ is undecided there; `generate._mark_misplaced`
-    adds the organs its box reaches."""
+    """A record as a `Lesion`. A dropped lesion far from its organ is undecided there, and one of no organ
+    everywhere; `generate._mark_misplaced` adds the organs its box reaches."""
     outcome = record.get("outcome") or ""
     organ = anatomy.organ_of(record)
     dropped = outcome not in PLACED_OUTCOMES and outcome != "annotated"
@@ -204,8 +204,8 @@ def nonzero_box(array: np.ndarray) -> Box | None:
 
 
 def read_anatomy_view(mask_path: Path, region_to_index: dict[str, int], min_mm3: float) -> AnatomyView | None:
-    """The regions holding at least ``min_mm3`` of the anatomy mask -- those are in view -- and their boxes; ``None``
-    without a mask. Only the box of the labelled voxels is scanned: most of a scan is background."""
+    """The regions with at least ``min_mm3`` in the anatomy mask -- those are in view -- and their boxes; ``None``
+    without a mask. Only the box of the labeled voxels is scanned: most of a scan is background."""
     if not mask_path.exists():
         return None
     nii = nib.load(mask_path)
@@ -266,10 +266,11 @@ def touches_edge(box: Box, shape: tuple[int, ...]) -> bool:
 
 
 def in_region(lesion: Lesion, region: str, anatomy: Anatomy) -> bool | None:
-    """Whether a lesion lies in a region. Undecided when it overlaps the region without being assigned to
-    it, when the region is another one on the side of a lesion the cascade placed by what it abuts (its own is
-    trusted), when a lesion named by a grouping touches it at all (or is not located within its regions), and
-    for a dropped lesion near the region's side."""
+    """Whether a lesion lies in a region. Undecided when it overlaps the region by ``min_region_overlap`` without
+    being assigned to it; when the cascade placed it by what it abuts and the region is another one on its side
+    (any other one of an organ without sides); for a spread lesion, in the regions of its grouping it touches, or
+    in all of them when it is not located (below); and for a dropped lesion near its organ, in the regions on a
+    side it lies near (all of them for an organ without sides)."""
     organ = anatomy.region_to_organ.get(region)
     if lesion.undecided_for(organ):
         return None
@@ -281,7 +282,7 @@ def in_region(lesion: Lesion, region: str, anatomy: Anatomy) -> bool | None:
     if not lesion.regions:
         return None
     if lesion.outcome == "spread" and region in lesion.regions:
-        # A mass over many regions: any contact counts, and a share outside every region could be anywhere.
+        # Not located: less than `spread_min_cover` of it lies in the regions, the rest could be in any of them.
         located = sum(lesion.overlaps.values()) >= anatomy.profile(lesion.organ).spread_min_cover
         return None if lesion.overlaps.get(region, 0.0) > 0 or not located else False
     if region in lesion.regions:

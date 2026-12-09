@@ -15,12 +15,12 @@ source_structures:
 
 # In view: a region from this volume of the anatomy mask, a source label from its first voxel.
 min_visible_mm3: 1000
-# The simple tier, a sanity check: one large lesion alone in its scan, in the plainest words, every answer as
-# often true as false where another organ stands in for the clear one -- not where the other side of the only
-# organ in scope does (LIDC-IDRI), which follows the split's sides.
+# The simple tier, a sanity check: one large lesion alone in its scan, in the plainest words. Each place is answered
+# yes as often as no when the lesion-free counterpart is another organ; when it is the organ's other side
+# (LIDC-IDRI's other lung), the answers follow the split's left / right ratio.
 simple:
   min_axis_mm: {lung: 10.0, default: 20.0}
-  # Yes and no are balanced per place within each slice band, up to and beyond this: sources differ in both.
+  # Yes and no are balanced separately up to and beyond this slice thickness: the sources differ in it.
   thick_slice_mm: 3.0
   templates:
     presence:
@@ -51,7 +51,8 @@ max_per_family:
   size_compare: 2
   relative_position: 2
   size_category: 2
-# No answer of a categorical family (count, location...) may exceed this share of a split.
+# No answer of a categorical family (count, location...) may exceed this share of the family's questions in a split
+# and organ, or 1.5 times the uniform share when that is higher (left / right / both).
 max_answer_share: 0.4
 
 # The size words reports use, per organ: a lesion gets the word when its longest axis is in `holds`, its negation

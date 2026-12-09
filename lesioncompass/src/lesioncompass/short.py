@@ -5,10 +5,10 @@ prompt naming the whole organ, with no size, is `whole_organ` when it covers eve
 
 The short subset of the prompts keeps every val and test scan and, for each organ of a scan, one prompt per category
 it has. Within a cell (scan, organ, category) the wording picked least often so far for that organ and category in
-the split is taken, so a rare wording keeps its share; the lesions turn with that wording's count; the text is the
-first of the mask's paraphrases. The short subset of the questions keeps, for each val and test scan and tier, one
-closed question and one multiple choice, picked down a list of levels so that it keeps the full split's mix. Neither
-rule reads a text: the same dataset gives the same subsets.
+the split is taken, so a rare wording keeps its share; its masks are taken in turn; the text is the first of the
+mask's paraphrases. The short subset of the questions keeps, for each val and test scan and tier, one closed question
+and one multiple choice, picked down a list of levels so that it keeps the full split's mix. Neither rule reads a
+text: the same dataset gives the same subsets.
 """
 
 from collections import Counter, defaultdict

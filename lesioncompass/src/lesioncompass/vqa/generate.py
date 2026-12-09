@@ -3,7 +3,9 @@
 The families themselves are `questions.py`; this module draws their wording, balances them and lays them out per
 scan. Every draw is seeded by the scan's id, and scans are read in id order: the same records and settings give the
 same questions. Across a split nothing is drawn: what the balance keeps, and the letter of each multiple choice,
-follow a hash of the question, so a change in a few scans moves only a handful of the others' questions.
+follow a hash of the question, so a change in a few scans leaves most of the others' questions as they were; a
+share cap (`_over_share`) and the simple tier's counterparts, picked scan after scan (`_choose_simple`), may move
+more of them.
 """
 
 import hashlib
@@ -102,8 +104,8 @@ def attach_visibility(
     missing_list = [scan_id for scan_id, view in zip(scan_ids_list, views_list) if view is None]
     if missing_list:
         raise FileNotFoundError(
-            f"{len(missing_list)} scans have no anatomy mask in {anatomy_dir} (e.g. {', '.join(missing_list[:3])}): "
-            "nothing of theirs could be said in view"
+            f"{len(missing_list)} scans have no anatomy mask in {anatomy_dir} (e.g. {', '.join(missing_list[:3])}), "
+            "so none of their structures can be shown in view"
         )
     for scan_id, view in zip(scan_ids_list, views_list):
         scene = scenes[scan_id]
@@ -116,7 +118,7 @@ def attach_visibility(
 
 def _select_for_sample(candidates_list: list[Candidate], settings: VqaSettings, rng: random.Random) -> list[Candidate]:
     """Per family, up to its cap -- alternating positive and negative answers for a closed one -- then the
-    sample's cap, taken in turn across families."""
+    scan's cap, taken in turn across families."""
     caps = settings.raw["max_per_family"]
     family_to_kept: dict[str, list[Candidate]] = {}
     for family in FAMILIES:
@@ -163,8 +165,9 @@ def _rank(item: _Item, seed: int, salt: str) -> int:
 def _balance(items_list: list[_Item], settings: VqaSettings) -> list[_Item]:
     """Across a split: as many yes as no per closed question kind, and no categorical answer above its share.
 
-    A cut keeps the first questions by `_rank` rather than a draw over the group: a question more or less
-    changes the fate of one other at most, where a draw reshuffled the whole group."""
+    A cut keeps the first questions by `_rank` rather than a draw over the group: in a yes / no cut, a question
+    more or less changes the fate of one other at most, where a draw would reshuffle the whole group; in a share
+    cut (`_over_share`), it may change a few."""
     seed = settings.raw["seed"]
     groups: dict[tuple[str, str, str], list[_Item]] = defaultdict(list)
     for item in items_list:
@@ -211,8 +214,8 @@ def _over_share(group: list[_Item], max_share: float) -> list[_Item]:
 
 
 class _TemplateDeck:
-    """Template indices drawn without replacement per sample and kind, so a sample repeats a wording only once
-    it has used them all. Each kind draws from its own generator: a question of one kind more or less leaves
+    """Template indices drawn without replacement per scan and kind, so a scan repeats a wording only once it
+    has used them all. Each kind draws from its own generator: a question of one kind more or less leaves
     the wordings of the others as they were."""
 
     def __init__(self, seed: int, scan_id: str) -> None:
@@ -276,7 +279,7 @@ def _render(
 def _render_sample(
     scan_id: str, items_list: list[_Item], settings: VqaSettings, positions: dict[int, int]
 ) -> list[dict[str, Any]]:
-    """A sample's questions, in order. The simple tier is worded first: its plain wording is also a main template,
+    """A scan's questions, in order. The simple tier is worded first: its plain wording is also a main template,
     which a main question of the same scan then never takes, so a file never asks the same question twice."""
     deck = _TemplateDeck(settings.raw["seed"], scan_id)
     index_to_qa = {
@@ -380,7 +383,7 @@ def _mcq_positions(items_list: list[_Item], seed: int) -> dict[int, int]:
     Each question takes the position its `_rank` draws while that letter has room: the group's size over its
     letters, the remainder going to letters in an order drawn per group. The questions left over fill the
     letters left short. A question more or less moves at most those left over, where taking the positions in
-    turn moved every question behind it.
+    turn would move every question behind it.
     """
     group_to_items: dict[tuple[str, str, str, int], list[_Item]] = defaultdict(list)
     for item in items_list:
@@ -425,7 +428,7 @@ def generate_questions(
     settings: VqaSettings,
     scope_list: list[str],
 ) -> dict[str, ScanQuestions]:
-    """Every scene's questions, the scenes' visibility attached (`attach_visibility`).
+    """Every scene's questions; `attach_visibility` must have run first.
 
     ``scope_list`` holds the organs whose lesions are all annotated: only there may a question assert an absence, a
     count or that a lesion is the only one. An organ the scan cuts is not seen whole: it keeps only "a lesion is

@@ -9,7 +9,7 @@ of the paper):
 - a multiple-choice question has exactly one true option, every other one decided false;
 - a description never carries what the question asks: no region when asking where, no size noun when
   comparing sizes;
-- no question gives or asks a size in millimetres.
+- no question gives or asks a size in millimeters.
 """
 
 import random
@@ -46,9 +46,10 @@ class Candidate:
     """One question before its wording is drawn: what it asks, its true answer, and why it is true.
 
     ``answer`` is the canonical short answer -- ``yes`` / ``no``, a count, a region phrase, a side -- or,
-    for a multiple-choice question, the correct option, which ``options`` holds first. ``template_group`` picks
-    the question templates when a family has several kinds. ``support_instances`` are the lesions the answer
-    rests on, ``instance_ids`` when ``None``.
+    for a multiple-choice question, the correct option, which ``options`` holds first; a main-tier laterality
+    question keeps its side as the answer in both formats, where the simple tier's stores the option.
+    ``template_group`` picks the question templates when a family has several kinds. ``support_instances`` are
+    the lesions the answer rests on, ``instance_ids`` when ``None``.
     """
 
     family: str
@@ -68,7 +69,8 @@ class Candidate:
 
 @dataclass
 class Context:
-    """What a family needs beside the scene: the anatomy, the settings, this dataset's scope, a seeded draw."""
+    """What a family needs beside the scene: the anatomy, the settings, the scan's scope (the dataset's, less the
+    organs the scan cuts) and the scan's seeded draw."""
 
     anatomy: Anatomy
     settings: VqaSettings
@@ -97,7 +99,7 @@ def _true_ids(scene: Scene, predicate: Callable[[Lesion], bool | None]) -> list[
 
 
 def _region_organs(ctx: Context) -> list[str]:
-    """Organs whose regions questions may name: those with a part noun and regions in the build config."""
+    """Organs whose regions a question may name: those with a part noun and regions in the build config."""
     return [
         organ
         for organ in ctx.settings.organs
@@ -295,8 +297,8 @@ def organ_choice(scene: Scene, ctx: Context) -> list[Candidate]:
 def count(scene: Scene, ctx: Context) -> list[Candidate]:
     """How many lesions in an organ, a side or a region.
 
-    Only where every lesion is decided, in scope, from one up to ``max_count``: the instances come from
-    connected components, which merge touching lesions, so a high count is not one a reader would agree on.
+    Only where every lesion is decided, in scope, from one up to ``max_count``: on a binary mask the instances
+    are connected components, which merge touching lesions, so a high count is not one a reader would agree on.
     A multiple choice draws its other options at random over that same range, so they say nothing of the
     answer -- the nearest counts would leave the largest option never right -- and from a generator of its
     own, so they never shift the scan's other draws.
@@ -329,7 +331,10 @@ def count(scene: Scene, ctx: Context) -> list[Candidate]:
 
 
 def _where_candidate(ctx: Context, scene: Scene, family: str, lesion: Lesion, region: str) -> Candidate | None:
-    """Open or MCQ: the region a designated lesion lies in; distractors are regions decided free of it, in view."""
+    """Open or MCQ: the region a designated lesion lies in; distractors are regions decided free of it, in view.
+
+    The format is drawn first, and a multiple choice without two distractors drops the question: the kidneys'
+    `largest` is never a multiple choice."""
     organ = lesion.organ
     vocab = ctx.settings.organs[organ]
     part = ctx.settings.part_noun(organ)
@@ -488,7 +493,7 @@ def relative_position(scene: Scene, ctx: Context) -> list[Candidate]:
         if not profile.emits_relative or not part or not lesion.geometry or len(lesion.regions) != 1:
             continue
         if not referent.phrase.endswith(f"the {ctx.anatomy.region_phrase(lesion.regions[0])}"):
-            continue  # the lesion is designated by its region only: "the lesion in the right upper lobe"
+            continue  # only a lesion designated by its region: "the lesion in the right upper lobe"
         words = profile.relative_words(lesion.geometry, lesion.regions)
         for term in profile.RELATIVE_TERMS:
             if term.only_in is not None and not set(lesion.regions) <= term.only_in:
@@ -522,6 +527,7 @@ def relative_position(scene: Scene, ctx: Context) -> list[Candidate]:
 
 
 def _within(size_mm: float, bounds: list[float | None]) -> bool:
+    """Whether a size lies within ``[low, high]``, a ``None`` bound leaving that end open."""
     low, high = bounds
     return (low is None or size_mm >= low) and (high is None or size_mm <= high)
 
@@ -584,9 +590,9 @@ def _simple_presence(place: str, polarity: str, organ: str, ids: list[int], targ
 
 
 def simple_bundle(scene: Scene, ctx: Context) -> SimpleBundle | None:
-    """The simple tier of a scan holding one instance only: a decided lesion, at least `simple.min_axis_mm` of its
-    organ, in an organ in scope -- so seen whole. Its presence is set against an organ seen clear -- the
-    matching absence and a two-option choice --, else against its organ's other side; its side is asked."""
+    """The simple tier of a scan holding one lesion only: decided, at least its organ's `simple.min_axis_mm` long,
+    in an organ in scope -- so seen whole. Its presence is set against an organ seen clear -- the matching absence
+    and a two-option choice -- else against its organ's other side; its side is asked."""
     if len(scene.lesions_list) != 1:
         return None
     (lesion,) = scene.lesions_list
