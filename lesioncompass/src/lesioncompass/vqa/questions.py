@@ -128,8 +128,8 @@ def _places(
     return places_list
 
 
-def _sample(ctx: Context, items: list[Any], k: int) -> list[Any]:
-    return ctx.rng.sample(items, min(k, len(items)))
+def _sample(ctx: Context, items_list: list[Any], k: int) -> list[Any]:
+    return ctx.rng.sample(items_list, min(k, len(items_list)))
 
 
 def _unique_location(lesion: Lesion, ctx: Context) -> str | None:
@@ -137,8 +137,8 @@ def _unique_location(lesion: Lesion, ctx: Context) -> str | None:
     if len(lesion.regions) != 1 or lesion.outcome == "spread":
         return None
     region = lesion.regions[0]
-    others = [r for r in ctx.anatomy.organ_to_regions.get(lesion.organ, []) if r != region]
-    if any(in_region(lesion, other, ctx.anatomy) is None for other in others):
+    others_list = [r for r in ctx.anatomy.organ_to_regions.get(lesion.organ, []) if r != region]
+    if any(in_region(lesion, other, ctx.anatomy) is None for other in others_list):
         return None
     return region
 
@@ -194,7 +194,7 @@ def presence(scene: Scene, ctx: Context) -> list[Candidate]:
     for organ, vocab in ctx.settings.organs.items():
         if organ not in lesion_organs and organ not in ctx.scope:
             continue
-        organ_true = _true_ids(scene, lambda lesion, o=organ: in_organ(lesion, o))
+        organ_ids_list = _true_ids(scene, lambda lesion, o=organ: in_organ(lesion, o))
         region_to_values = {
             region: {in_region(lesion, region, ctx.anatomy) for lesion in scene.lesions_list}
             for region in ctx.anatomy.organ_to_regions.get(organ, [])
@@ -209,19 +209,19 @@ def presence(scene: Scene, ctx: Context) -> list[Candidate]:
             slots = {"finding": FINDING, "findings": FINDINGS, "place": place}
             facts = {"level": level, "target": target}
             if n_true:
-                ids = _true_ids(scene, predicate)
+                ids_list = _true_ids(scene, predicate)
                 candidates_list.append(
-                    Candidate("presence", "closed", slots, "yes", organ, ids, facts, polarity="positive")
+                    Candidate("presence", "closed", slots, "yes", organ, ids_list, facts, polarity="positive")
                 )
                 continue
             if level == "organ":
                 visible, distance = _organ_visible(ctx, scene, organ), "far"
             elif level == "side":
                 visible = _visible_any(scene, ctx.anatomy.side_regions(organ, target))
-                distance = "medium" if organ_true else "far"
+                distance = "medium" if organ_ids_list else "far"
             else:
                 visible = target in scene.visible
-                if not organ_true:
+                if not organ_ids_list:
                     distance = "far"
                 else:
                     distance = ctx.anatomy.distance(target, lesion_regions) if lesion_regions else "medium"
@@ -236,14 +236,14 @@ def presence(scene: Scene, ctx: Context) -> list[Candidate]:
 
 def _region_status(scene: Scene, ctx: Context, organ: str) -> tuple[list[str], list[str]]:
     """An organ's regions holding a lesion, and those decided free of one and in view."""
-    positives, negatives = [], []
+    holding_list, free_list = [], []
     for region in ctx.anatomy.organ_to_regions[organ]:
         n_true, n_undecided = tally(in_region(lesion, region, ctx.anatomy) for lesion in scene.lesions_list)
         if n_true:
-            positives.append(region)
+            holding_list.append(region)
         elif not n_undecided and region in scene.visible:
-            negatives.append(region)
-    return positives, negatives
+            free_list.append(region)
+    return holding_list, free_list
 
 
 def _region_mcq(scene: Scene, ctx: Context, absent: bool) -> list[Candidate]:
@@ -253,45 +253,55 @@ def _region_mcq(scene: Scene, ctx: Context, absent: bool) -> list[Candidate]:
     for organ in _part_organs(ctx):
         if organ not in ctx.scope or not _organ_lesions(scene, organ):
             continue
-        holding, free = _region_status(scene, ctx, organ)
-        answers, others = (free, holding) if absent else (holding, free)
-        if not answers or len(others) < 2:
+        holding_list, free_list = _region_status(scene, ctx, organ)
+        answers_list, others_list = (free_list, holding_list) if absent else (holding_list, free_list)
+        if not answers_list or len(others_list) < 2:
             continue
-        answer = ctx.rng.choice(answers)
-        distractors = _sample(ctx, others, ctx.settings.raw["mcq_options"] - 1)
-        holding_options = distractors if absent else [answer]
-        ids = _true_ids(scene, lambda lesion: any(in_region(lesion, r, ctx.anatomy) for r in holding_options))
+        answer = ctx.rng.choice(answers_list)
+        distractors_list = _sample(ctx, others_list, ctx.settings.raw["mcq_options"] - 1)
+        with_lesion_list = distractors_list if absent else [answer]
+        ids_list = _true_ids(scene, lambda lesion: any(in_region(lesion, r, ctx.anatomy) for r in with_lesion_list))
         part = ctx.settings.part_noun(organ)
         parts = ctx.settings.organs[organ].get("parts", f"{part}s")
         slots = {"finding": FINDING, "findings": FINDINGS, "part": part, "parts": parts}
-        options = [ctx.anatomy.region_phrase(region) for region in [answer, *distractors]]
-        facts = {"answer_region": answer, "distractor_regions": distractors}
+        options_list = [ctx.anatomy.region_phrase(region) for region in [answer, *distractors_list]]
+        facts = {"answer_region": answer, "distractor_regions": distractors_list}
         family = "absence_choice" if absent else "region_choice"
-        instance_ids, support = ([], ids) if absent else (ids, None)
+        instance_ids_list, support_list = ([], ids_list) if absent else (ids_list, None)
         candidates_list.append(
-            Candidate(family, "mcq", slots, options[0], organ, instance_ids, facts, options, support_instances=support)
+            Candidate(
+                family,
+                "mcq",
+                slots,
+                options_list[0],
+                organ,
+                instance_ids_list,
+                facts,
+                options=options_list,
+                support_instances=support_list,
+            )
         )
     return candidates_list
 
 
 def organ_choice(scene: Scene, ctx: Context) -> list[Candidate]:
     """MCQ: which of these organs holds a lesion -- one that does, the others in scope, in view, free of one."""
-    positives, negatives = [], []
+    positives_list, negatives_list = [], []
     for organ in ctx.settings.organs:
         n_true, n_undecided = tally(in_organ(lesion, organ) for lesion in scene.lesions_list)
         if n_true:
-            positives.append(organ)
+            positives_list.append(organ)
         elif not n_undecided and organ in ctx.scope and _organ_visible(ctx, scene, organ):
-            negatives.append(organ)
-    if not positives or not negatives:
+            negatives_list.append(organ)
+    if not positives_list or not negatives_list:
         return []
-    answer = ctx.rng.choice(positives)
-    distractors = _sample(ctx, negatives, ctx.settings.raw["mcq_options"] - 1)
-    options = [ctx.settings.organs[organ]["option"] for organ in [answer, *distractors]]
-    ids = _true_ids(scene, lambda lesion: in_organ(lesion, answer))
-    facts = {"answer_organ": answer, "distractor_organs": distractors}
+    answer = ctx.rng.choice(positives_list)
+    distractors_list = _sample(ctx, negatives_list, ctx.settings.raw["mcq_options"] - 1)
+    options_list = [ctx.settings.organs[organ]["option"] for organ in [answer, *distractors_list]]
+    ids_list = _true_ids(scene, lambda lesion: in_organ(lesion, answer))
+    facts = {"answer_organ": answer, "distractor_organs": distractors_list}
     slots = {"finding": FINDING, "findings": FINDINGS}
-    return [Candidate("organ_choice", "mcq", slots, options[0], answer, ids, facts, options=options)]
+    return [Candidate("organ_choice", "mcq", slots, options_list[0], answer, ids_list, facts, options=options_list)]
 
 
 def count(scene: Scene, ctx: Context) -> list[Candidate]:
@@ -308,24 +318,24 @@ def count(scene: Scene, ctx: Context) -> list[Candidate]:
     for organ, vocab in ctx.settings.organs.items():
         if organ not in ctx.scope:
             continue
-        sides = [side for side in SIDES if "sides" in vocab and len(ctx.anatomy.side_regions(organ, side)) > 1]
-        for level, target, place, predicate in _places(ctx, organ, sides):
+        sides_list = [side for side in SIDES if "sides" in vocab and len(ctx.anatomy.side_regions(organ, side)) > 1]
+        for level, target, place, predicate in _places(ctx, organ, sides_list):
             n_true, n_undecided = tally(predicate(lesion) for lesion in scene.lesions_list)
             if not n_true or n_undecided or n_true > max_count:
                 continue
             answer_format = ctx.rng.choice(("open", "mcq"))
-            options = None
+            options_list = None
             if answer_format == "mcq":
                 seed = ctx.settings.raw["seed"]
                 draw = random.Random(f"{seed}:{scene.scan_id}:count:{organ}:{level}:{target}")
-                values = [k for k in range(1, max_count + 1) if k != n_true]
-                others = draw.sample(values, min(len(values), ctx.settings.raw["mcq_options"] - 1))
-                options = [str(n_true)] + [str(k) for k in sorted(others)]
+                values_list = [k for k in range(1, max_count + 1) if k != n_true]
+                others_list = draw.sample(values_list, min(len(values_list), ctx.settings.raw["mcq_options"] - 1))
+                options_list = [str(n_true)] + [str(k) for k in sorted(others_list)]
             slots = {"finding": FINDING, "findings": FINDINGS, "place": place}
-            ids = _true_ids(scene, predicate)
+            ids_list = _true_ids(scene, predicate)
             facts = {"level": level, "target": target, "count": n_true}
             candidates_list.append(
-                Candidate("count", answer_format, slots, str(n_true), organ, ids, facts, options=options)
+                Candidate("count", answer_format, slots, str(n_true), organ, ids_list, facts, options=options_list)
             )
     return candidates_list
 
@@ -338,7 +348,7 @@ def _where_candidate(ctx: Context, scene: Scene, family: str, lesion: Lesion, re
     organ = lesion.organ
     vocab = ctx.settings.organs[organ]
     part = ctx.settings.part_noun(organ)
-    others = [
+    others_list = [
         r
         for r in ctx.anatomy.organ_to_regions[organ]
         if r != region and r in scene.visible and in_region(lesion, r, ctx.anatomy) is False
@@ -346,13 +356,14 @@ def _where_candidate(ctx: Context, scene: Scene, family: str, lesion: Lesion, re
     slots = {"finding": FINDING, "part": part, "organ": vocab["name"], "adjective": vocab["adjective"]}
     answer = ctx.anatomy.region_phrase(region)
     answer_format = ctx.rng.choice(("open", "mcq"))
-    options = None
+    options_list = None
     if answer_format == "mcq":
-        if len(others) < 2:
+        if len(others_list) < 2:
             return None
-        distractors = _sample(ctx, others, ctx.settings.raw["mcq_options"] - 1)
-        options = [answer] + [ctx.anatomy.region_phrase(r) for r in distractors]
-    return Candidate(family, answer_format, slots, answer, organ, [lesion.instance_id], {"region": region}, options)
+        distractors_list = _sample(ctx, others_list, ctx.settings.raw["mcq_options"] - 1)
+        options_list = [answer] + [ctx.anatomy.region_phrase(r) for r in distractors_list]
+    ids_list = [lesion.instance_id]
+    return Candidate(family, answer_format, slots, answer, organ, ids_list, {"region": region}, options_list)
 
 
 def location(scene: Scene, ctx: Context) -> list[Candidate]:
@@ -395,15 +406,15 @@ def largest(scene: Scene, ctx: Context) -> list[Candidate]:
         n_true, n_undecided = tally(in_organ(lesion, organ) for lesion in scene.lesions_list)
         if n_true < 2 or n_undecided:
             continue
-        ranked = sorted(
+        ranked_list = sorted(
             (lesion for lesion in scene.lesions_list if in_organ(lesion, organ)), key=lambda lesion: -lesion.n_voxels
         )
-        if not all(_clearly_larger(ranked[0], other, ctx) for other in ranked[1:]):
+        if not all(_clearly_larger(ranked_list[0], other, ctx) for other in ranked_list[1:]):
             continue
-        region = _unique_location(ranked[0], ctx)
+        region = _unique_location(ranked_list[0], ctx)
         if region is None:
             continue
-        candidate = _where_candidate(ctx, scene, "largest", ranked[0], region)
+        candidate = _where_candidate(ctx, scene, "largest", ranked_list[0], region)
         if candidate is not None:
             candidates_list.append(candidate)
     return candidates_list
@@ -422,16 +433,16 @@ def laterality(scene: Scene, ctx: Context) -> list[Candidate]:
             for lesion in scene.lesions_list
         ):
             continue
-        ids = _true_ids(scene, lambda lesion, o=organ: any(on_side(lesion, o, side) for side in SIDES))
-        if not ids:
+        ids_list = _true_ids(scene, lambda lesion, o=organ: any(on_side(lesion, o, side) for side in SIDES))
+        if not ids_list:
             continue
-        sides = [side for side in SIDES if any(on_side(lesion, organ, side) for lesion in scene.lesions_list)]
-        answer = "both" if len(sides) == 2 else sides[0]
+        sides_list = [side for side in SIDES if any(on_side(lesion, organ, side) for lesion in scene.lesions_list)]
+        answer = "both" if len(sides_list) == 2 else sides_list[0]
         if answer != "both":
             other = "right" if answer == "left" else "left"
             if not _visible_any(scene, ctx.anatomy.side_regions(organ, other)):
                 continue
-        plural = len(ids) > 1
+        plural = len(ids_list) > 1
         slots = {
             "adjective": vocab["adjective"],
             "finding_n": FINDINGS if plural else FINDING,
@@ -439,13 +450,13 @@ def laterality(scene: Scene, ctx: Context) -> list[Candidate]:
             "side_part": vocab.get("side_part", organ),
         }
         answer_format = ctx.rng.choice(("open", "mcq"))
-        options = None
+        options_list = None
         if answer_format == "mcq":
             # One lesion cannot be on both sides: offering "both" would be a distractor ruled out by the wording.
             choices = ("left", "right", "both") if plural else SIDES
-            options = [vocab["sides"][answer]] + [vocab["sides"][s] for s in choices if s != answer]
+            options_list = [vocab["sides"][answer]] + [vocab["sides"][s] for s in choices if s != answer]
         candidates_list.append(
-            Candidate("laterality", answer_format, slots, answer, organ, ids, {"sides": answer}, options)
+            Candidate("laterality", answer_format, slots, answer, organ, ids_list, {"sides": answer}, options_list)
         )
     return candidates_list
 
@@ -462,19 +473,19 @@ def size_compare(scene: Scene, ctx: Context) -> list[Candidate]:
             continue
         first, second = (big, small) if ctx.rng.random() < 0.5 else (small, big)
         slots = {"first": first.phrase, "second": second.phrase}
-        ids = [big.lesion.instance_id, small.lesion.instance_id]
+        ids_list = [big.lesion.instance_id, small.lesion.instance_id]
         facts = {"larger": big.lesion.instance_id, "smaller": small.lesion.instance_id}
         facts["referents"] = {"larger": big.phrase, "smaller": small.phrase}
         organ = big.lesion.organ if big.lesion.organ == small.lesion.organ else "mixed"
         if ctx.rng.choice(("closed", "mcq")) == "closed":
             answer, polarity = ("yes", "positive") if first is big else ("no", "negative")
             candidates_list.append(
-                Candidate("size_compare", "closed", slots, answer, organ, ids, facts, polarity=polarity)
+                Candidate("size_compare", "closed", slots, answer, organ, ids_list, facts, polarity=polarity)
             )
         else:
-            options = [big.phrase, small.phrase]
+            options_list = [big.phrase, small.phrase]
             candidates_list.append(
-                Candidate("size_compare", "mcq", slots, big.phrase, organ, ids, facts, options=options)
+                Candidate("size_compare", "mcq", slots, big.phrase, organ, ids_list, facts, options=options_list)
             )
     return candidates_list
 
@@ -494,17 +505,16 @@ def relative_position(scene: Scene, ctx: Context) -> list[Candidate]:
             continue
         if not referent.phrase.endswith(f"the {ctx.anatomy.region_phrase(lesion.regions[0])}"):
             continue  # only a lesion designated by its region: "the lesion in the right upper lobe"
-        words = profile.relative_words(lesion.geometry, lesion.regions)
+        term_to_word = profile.relative_words(lesion.geometry, lesion.regions)
         for term in profile.RELATIVE_TERMS:
             if term.only_in is not None and not set(lesion.regions) <= term.only_in:
                 continue  # "is the lesion in segment V at the hepatic dome?" is answered by the segment alone
-            word = words.get(term.name)
+            word = term_to_word.get(term.name)
             if word is None:
                 continue
-            poles = [pole(lesion.regions) if callable(pole) else pole for pole in (term.below, term.above)]
-            poles = [pole for pole in poles if pole]
+            poles_list = [pole(lesion.regions) if callable(pole) else pole for pole in (term.below, term.above)]
             asked_list = [(word, True)] if word else []
-            asked_list += [(pole, False) for pole in poles if pole != word]
+            asked_list += [(pole, False) for pole in poles_list if pole and pole != word]
             group = "dome" if term.name == "dome" else "depth" if term.depth else "part"
             for asked, holds in asked_list:
                 slots = {"referent": referent.phrase, "word": asked, "part": part}
@@ -544,10 +554,10 @@ def size_category(scene: Scene, ctx: Context) -> list[Candidate]:
             answer, polarity = ("yes", "positive") if holds else ("no", "negative")
             slots = {"referent": referent.phrase, "word": word}
             facts = {"word": word, "longest_axis_mm": size, "referent": referent.phrase}
-            ids = [referent.lesion.instance_id]
+            ids_list = [referent.lesion.instance_id]
             candidates_list.append(
                 Candidate(
-                    "size_category", "closed", slots, answer, referent.lesion.organ, ids, facts, polarity=polarity
+                    "size_category", "closed", slots, answer, referent.lesion.organ, ids_list, facts, polarity=polarity
                 )
             )
     return candidates_list
@@ -567,11 +577,11 @@ class SimpleBundle:
     positive: Candidate
     place_to_negative: dict[str, Candidate]
     organ_to_choice: dict[str, Candidate]
-    side: Candidate | None
+    side_choice: Candidate | None
     band: str
 
 
-def _simple_presence(place: str, polarity: str, organ: str, ids: list[int], target: str, level: str) -> Candidate:
+def _simple_presence(place: str, polarity: str, organ: str, ids_list: list[int], target: str, level: str) -> Candidate:
     answer = "yes" if polarity == "positive" else "no"
     distance = None if polarity == "positive" else "far" if level == "organ" else "medium"
     facts = {"level": level, "target": target}
@@ -581,7 +591,7 @@ def _simple_presence(place: str, polarity: str, organ: str, ids: list[int], targ
         {"place": place},
         answer,
         organ,
-        ids,
+        ids_list,
         facts,
         polarity=polarity,
         distance=distance,
@@ -597,18 +607,18 @@ def simple_bundle(scene: Scene, ctx: Context) -> SimpleBundle | None:
         return None
     (lesion,) = scene.lesions_list
     organ, vocab = lesion.organ, ctx.settings.organs.get(lesion.organ)
-    sizes = ctx.settings.raw["simple"]["min_axis_mm"]
+    organ_to_min_axis = ctx.settings.raw["simple"]["min_axis_mm"]
     if vocab is None or organ not in ctx.scope or in_organ(lesion, organ) is not True or lesion.outcome == "spread":
         return None
-    if (lesion.longest_axis_mm or 0.0) < sizes.get(organ, sizes["default"]):
+    if (lesion.longest_axis_mm or 0.0) < organ_to_min_axis.get(organ, organ_to_min_axis["default"]):
         return None
-    ids = [lesion.instance_id]
+    ids_list = [lesion.instance_id]
     side = lesion_side(lesion) if "sides" in vocab else None
     other_side = next(s for s in SIDES if s != side) if side else None
     decided_side = (
         side is not None and on_side(lesion, organ, side) is True and on_side(lesion, organ, other_side) is False
     )
-    others = [
+    others_list = [
         other
         for other in sorted(ctx.scope)
         if other != organ
@@ -616,37 +626,45 @@ def simple_bundle(scene: Scene, ctx: Context) -> SimpleBundle | None:
         and _organ_visible(ctx, scene, other)
         and in_organ(lesion, other) is False
     ]
-    organ_choice = {}
-    if others:
-        positive = _simple_presence(vocab["name"], "positive", organ, ids, organ, "organ")
-        negatives = {
+    other_to_choice = {}
+    if others_list:
+        positive = _simple_presence(vocab["name"], "positive", organ, ids_list, organ, "organ")
+        place_to_negative = {
             other: _simple_presence(ctx.settings.organs[other]["name"], "negative", other, [], other, "organ")
-            for other in others
+            for other in others_list
         }
-        for other in others:
-            options = [vocab["option"], ctx.settings.organs[other]["option"]]
+        for other in others_list:
+            options_list = [vocab["option"], ctx.settings.organs[other]["option"]]
             facts = {"answer_organ": organ, "distractor_organs": [other]}
-            organ_choice[other] = Candidate(
-                "organ_choice", "mcq", {}, options[0], organ, ids, facts, options=options, tier="simple"
+            other_to_choice[other] = Candidate(
+                "organ_choice", "mcq", {}, options_list[0], organ, ids_list, facts, options=options_list, tier="simple"
             )
     elif decided_side and _visible_any(scene, ctx.anatomy.side_regions(organ, other_side)):
-        positive = _simple_presence(vocab["sides"][side], "positive", organ, ids, side, "side")
-        negatives = {
+        positive = _simple_presence(vocab["sides"][side], "positive", organ, ids_list, side, "side")
+        place_to_negative = {
             other_side: _simple_presence(vocab["sides"][other_side], "negative", organ, [], other_side, "side")
         }
     else:
         return None
     side_choice = None
     if decided_side:
-        options = [vocab["sides"][side], vocab["sides"][other_side]]
+        options_list = [vocab["sides"][side], vocab["sides"][other_side]]
         side_choice = Candidate(
-            "laterality", "mcq", {}, options[0], organ, ids, {"side": side}, options=options, tier="simple"
+            "laterality",
+            "mcq",
+            {},
+            options_list[0],
+            organ,
+            ids_list,
+            {"side": side},
+            options=options_list,
+            tier="simple",
         )
     thick = scene.spacing and max(scene.spacing) > ctx.settings.raw["simple"]["thick_slice_mm"]
     band = "thick" if thick else "thin"
-    for candidate in [positive, *negatives.values(), *organ_choice.values(), *filter(None, [side_choice])]:
+    for candidate in [positive, *place_to_negative.values(), *other_to_choice.values(), *filter(None, [side_choice])]:
         candidate.facts["slice_band"] = band
-    return SimpleBundle(scene.scan_id, scene.split, positive, negatives, organ_choice, side_choice, band)
+    return SimpleBundle(scene.scan_id, scene.split, positive, place_to_negative, other_to_choice, side_choice, band)
 
 
 FAMILIES: dict[str, Callable[[Scene, Context], list[Candidate]]] = {

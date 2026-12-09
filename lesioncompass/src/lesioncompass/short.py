@@ -27,7 +27,7 @@ WORDING_ORDER = (
     "noun_final",
 )
 # The paper's name (Tab. 9) of each (category, wording) a prompt can have.
-PAPER_WORDING = {
+CATEGORY_WORDING_TO_PAPER_NAME = {
     (WHOLE_ORGAN, "basic"): "Organ (name)",
     (WHOLE_ORGAN, "noun_final"): "Organ (adjective)",
     (WHOLE_ORGAN, "bilateral"): "Bilateral",
@@ -74,9 +74,9 @@ def categories(scan_prompts_list: list[dict[str, Any]]) -> list[str]:
 
 def paper_wording(category: str, info: dict[str, Any]) -> str:
     key = (category, wording(info))
-    if key not in PAPER_WORDING:
+    if key not in CATEGORY_WORDING_TO_PAPER_NAME:
         raise ValueError(f"A {category} prompt worded {key[1]!r} has no name in the paper")
-    return PAPER_WORDING[key]
+    return CATEGORY_WORDING_TO_PAPER_NAME[key]
 
 
 def _pick(rows_list: list[dict[str, Any]], wording_to_picks: Counter) -> tuple[dict[str, Any], str]:
@@ -128,22 +128,23 @@ def _paths(qa: dict[str, Any], levels: tuple[_Level, ...]) -> list[tuple[str, ..
 
 
 def _pick_question(
-    qa_list: list[dict[str, Any]], levels: tuple[_Level, ...], picks: Counter, full: Counter
+    qa_list: list[dict[str, Any]], levels: tuple[_Level, ...], path_to_picks: Counter, path_to_count: Counter
 ) -> dict[str, Any]:
     """Down ``levels``, the value furthest behind its share of the full split below the values chosen above it, then
-    the questions left in turn, in order. ``full`` counts the prefixes of every question of the split, ``picks``
-    those of the questions chosen."""
+    the questions left in turn, in order. ``path_to_count`` counts the prefixes of every question of the split,
+    ``path_to_picks`` those of the questions chosen."""
     path: tuple[str, ...] = ()
     for level in levels:
         value = max(
             sorted({level(qa) for qa in qa_list}),
-            key=lambda v: full[(*path, v)] / full[path] * (picks[path] + 1) - picks[(*path, v)],
+            key=lambda v: path_to_count[(*path, v)] / path_to_count[path] * (path_to_picks[path] + 1)
+            - path_to_picks[(*path, v)],
         )
         path = (*path, value)
         qa_list = [qa for qa in qa_list if level(qa) == value]
-    chosen = qa_list[picks[path] % len(qa_list)]
+    chosen = qa_list[path_to_picks[path] % len(qa_list)]
     for prefix in _paths(chosen, levels):
-        picks[prefix] += 1
+        path_to_picks[prefix] += 1
     return chosen
 
 
@@ -158,9 +159,11 @@ def short_questions(split_to_scans: dict[str, list[tuple[str, list[dict[str, Any
                     [qa for qa in qa_list if qa["tier"] == tier and qa["format"] == answer_format]
                     for _, qa_list in scans_list
                 ]
-                full = Counter(path for qa_list in per_scan_list for qa in qa_list for path in _paths(qa, levels))
-                picks: Counter = Counter()
+                path_to_count = Counter(
+                    path for qa_list in per_scan_list for qa in qa_list for path in _paths(qa, levels)
+                )
+                path_to_picks: Counter = Counter()
                 for qa_list in per_scan_list:
                     if qa_list:
-                        chosen.add(_pick_question(qa_list, levels, picks, full)["id"])
+                        chosen.add(_pick_question(qa_list, levels, path_to_picks, path_to_count)["id"])
     return chosen

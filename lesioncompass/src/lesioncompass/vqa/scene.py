@@ -122,11 +122,11 @@ class Anatomy:
         """How far a region lies from the nearest of ``others``: ``near`` (same block), ``medium`` (same
         organ) or ``far``."""
         organ = self.region_to_organ.get(region)
-        same_organ = [other for other in others if other != region and self.region_to_organ.get(other) == organ]
-        if not same_organ:
+        same_organ_list = [other for other in others if other != region and self.region_to_organ.get(other) == organ]
+        if not same_organ_list:
             return "far"
-        blocks = [block for block in self.blocks(organ) if region in block]
-        return "near" if any(other in block for block in blocks for other in same_organ) else "medium"
+        blocks_list = [block for block in self.blocks(organ) if region in block]
+        return "near" if any(other in block for block in blocks_list for other in same_organ_list) else "medium"
 
     def organ_of(self, record: dict[str, Any]) -> str:
         """The organ of a lesion record; ``generic`` when its regions span several organs or none."""
@@ -158,8 +158,8 @@ def _lesion(record: dict[str, Any], anatomy: Anatomy) -> Lesion:
     regions = tuple(record.get("assigned_regions") or ()) if not dropped else ()
     undecided_organs: frozenset[str] = frozenset({organ}) if far else frozenset()
     if organ == GENERIC:
-        touched = [*(record.get("assigned_regions") or []), *(record.get("overlaps") or {})]
-        organs = {anatomy.region_to_organ.get(region) for region in touched} - {None}
+        touched_list = [*(record.get("assigned_regions") or []), *(record.get("overlaps") or {})]
+        organs = {anatomy.region_to_organ.get(region) for region in touched_list} - {None}
         undecided_organs = frozenset(organs) if organs and not dropped else frozenset({ANY_ORGAN})
     return Lesion(
         instance_id=int(record["instance_id"]),
@@ -182,13 +182,13 @@ def _lesion(record: dict[str, Any], anatomy: Anatomy) -> Lesion:
 def build_scenes(scan_to_records: dict[str, tuple[str, list[dict[str, Any]]]], anatomy: Anatomy) -> dict[str, Scene]:
     """One scene per scan, from ``scan_id -> (split, every lesion record of the scan)``, scans in id order and
     lesions in id order, so the scenes are the same whatever order the scans come in."""
-    scenes: dict[str, Scene] = {}
+    scan_to_scene: dict[str, Scene] = {}
     for scan_id in sorted(scan_to_records):
         split, records_list = scan_to_records[scan_id]
         id_to_record = {int(record["instance_id"]): record for record in records_list}
         lesions_list = [_lesion(id_to_record[instance_id], anatomy) for instance_id in sorted(id_to_record)]
-        scenes[scan_id] = Scene(scan_id, split, lesions_list)
-    return scenes
+        scan_to_scene[scan_id] = Scene(scan_id, split, lesions_list)
+    return scan_to_scene
 
 
 def nonzero_box(array: np.ndarray) -> Box | None:
@@ -214,10 +214,10 @@ def read_anatomy_view(mask_path: Path, region_to_index: dict[str, int], min_mm3:
         array = array.astype(np.uint16)
     shape = tuple(int(n) for n in array.shape[:3])
     spacing = tuple(float(zoom) for zoom in nii.header.get_zooms()[:3])
-    labelled = nonzero_box(array)
-    if labelled is None:
+    labeled_box = nonzero_box(array)
+    if labeled_box is None:
         return AnatomyView(shape, spacing, {})
-    crop = array[tuple(slice(first, last + 1) for first, last in labelled)]
+    crop = array[tuple(slice(first, last + 1) for first, last in labeled_box)]
     counts = np.zeros(max(region_to_index.values(), default=0) + 1, dtype=np.int64)
     for slab in np.array_split(crop, max(1, crop.shape[-1] // 32), axis=-1):  # bincount widens to int64
         counts += np.bincount(slab.ravel(), minlength=len(counts))[: len(counts)]
@@ -228,7 +228,7 @@ def read_anatomy_view(mask_path: Path, region_to_index: dict[str, int], min_mm3:
         slices = slices_list[index - 1] if 0 < index <= len(slices_list) else None
         if slices is not None and counts[index] * voxel_mm3 >= min_mm3:
             structure_to_box[region] = [
-                [int(axis.start) + first, int(axis.stop) - 1 + first] for axis, (first, _) in zip(slices, labelled)
+                [int(axis.start) + first, int(axis.stop) - 1 + first] for axis, (first, _) in zip(slices, labeled_box)
             ]
     return AnatomyView(shape, spacing, structure_to_box)
 
@@ -246,8 +246,10 @@ def read_source_boxes(label_to_path: dict[str, Path], shape: tuple[int, ...]) ->
     return label_to_box
 
 
-def union_box(boxes: list[Box]) -> Box:
-    return [[min(box[axis][0] for box in boxes), max(box[axis][1] for box in boxes)] for axis in range(len(boxes[0]))]
+def union_box(boxes_list: list[Box]) -> Box:
+    return [
+        [min(b[axis][0] for b in boxes_list), max(b[axis][1] for b in boxes_list)] for axis in range(len(boxes_list[0]))
+    ]
 
 
 def apart(box: Box, other: Box, margin: list[int]) -> bool:
