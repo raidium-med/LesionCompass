@@ -63,7 +63,7 @@ class Lesion:
 class Scene:
     """One scan: its lesions, the structures shown to be in its field of view, and where they lie."""
 
-    sample_uuid: str
+    scan_id: str
     split: str
     lesions_list: list[Lesion]
     visible: frozenset[str] = frozenset()

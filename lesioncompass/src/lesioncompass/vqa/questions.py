@@ -315,7 +315,7 @@ def count(scene: Scene, ctx: Context) -> list[Candidate]:
             options = None
             if answer_format == "mcq":
                 seed = ctx.settings.raw["seed"]
-                draw = random.Random(f"{seed}:{scene.sample_uuid}:count:{organ}:{level}:{target}")
+                draw = random.Random(f"{seed}:{scene.scan_id}:count:{organ}:{level}:{target}")
                 values = [k for k in range(1, max_count + 1) if k != n_true]
                 others = draw.sample(values, min(len(values), ctx.settings.raw["mcq_options"] - 1))
                 options = [str(n_true)] + [str(k) for k in sorted(others)]
@@ -556,7 +556,7 @@ class SimpleBundle:
     wide: per place that may stand against the lesion's, the matching absence, and per organ the matching
     two-option choice."""
 
-    sample_uuid: str
+    scan_id: str
     split: str
     positive: Candidate
     place_to_negative: dict[str, Candidate]
@@ -640,7 +640,7 @@ def simple_bundle(scene: Scene, ctx: Context) -> SimpleBundle | None:
     band = "thick" if thick else "thin"
     for candidate in [positive, *negatives.values(), *organ_choice.values(), *filter(None, [side_choice])]:
         candidate.facts["slice_band"] = band
-    return SimpleBundle(scene.sample_uuid, scene.split, positive, negatives, organ_choice, side_choice, band)
+    return SimpleBundle(scene.scan_id, scene.split, positive, negatives, organ_choice, side_choice, band)
 
 
 FAMILIES: dict[str, Callable[[Scene, Context], list[Candidate]]] = {

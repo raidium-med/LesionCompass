@@ -50,7 +50,7 @@ def load_settings() -> VqaSettings:
 class _Item:
     """A selected candidate and where it comes from."""
 
-    sample_uuid: str  # the scan's id
+    scan_id: str
     split: str
     candidate: Candidate
 
@@ -155,7 +155,7 @@ def _rank(item: _Item, seed: int, salt: str) -> int:
     """A number drawn from what the question asks and answers -- its scan, family, answer, facts and options,
     never its wording nor its place among the others -- so every version keeping the question gives it the same."""
     c = item.candidate
-    asked = [item.sample_uuid, c.tier, c.family, c.format, c.template_group, c.organ, c.answer, c.instance_ids]
+    asked = [item.scan_id, c.tier, c.family, c.format, c.template_group, c.organ, c.answer, c.instance_ids]
     text = f"{seed}:{salt}:{json.dumps([*asked, c.facts, c.options], sort_keys=True)}"
     return int(hashlib.sha256(text.encode()).hexdigest(), 16)
 
@@ -215,8 +215,8 @@ class _TemplateDeck:
     it has used them all. Each kind draws from its own generator: a question of one kind more or less leaves
     the wordings of the others as they were."""
 
-    def __init__(self, seed: int, sample_uuid: str) -> None:
-        self.prefix = f"{seed}:{sample_uuid}:templates"
+    def __init__(self, seed: int, scan_id: str) -> None:
+        self.prefix = f"{seed}:{scan_id}:templates"
         self.kind_to_rng: dict[tuple[str, ...], random.Random] = {}
         self.kind_to_left: dict[tuple[str, ...], list[int]] = {}
 
@@ -259,7 +259,7 @@ def _render(
         question += "".join(f"\n{LETTERS[i]}. {option}" for i, option in enumerate(options))
     support = candidate.instance_ids if candidate.support_instances is None else candidate.support_instances
     return {
-        "id": f"{item.sample_uuid}-{index:02d}",
+        "id": f"{item.scan_id}-{index:02d}",
         "tier": candidate.tier,
         "family": candidate.family,
         "format": candidate.format,
@@ -274,11 +274,11 @@ def _render(
 
 
 def _render_sample(
-    sample_uuid: str, items_list: list[_Item], settings: VqaSettings, positions: dict[int, int]
+    scan_id: str, items_list: list[_Item], settings: VqaSettings, positions: dict[int, int]
 ) -> list[dict[str, Any]]:
     """A sample's questions, in order. The simple tier is worded first: its plain wording is also a main template,
     which a main question of the same scan then never takes, so a file never asks the same question twice."""
-    deck = _TemplateDeck(settings.raw["seed"], sample_uuid)
+    deck = _TemplateDeck(settings.raw["seed"], scan_id)
     index_to_qa = {
         index: _render(item, settings, deck, positions.get(id(item)), index)
         for index, item in enumerate(items_list)
@@ -295,7 +295,7 @@ def _choose_simple(bundles_list: list[SimpleBundle]) -> list[tuple[SimpleBundle,
     """Per scan, the counterpart of its absence and of its choice: the place, or organ, that most still needs a
     "no", or a distractor, among the scans of its split and slice band -- counted from all their lesions first. A
     place's name tells nothing of the answer, nor does the acquisition."""
-    ordered_list = sorted(bundles_list, key=lambda b: b.sample_uuid)
+    ordered_list = sorted(bundles_list, key=lambda b: b.scan_id)
     presence_need = Counter((b.split, b.band, b.positive.facts["target"]) for b in ordered_list)
     choice_need = Counter((b.split, b.band, b.positive.organ) for b in ordered_list if b.organ_to_choice)
     chosen_list = []
@@ -447,12 +447,12 @@ def generate_questions(
             bundles_list.append(bundle)
     items_list = _balance(items_list, settings)
     for bundle, picked_list in _choose_simple(bundles_list):
-        items_list += [_Item(bundle.sample_uuid, bundle.split, candidate) for candidate in picked_list]
+        items_list += [_Item(bundle.scan_id, bundle.split, candidate) for candidate in picked_list]
 
     positions = _mcq_positions(items_list, seed)
     scan_to_items: dict[str, list[_Item]] = defaultdict(list)
     for item in items_list:
-        scan_to_items[item.sample_uuid].append(item)
+        scan_to_items[item.scan_id].append(item)
     return {
         scan_id: ScanQuestions(
             scene.split,
