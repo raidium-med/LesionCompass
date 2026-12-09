@@ -44,17 +44,18 @@ def sample_regions(config: Config, split_classes_list: list[str]) -> set[str]:
     return {region for task in tasks_for_sample(config, split_classes_list) for region in task.regions_list}
 
 
-def _recorded_regions(anatomy_dir: Path, scan_id: str) -> set[str] | None:
+def recorded_regions(anatomy_dir: Path, scan_id: str) -> list[str] | None:
+    """The regions the run of a scan's anatomy mask was asked for; None when the scan has no mask."""
     record_path = anatomy_dir / f"{scan_id}{REGIONS_SUFFIX}"
-    return set(json.loads(record_path.read_text())) if record_path.exists() else None
+    if not (anatomy_dir / f"{scan_id}.nii.gz").exists() or not record_path.exists():
+        return None
+    return json.loads(record_path.read_text())
 
 
 def anatomy_covers(anatomy_dir: Path, scan_id: str, regions: set[str]) -> bool:
-    """Whether the mask of a scan exists and its run was asked for all of ``regions``."""
-    if not (anatomy_dir / f"{scan_id}.nii.gz").exists():
-        return False
-    recorded = _recorded_regions(anatomy_dir, scan_id)
-    return recorded is not None and regions <= recorded
+    """Whether a scan has an anatomy mask whose run was asked for all of ``regions``."""
+    recorded = recorded_regions(anatomy_dir, scan_id)
+    return recorded is not None and regions <= set(recorded)
 
 
 def split_classes(config: Config, source_dir: Path, scan: dict) -> list[str]:

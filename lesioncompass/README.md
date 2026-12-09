@@ -77,9 +77,10 @@ voxels and affine, without its header's free text. The build takes about 10 s pe
 To write one task only, run `lesioncompass prompts` (`seg/`) or `lesioncompass vqa` (`vqa/`), with the same arguments.
 Both first place the lesions (`images/`, `lesions/`), unless a command already did it in the same `--out`, then write
 their own files and the manifest; a later `build` adds what is missing. The lesions are kept in
-`data/.lesioncompass/LIDC-IDRI/` and reused only with the same source, anatomy, settings, `--version` and
-`--link-images`; otherwise the command stops and asks for a new directory. Two commands may run at once: the second
-waits for the lesions of the first.
+`data/.lesioncompass/LIDC-IDRI/` and reused only with the same source and anatomy (their folders, each scan's labels
+and segmented regions; not their voxels), settings, package version, `--version` and `--link-images`. Otherwise, or
+after an interrupted lesion step, the command stops: delete `data/LIDC-IDRI/` or build into a new directory. Commands
+may run at once in one directory: they take turns, one step at a time.
 
 ### Lesion attributes
 

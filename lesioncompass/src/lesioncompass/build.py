@@ -1,10 +1,11 @@
 """The build: a source and its anatomy masks become a dataset in the release format (`benchmark/DATA_FORMAT.md`).
 
-Three steps. The lesion step, done once per directory, names the scans (`prompts.name_scan`), writes each scan's image
-and lesion mask, then the lesion attributes, and keeps what it found in `<out>/.lesioncompass/<dataset>/` for the
-other two. The prompt step writes the prompt masks, then decides the categories, the wordings and the short subset
-over the dataset; the question step draws the questions from the lesion records of every scan with a prompt. A step
-whose files are written is skipped. The files depend neither on the number of workers nor on the steps running
+Three steps. The lesion step, done once per directory, names each scan (`prompts.name_scan`), in parallel, writes
+each scan's image and lesion mask, then the lesion attributes, and keeps what it found in
+`<out>/.lesioncompass/<dataset>/` for the other two. The prompt step writes the prompt masks, then decides the
+categories, the wordings and the short subset over the dataset; the question step draws the questions from the lesion
+records of every scan with a prompt. A step whose files are written is skipped; each holds the directory's lock, so
+that commands running at once take turns. The files depend neither on the number of workers nor on the steps running
 together or apart.
 """
 
@@ -27,7 +28,7 @@ import nibabel as nib
 import numpy as np
 from tqdm import tqdm
 
-from lesioncompass.anatomy import anatomy_covers, read_region_to_index, sample_regions, split_classes
+from lesioncompass.anatomy import anatomy_covers, read_region_to_index, recorded_regions, sample_regions, split_classes
 from lesioncompass.config import Config, load_config, load_raw_config
 from lesioncompass.parallel import parallel_map
 from lesioncompass.prompts import name_scan
@@ -107,7 +108,8 @@ def _name_scan(
     region_to_index: dict[str, int],
     link_images: bool = False,
 ) -> ScanResult:
-    """Name one scan and write its lesion mask and its image; a scan whose anatomy mask lacks a region is skipped."""
+    """Name one scan and write its lesion mask and its image; a scan with no anatomy mask covering its regions is
+    skipped."""
     scan_id, split = scan["scan_id"], scan["split"]
     classes = split_classes(config, source_dir, scan)
     if not classes:
@@ -289,9 +291,16 @@ def _question_rows(
     return questions_list, answers_list
 
 
-def _write_jsonl(path: Path, rows_list: list[dict[str, Any]]) -> None:
+def _write_text(path: Path, text: str) -> None:
+    """Write through a temporary file, so that a file that exists is whole: a later command takes it as written."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("".join(json.dumps(row) + "\n" for row in rows_list))
+    tmp_path = path.with_name(f"{path.name}.tmp")
+    tmp_path.write_text(text)
+    tmp_path.replace(path)
+
+
+def _write_jsonl(path: Path, rows_list: list[dict[str, Any]]) -> None:
+    _write_text(path, "".join(json.dumps(row) + "\n" for row in rows_list))
 
 
 def _read_jsonl(path: Path) -> list[dict[str, Any]]:
@@ -303,8 +312,10 @@ def _sha256(path: Path) -> str:
         return hashlib.file_digest(file, "sha256").hexdigest()
 
 
-def _write_manifest(dataset_dir: Path, name: str, version: str, kept_list: list[ScanResult]) -> None:
-    """The counts per split of what the directory holds, and the SHA-256 of every file."""
+def _write_manifest(
+    dataset_dir: Path, name: str, version: str, kept_list: list[ScanResult]
+) -> dict[str, dict[str, int]]:
+    """Write the counts per split of what the directory holds, and the SHA-256 of every file; returns the counts."""
     split_to_counts: dict[str, dict[str, int]] = {}
     for split in SPLITS:
         n_scans = sum(result.split == split for result in kept_list)
@@ -320,7 +331,8 @@ def _write_manifest(dataset_dir: Path, name: str, version: str, kept_list: list[
     paths_list = sorted(p for p in dataset_dir.rglob("*") if p.is_file() and p.name != MANIFEST_FILENAME)
     files = {path.relative_to(dataset_dir).as_posix(): _sha256(path) for path in tqdm(paths_list, desc="sha256")}
     manifest = {"dataset": name, "version": version, "counts": split_to_counts, "files": files}
-    (dataset_dir / MANIFEST_FILENAME).write_text(json.dumps(manifest, indent=1) + "\n")
+    _write_text(dataset_dir / MANIFEST_FILENAME, json.dumps(manifest, indent=1) + "\n")
+    return split_to_counts
 
 
 class Build:
@@ -339,17 +351,23 @@ class Build:
 
     @contextmanager
     def _locked(self) -> Iterator[None]:
-        """Hold the directory, so that two commands running at once do not both do the lesion step."""
+        """Hold the directory, so that commands running at once in it take turns, one step at a time."""
         self.state_dir.mkdir(parents=True, exist_ok=True)
         with (self.state_dir / "lock").open("w") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             yield
 
     def _fingerprint(self) -> str:
-        """What the lesion step depends on: the source and the anatomy masks (their paths and indexes; not their
-        volumes, too long to read), the settings, the package's version, `--version` and how the images are written."""
+        """What the lesion step depends on: the source and the anatomy (their paths, each scan's labels and segmented
+        regions, the region indices; not the voxels, too long to read), the settings, the package version,
+        `--version` and how the images are written."""
         scans_list = [
-            [scan["scan_id"], scan["split"], scan_labels(self.source_dir, scan["scan_id"])]
+            [
+                scan["scan_id"],
+                scan["split"],
+                scan_labels(self.source_dir, scan["scan_id"]),
+                recorded_regions(self.anatomy_dir, scan["scan_id"]),
+            ]
             for scan in read_scans(self.source_dir)
         ]
         inputs = {
@@ -372,13 +390,16 @@ class Build:
                     lesions = pickle.load(file)
                 if lesions.fingerprint != fingerprint:
                     raise FileExistsError(
-                        f"{self.dataset_dir} was built from other inputs (source, anatomy, settings, --version or "
-                        "--link-images): build into a new directory"
+                        f"{self.dataset_dir} was built from other inputs (source, anatomy, settings, package version, "
+                        "--version or --link-images): delete it or build into a new directory"
                     )
                 logger.info(f"{self.name}: lesions read back from {state_path}")
                 return lesions
             if self.dataset_dir.exists() and any(self.dataset_dir.iterdir()):
-                raise FileExistsError(f"{self.dataset_dir} is not empty: build into a new directory")
+                raise FileExistsError(
+                    f"{self.dataset_dir} is not empty but holds no finished lesion step: delete it or build into a new "
+                    "directory"
+                )
             lesions = Lesions(fingerprint, self._name_scans())
             with state_path.with_suffix(".tmp").open("wb") as file:
                 pickle.dump(lesions, file)
@@ -402,7 +423,8 @@ class Build:
         skipped_list = [result.scan_id for result in results_list if result.skipped]
         if skipped_list:
             logger.warning(
-                f"{len(skipped_list)} scans skipped: their anatomy mask lacks a region (e.g. {skipped_list[0]})"
+                f"{len(skipped_list)} scans skipped: they have no anatomy mask covering their regions "
+                f"(e.g. {skipped_list[0]})"
             )
         kept_list = [result for result in results_list if result.prompts_list]
         anatomy = Anatomy.from_config(self.config)
@@ -412,46 +434,48 @@ class Build:
     def prompts(self, lesions: Lesions) -> None:
         """Write `seg/`: the prompt masks, then every prompt with its category, wording and short flag."""
         prompts_path = self.dataset_dir / "seg" / "prompts.jsonl"
-        if prompts_path.exists():
-            logger.info(f"{self.name}: {prompts_path} already written")
-            return
-        worker = partial(_write_prompt_masks, dataset_dir=self.dataset_dir)
-        parallel_map(worker, lesions.kept_list, workers=self.workers, desc="prompts")
-        _write_jsonl(prompts_path, _prompt_rows(lesions.kept_list))
+        with self._locked():
+            if prompts_path.exists():
+                logger.info(f"{self.name}: {prompts_path} already written")
+                return
+            worker = partial(_write_prompt_masks, dataset_dir=self.dataset_dir)
+            parallel_map(worker, lesions.kept_list, workers=self.workers, desc="prompts")
+            _write_jsonl(prompts_path, _prompt_rows(lesions.kept_list))
 
     def questions(self, lesions: Lesions) -> None:
         """Write `vqa/`: the questions drawn from the lesion records, and their answers."""
         answers_path = self.dataset_dir / "vqa" / "answers.jsonl"
-        if answers_path.exists():
-            logger.info(f"{self.name}: {answers_path} already written")
-            return
-        settings = load_settings()
-        anatomy = Anatomy.from_config(self.config)
-        scenes = build_scenes(
-            {result.scan_id: (result.split, result.records_list) for result in lesions.kept_list}, anatomy
-        )
-        allowed = set(settings.raw.get("source_structures", {}).get(self.name, []))
-        scan_to_source_labels = {
-            scan["scan_id"]: frozenset(allowed.intersection(scan_labels(self.source_dir, scan["scan_id"])))
-            for scan in read_scans(self.source_dir)
-        }
-        attach_visibility(
-            scenes,
-            self.anatomy_dir,
-            self.source_dir,
-            scan_to_source_labels,
-            self.region_to_index,
-            settings,
-            self.workers,
-        )
-        scan_to_questions = generate_questions(scenes, anatomy, settings, settings.raw["scope"][self.name])
-        questions_list, answers_list = _question_rows(scan_to_questions)
-        _write_jsonl(self.dataset_dir / "vqa" / "questions.jsonl", questions_list)
-        _write_jsonl(answers_path, answers_list)
-
-    def manifest(self, lesions: Lesions) -> None:
         with self._locked():
-            _write_manifest(self.dataset_dir, self.name, self.version, lesions.kept_list)
+            if answers_path.exists():
+                logger.info(f"{self.name}: {answers_path} already written")
+                return
+            settings = load_settings()
+            anatomy = Anatomy.from_config(self.config)
+            scenes = build_scenes(
+                {result.scan_id: (result.split, result.records_list) for result in lesions.kept_list}, anatomy
+            )
+            allowed = set(settings.raw.get("source_structures", {}).get(self.name, []))
+            scan_to_source_labels = {
+                scan["scan_id"]: frozenset(allowed.intersection(scan_labels(self.source_dir, scan["scan_id"])))
+                for scan in read_scans(self.source_dir)
+            }
+            attach_visibility(
+                scenes,
+                self.anatomy_dir,
+                self.source_dir,
+                scan_to_source_labels,
+                self.region_to_index,
+                settings,
+                self.workers,
+            )
+            scan_to_questions = generate_questions(scenes, anatomy, settings, settings.raw["scope"][self.name])
+            questions_list, answers_list = _question_rows(scan_to_questions)
+            _write_jsonl(self.dataset_dir / "vqa" / "questions.jsonl", questions_list)
+            _write_jsonl(answers_path, answers_list)
+
+    def manifest(self, lesions: Lesions) -> dict[str, dict[str, int]]:
+        with self._locked():
+            return _write_manifest(self.dataset_dir, self.name, self.version, lesions.kept_list)
 
 
 def build(
@@ -476,7 +500,6 @@ def build(
         run.prompts(lesions)
     if "vqa" in steps:
         run.questions(lesions)
-    run.manifest(lesions)
-    counts = json.loads((run.dataset_dir / MANIFEST_FILENAME).read_text())["counts"]
+    counts = run.manifest(lesions)
     logger.info(f"{run.name}: {counts} in {run.dataset_dir}")
     return run.dataset_dir
