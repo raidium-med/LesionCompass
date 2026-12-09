@@ -14,7 +14,7 @@ from scipy import ndimage
 FRAGMENT_SHARE = 0.2
 
 # One position per patient axis, in `io_orientation` numbering: 0 = right, 1 = anterior, 2 = superior.
-_AXES = {"right": 0, "anterior": 1, "superior": 2}
+_NAME_TO_AXIS = {"right": 0, "anterior": 1, "superior": 2}
 
 
 def _patient_axes(affine: np.ndarray, zooms: tuple[float, ...]) -> dict[int, tuple[int, float]]:
@@ -28,8 +28,8 @@ def _patient_axes(affine: np.ndarray, zooms: tuple[float, ...]) -> dict[int, tup
 def _fill_holes(mask: np.ndarray) -> np.ndarray:
     """`binary_fill_holes` by labelling the background once: a component off the array border is a hole."""
     background, _ = ndimage.label(~mask)
-    faces = [background.take(0, axis) for axis in range(3)] + [background.take(-1, axis) for axis in range(3)]
-    outside = np.unique(np.concatenate([face.ravel() for face in faces]))
+    faces_list = [background.take(0, axis) for axis in range(3)] + [background.take(-1, axis) for axis in range(3)]
+    outside = np.unique(np.concatenate([face.ravel() for face in faces_list]))
     return mask | ~np.isin(background, outside[outside > 0]) & (background > 0)
 
 
@@ -91,10 +91,10 @@ def measure_geometry(
     ``instances_list`` holds ``(instance id, full-volume mask, assigned regions, voxel bounding box)``,
     the box inclusive, as the record carries it.
     """
-    code_of = {region: code for code, region in enumerate(region_to_index, 1)}
+    region_to_code = {region: code for code, region in enumerate(region_to_index, 1)}
     lut = np.zeros(max(int(ts_array.max()), *region_to_index.values(), 0) + 1, np.uint8)
     for region, index in region_to_index.items():
-        lut[index] = code_of[region]
+        lut[index] = region_to_code[region]
     region_map_full = lut[ts_array]
     # Crop before combining: the NIfTI array is Fortran-ordered and the mask C-ordered, a full-volume op takes 5 s.
     in_regions = region_map_full > 0
@@ -117,22 +117,22 @@ def measure_geometry(
     part_sizes = np.bincount(parts.ravel())
     part_sizes[0] = 0
     largest_part = int(part_sizes.argmax())
-    axes = _patient_axes(affine, zooms)
-    superior_axis, superior_step = axes[_AXES["superior"]]
+    axis_to_array_step = _patient_axes(affine, zooms)
+    superior_axis, superior_step = axis_to_array_step[_NAME_TO_AXIS["superior"]]
     top_side = (superior_axis, 1 if superior_step > 0 else -1)
 
     part_to_facts: dict[int, tuple[float | None, float | None]] = {}  # part -> (max depth, highest position)
     region_to_positions: dict[str, list[np.ndarray] | None] = {}
     region_to_cut_axes: dict[str, set[int]] = {}
-    geometry: dict[int, dict[str, Any]] = {}
+    id_to_geometry: dict[int, dict[str, Any]] = {}
     for instance_id, mask_full, regions, bbox_voxel in instances_list:
         # Read inside the lesion's bounding box: one pass over the organ per lesion cost more than the EDTs.
         full = tuple(slice(lower, upper + 1) for lower, upper in bbox_voxel)
         local = tuple(slice(f.start - b.start, f.stop - b.start) for f, b in zip(full, box))
         mask = mask_full[full]
         centroid = np.argwhere(mask).mean(axis=0) + [s.start for s in local]
-        centre = tuple(int(v) for v in np.clip(np.round(centroid), 0, np.array(organ.shape) - 1))
-        part = int(parts[centre]) or int(np.bincount(parts[local][mask]).argmax())
+        center = tuple(int(v) for v in np.clip(np.round(centroid), 0, np.array(organ.shape) - 1))
+        part = int(parts[center]) or int(np.bincount(parts[local][mask]).argmax())
         # A detached TS fragment is too shallow to measure depth in: use the largest part instead.
         if part_sizes[part] < FRAGMENT_SHARE * part_sizes[largest_part]:
             part = largest_part
@@ -144,28 +144,32 @@ def measure_geometry(
                 None if top_side in part_to_cut[part] else float(heights.max()),
             )
         max_depth, top = part_to_facts[part]
-        position = {axis: centroid[array_axis] * step for axis, (array_axis, step) in axes.items()}
+        axis_to_position = {
+            axis: centroid[array_axis] * step for axis, (array_axis, step) in axis_to_array_step.items()
+        }
         record: dict[str, Any] = {
             "surface_mm": round(float(depth[local][mask].min()), 2),
-            "depth_rel": round(float(depth[centre]) / max_depth, 3) if max_depth else None,
-            "below_top_mm": round(top - position[_AXES["superior"]], 2) if top is not None else None,
+            "depth_rel": round(float(depth[center]) / max_depth, 3) if max_depth else None,
+            "below_top_mm": round(top - axis_to_position[_NAME_TO_AXIS["superior"]], 2) if top is not None else None,
         }
-        region = regions[0] if len(regions) == 1 and regions[0] in code_of else None
+        region = regions[0] if len(regions) == 1 and regions[0] in region_to_code else None
         if region is not None and region not in region_to_positions:
-            indices = np.nonzero(region_map == code_of[region])
+            indices = np.nonzero(region_map == region_to_code[region])
             region_to_positions[region] = (
-                [indices[axes[axis][0]] * axes[axis][1] for axis in range(3)] if len(indices[0]) else None
+                [indices[axis_to_array_step[axis][0]] * axis_to_array_step[axis][1] for axis in range(3)]
+                if len(indices[0])
+                else None
             )
             if len(indices[0]):
-                extent = _main_extent(region_map == code_of[region])
+                extent = _main_extent(region_map == region_to_code[region])
                 region_to_cut_axes[region] = {axis for axis, _ in _cut_sides(extent, box, ts_array.shape)}
-        region_positions = region_to_positions.get(region) if region is not None else None
-        for name, axis in _AXES.items():
-            if region_positions is None or axes[axis][0] in region_to_cut_axes.get(region, set()):
+        positions_list = region_to_positions.get(region) if region is not None else None
+        for name, axis in _NAME_TO_AXIS.items():
+            if positions_list is None or axis_to_array_step[axis][0] in region_to_cut_axes.get(region, set()):
                 record[f"q_{name}"] = record[f"offset_{name}_mm"] = None
                 continue
-            values = region_positions[axis]
-            record[f"q_{name}"] = round(float((values < position[axis]).mean()), 3)
-            record[f"offset_{name}_mm"] = round(float(position[axis] - _mid(values)), 2)
-        geometry[instance_id] = record
-    return geometry
+            values = positions_list[axis]
+            record[f"q_{name}"] = round(float((values < axis_to_position[axis]).mean()), 3)
+            record[f"offset_{name}_mm"] = round(float(axis_to_position[axis] - _mid(values)), 2)
+        id_to_geometry[instance_id] = record
+    return id_to_geometry

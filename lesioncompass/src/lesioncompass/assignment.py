@@ -80,33 +80,33 @@ def _attach_fragments(
 
     A piece under the last band's volume is speckle: it joins the instance closest to any of its voxels when that
     instance lies within its band's ``max_distance_mm``. Beyond, it stays an instance of its own, or, in a ``discard``
-    band, is left out. Returns ``(relabelled components, fragment id -> parent id)``.
+    band, is left out. Returns ``(relabeled components, fragment id -> parent id)``.
     """
     if not bands_list:
         return components, {}
     volumes = np.bincount(components.reshape(-1)) * float(np.prod(zooms[:3]))
     below_mm3 = bands_list[-1].below_mm3
-    fragment_ids = [i for i in range(1, len(volumes)) if volumes[i] < below_mm3]
-    parent_ids = [i for i in range(1, len(volumes)) if volumes[i] >= below_mm3]
-    if not fragment_ids:
+    fragment_ids_list = [i for i in range(1, len(volumes)) if volumes[i] < below_mm3]
+    parent_ids_list = [i for i in range(1, len(volumes)) if volumes[i] >= below_mm3]
+    if not fragment_ids_list:
         return components, {}
 
     bbox = _mask_bbox(components != 0)
     offset_list = tuple(box.start for box in bbox)
     cropped = components[bbox]
-    if parent_ids:
+    if parent_ids_list:
         # `indices` maps each voxel of the components' box, which holds every parent, to its nearest parent voxel.
         distances, indices = ndimage.distance_transform_edt(
-            ~np.isin(cropped, parent_ids), sampling=zooms[:3], return_indices=True
+            ~np.isin(cropped, parent_ids_list), sampling=zooms[:3], return_indices=True
         )
 
     fragment_to_parent: dict[int, int] = {}
-    relabelled = components.copy()
-    for fragment_id in fragment_ids:
+    relabeled = components.copy()
+    for fragment_id in fragment_ids_list:
         voxels = np.argwhere(cropped == fragment_id)
         band = next(band for band in bands_list if volumes[fragment_id] < band.below_mm3)
         reach = None
-        if parent_ids:
+        if parent_ids_list:
             reach_list = distances[tuple(voxels.T)]
             closest = int(reach_list.argmin())
             reach = float(reach_list[closest])
@@ -114,10 +114,10 @@ def _attach_fragments(
             seed = tuple(voxels[closest])
             nearest = tuple(int(axis[seed]) + offset for axis, offset in zip(indices, offset_list))
             fragment_to_parent[fragment_id] = int(components[nearest])
-            relabelled[components == fragment_id] = fragment_to_parent[fragment_id]
+            relabeled[components == fragment_id] = fragment_to_parent[fragment_id]
         elif band.discard:
-            relabelled[components == fragment_id] = 0
-    return relabelled, fragment_to_parent
+            relabeled[components == fragment_id] = 0
+    return relabeled, fragment_to_parent
 
 
 def assign_by_shell(
@@ -153,25 +153,27 @@ def assign_by_shell(
     n_region = int(sum(counts[index] for index in index_to_region if index < len(counts)))
     if n_region / n_shell < config.min_shell_region_fraction:
         return None
-    fractions = {region: counts[index] / n_region for index, region in index_to_region.items() if index < len(counts)}
-    ordered = sorted(fractions.items(), key=lambda pair: -pair[1])
-    if not ordered or ordered[0][1] == 0:
+    region_to_fraction = {
+        region: counts[index] / n_region for index, region in index_to_region.items() if index < len(counts)
+    }
+    ranked_list = sorted(region_to_fraction.items(), key=lambda pair: -pair[1])
+    if not ranked_list or ranked_list[0][1] == 0:
         return None
-    organ = config.region_to_organ.get(ordered[0][0], ordered[0][0])
+    organ = config.region_to_organ.get(ranked_list[0][0], ranked_list[0][0])
     partner = next(
         (
             pair
-            for pair in ordered[1:]
+            for pair in ranked_list[1:]
             if config.region_to_organ.get(pair[0], pair[0]) == organ or not config.region_to_organ
         ),
         None,
     )
-    if ordered[0][1] >= config.overlap_threshold:
+    if ranked_list[0][1] >= config.overlap_threshold:
         second = config.second_region_threshold
         if partner is None or second is None or partner[1] < second:
-            return (ordered[0][0],), "shell-single"
-    if partner is not None and ordered[0][1] + partner[1] >= config.overlap_threshold:
-        chosen = {ordered[0][0], partner[0]}
+            return (ranked_list[0][0],), "shell-single"
+    if partner is not None and ranked_list[0][1] + partner[1] >= config.overlap_threshold:
+        chosen = {ranked_list[0][0], partner[0]}
         return tuple(region for region in regions_list if region in chosen), "shell-merged"
     return None
 
@@ -204,15 +206,15 @@ def _instance_geometry(
     centroid_voxel = coords.mean(axis=1)
     lower, upper = coords.min(axis=1), coords.max(axis=1)
     core_lower, core_upper = core_coords.min(axis=1), core_coords.max(axis=1)
-    bbox_size_mm = [float((core_upper[i] - core_lower[i] + 1) * zooms[i]) for i in range(3)]
+    bbox_sizes_list = [float((core_upper[i] - core_lower[i] + 1) * zooms[i]) for i in range(3)]
     centroid_mm = affine[:3, :3] @ centroid_voxel + affine[:3, 3]
     return {
         "volume_mm3": round(core_coords.shape[1] * float(np.prod(zooms)), 3),
-        "longest_axis_mm": round(max(bbox_size_mm), 2),
+        "longest_axis_mm": round(max(bbox_sizes_list), 2),
         "centroid_voxel": [int(round(c)) for c in centroid_voxel],
         "centroid_mm": [round(float(c), 2) for c in centroid_mm],
         "bbox_voxel": [[int(lower[i]), int(upper[i])] for i in range(3)],
-        "bbox_size_mm": [round(v, 2) for v in bbox_size_mm],
+        "bbox_size_mm": [round(v, 2) for v in bbox_sizes_list],
     }
 
 
@@ -251,19 +253,19 @@ def _spacing_aware_ball(radius_mm: float, zooms: tuple[float, ...]) -> np.ndarra
     Working in millimetres rather than voxels keeps the shell comparable across voxel spacings: a
     fixed one-voxel element would reach much further through-plane on thick slices.
     """
-    half_sizes = [int(np.ceil(radius_mm / zoom)) for zoom in zooms]
-    offsets = np.ogrid[tuple(slice(-half, half + 1) for half in half_sizes)]
-    squared_mm = sum((offset * zoom) ** 2 for offset, zoom in zip(offsets, zooms))
+    half_sizes_list = [int(np.ceil(radius_mm / zoom)) for zoom in zooms]
+    offsets_list = np.ogrid[tuple(slice(-half, half + 1) for half in half_sizes_list)]
+    squared_mm = sum((offset * zoom) ** 2 for offset, zoom in zip(offsets_list, zooms))
     return squared_mm <= radius_mm**2
 
 
 class InstanceComponents(NamedTuple):
     """A class's instances: ``labels`` holds each with the speckle joined to it, ``core_labels`` the same ids before
-    the joining (the lesion alone, which its size is measured on), ``n_fragments`` the pieces each absorbed."""
+    the joining (the lesion alone, which its size is measured on), ``id_to_n_fragments`` the pieces each absorbed."""
 
     labels: np.ndarray
     core_labels: np.ndarray
-    n_fragments: Counter
+    id_to_n_fragments: Counter[int]
 
 
 def instance_components(binary_mask: np.ndarray, config: Config, zooms: tuple[float, ...]) -> InstanceComponents:
@@ -298,14 +300,14 @@ def split_label_into_regions(
     Returns ``(regions -> [(instance id, mask)], one record per instance, [(instance id, mask)] of those no region
     claims)``.
     """
-    statistics = cc3d.statistics(split.labels)
+    bboxes_list = cc3d.statistics(split.labels)["bounding_boxes"]
     index_to_region = {index: region for region, index in region_to_index.items()}
     regions_to_instances: dict[tuple[str, ...], list[tuple[int, np.ndarray]]] = {}
     records_list: list[dict[str, Any]] = []
     dropped_list: list[tuple[int, np.ndarray]] = []
     instance_id = first_instance_id
     for component_id in range(1, int(split.labels.max()) + 1):
-        bbox = statistics["bounding_boxes"][component_id]
+        bbox = bboxes_list[component_id]
         instance_crop = (split.labels[bbox] == component_id) & binary_mask[bbox]
         n_voxels = int(instance_crop.sum())
         if n_voxels == 0:
@@ -328,7 +330,7 @@ def split_label_into_regions(
                 "assigned_regions": list(regions) if regions else None,
                 "n_voxels": n_voxels,
                 **_instance_geometry(instance_crop, bbox, zooms, affine, core_crop),
-                "n_fragments_attached": int(split.n_fragments.get(component_id, 0)),
+                "n_fragments_attached": int(split.id_to_n_fragments.get(component_id, 0)),
                 "overlap_total": round(sum(region_to_overlap.values()), 4),
                 "overlaps": {region: round(overlap, 4) for region, overlap in region_to_overlap.items()},
             }
@@ -361,7 +363,7 @@ def records_without_regions(
                 "annotated_localization": localization,
                 "n_voxels": int(instance_crop.sum()),
                 **_instance_geometry(instance_crop, bbox, zooms, affine, core_crop),
-                "n_fragments_attached": int(split.n_fragments.get(object_idx, 0)),
+                "n_fragments_attached": int(split.id_to_n_fragments.get(object_idx, 0)),
                 "overlap_total": 0.0,
                 "overlaps": {},
             }

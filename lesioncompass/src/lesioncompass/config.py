@@ -204,9 +204,11 @@ class Config:
     def split_classes(self, labels_list: list[str]) -> list[str]:
         """The lesion classes among a scan's labels, in the order they are split in, which numbers the lesions: those
         `lesion_classes` lists first, in its order, then the others in alphabetical order."""
-        order = [label.lower() for label in self.lesion_classes_list]
-        classes = [label for label in labels_list if self.should_split(label)]
-        return sorted(classes, key=lambda c: (order.index(c.lower()) if c.lower() in order else len(order), c))
+        order_list = [label.lower() for label in self.lesion_classes_list]
+        classes_list = [label for label in labels_list if self.should_split(label)]
+        return sorted(
+            classes_list, key=lambda c: (order_list.index(c.lower()) if c.lower() in order_list else len(order_list), c)
+        )
 
 
 def merge_configs(base: dict[str, Any], overlay: dict[str, Any]) -> dict[str, Any]:
@@ -221,29 +223,31 @@ def merge_configs(base: dict[str, Any], overlay: dict[str, Any]) -> dict[str, An
     return merged
 
 
-def _resolve_regions(where: str, spec: dict[str, Any], region_groups: dict[str, list[str]]) -> list[str]:
+def _resolve_regions(where: str, spec: dict[str, Any], group_to_regions: dict[str, list[str]]) -> list[str]:
     """The regions a task or a grouping names directly, by group, or both: deduplicated, in order."""
-    regions: dict[str, None] = {}
-    for group in spec.get("region_groups") or []:
-        if group not in region_groups:
-            raise ValueError(f"{where}: unknown region group {group!r}; defined groups are {sorted(region_groups)}")
-        regions.update(dict.fromkeys(region_groups[group]))
-    regions.update(dict.fromkeys(spec.get("regions") or []))
-    if not regions:
+    groups_list = spec.get("region_groups") or []
+    unknown_list = [group for group in groups_list if group not in group_to_regions]
+    if unknown_list:
+        raise ValueError(
+            f"{where}: unknown region groups {unknown_list}; defined groups are {sorted(group_to_regions)}"
+        )
+    grouped_list = [region for group in groups_list for region in group_to_regions[group]]
+    regions_list = list(dict.fromkeys([*grouped_list, *(spec.get("regions") or [])]))
+    if not regions_list:
         raise ValueError(f"{where} selects no region")
-    return list(regions)
+    return regions_list
 
 
-def _parse_tasks(specs_list: list[dict[str, Any]], region_groups: dict[str, list[str]]) -> list[TaskConfig]:
+def _parse_tasks(specs_list: list[dict[str, Any]], group_to_regions: dict[str, list[str]]) -> list[TaskConfig]:
     tasks_list = []
     for spec in specs_list:
         where = f"task {spec.get('name')!r}"
         _check_keys(where, spec, TASK_KEYS)
         gate = GateConfig(**spec["run_if"]) if spec.get("run_if") else None
-        tasks_list.append(TaskConfig(spec["name"], _resolve_regions(where, spec, region_groups), gate))
-    task_names = [task.name for task in tasks_list]
+        tasks_list.append(TaskConfig(spec["name"], _resolve_regions(where, spec, group_to_regions), gate))
+    task_names_list = [task.name for task in tasks_list]
     for position, task in enumerate(tasks_list):
-        if task.gate and task.gate.task not in task_names[:position]:
+        if task.gate and task.gate.task not in task_names_list[:position]:
             raise ValueError(f"Task {task.name} is gated on {task.gate.task}, which does not run before it")
     return tasks_list
 
@@ -260,7 +264,7 @@ def _parse_groupings(
     raw: dict[str, Any] | None,
     tasks_list: list[TaskConfig],
     label_rules_list: list[LabelRule],
-    region_groups: dict[str, list[str]],
+    group_to_regions: dict[str, list[str]],
 ) -> dict[str, list[Grouping]]:
     """`groupings`, keyed by profile name. A region no task segments is refused: it would cover nothing."""
     known = {region for task in tasks_list for region in task.regions_list}
@@ -270,7 +274,7 @@ def _parse_groupings(
         _check_profile("groupings", profile_name)
         for entry in entries_list:
             _check_keys(f"groupings.{profile_name} entry {entry.get('phrase')!r}", entry, GROUPING_KEYS)
-            regions_list = _resolve_regions(f"grouping {entry.get('phrase')!r}", entry, region_groups)
+            regions_list = _resolve_regions(f"grouping {entry.get('phrase')!r}", entry, group_to_regions)
             unknown_list = sorted(set(regions_list) - known)
             if unknown_list:
                 raise ValueError(f"grouping {entry.get('phrase')!r} names regions no task segments: {unknown_list}")
@@ -324,7 +328,7 @@ def _parse_relative_terms(raw: dict[str, Any] | None) -> dict[str, dict[str, dic
     return profile_to_terms
 
 
-def _parse_label_rules(raw: dict[str, Any], region_groups: dict[str, list[str]]) -> list[LabelRule]:
+def _parse_label_rules(raw: dict[str, Any], group_to_regions: dict[str, list[str]]) -> list[LabelRule]:
     """The rules, with the overlay's `label_aliases` joined to the rule of the class each alias stands for."""
     for position, spec in enumerate(raw.get("label_rules") or []):
         _check_keys(f"label_rules[{position}]", spec, LABEL_RULE_KEYS)
@@ -332,37 +336,41 @@ def _parse_label_rules(raw: dict[str, Any], region_groups: dict[str, list[str]])
     label_rules_list = [
         LabelRule(
             labels_list=list(spec["labels"]),
-            tasks_list=_parse_tasks(spec["tasks"], region_groups),
+            tasks_list=_parse_tasks(spec["tasks"], group_to_regions),
             profile=spec.get("profile"),
             overrides={key: _optional_float(spec[key]) for key in ("relaxed_overlap_threshold",) if key in spec},
         )
         for spec in (raw.get("label_rules") or [])
     ]
-    claimed: dict[str, int] = {}
+    label_to_rule_index: dict[str, int] = {}
     for position, rule in enumerate(label_rules_list):
         for label in rule.labels_list:
-            if label.lower() in claimed:
-                raise ValueError(f"Label {label!r} is claimed by two rules ({claimed[label.lower()]} and {position})")
-            claimed[label.lower()] = position
+            if label.lower() in label_to_rule_index:
+                raise ValueError(
+                    f"Label {label!r} is claimed by two rules ({label_to_rule_index[label.lower()]} and {position})"
+                )
+            label_to_rule_index[label.lower()] = position
     for alias, label in (raw.get("label_aliases") or {}).items():
-        if str(label).lower() not in claimed:
+        if str(label).lower() not in label_to_rule_index:
             raise ValueError(f"label_aliases: {alias!r} -> {label!r}, which no rule claims")
-        if str(alias).lower() in claimed:
-            raise ValueError(f"label_aliases: {alias!r} already belongs to rule {claimed[str(alias).lower()]}")
-        position = claimed[str(label).lower()]
+        if str(alias).lower() in label_to_rule_index:
+            raise ValueError(
+                f"label_aliases: {alias!r} already belongs to rule {label_to_rule_index[str(alias).lower()]}"
+            )
+        position = label_to_rule_index[str(label).lower()]
         label_rules_list[position].labels_list.append(str(alias))
-        claimed[str(alias).lower()] = position
+        label_to_rule_index[str(alias).lower()] = position
     return label_rules_list
 
 
 def _parse_localizations(
-    raw: dict[str, Any], region_groups: dict[str, list[str]]
+    raw: dict[str, Any], group_to_regions: dict[str, list[str]]
 ) -> tuple[dict[str, dict[str, Any]], dict[str, str]]:
     localization_to_spec = {name: dict(spec or {}) for name, spec in (raw.get("localizations") or {}).items()}
     for name, spec in localization_to_spec.items():
         _check_keys(f"localizations.{name}", spec, LOCALIZATION_KEYS)
         _check_profile(f"localizations.{name}", spec.get("profile"))
-        if spec.get("region_group") and spec["region_group"] not in region_groups:
+        if spec.get("region_group") and spec["region_group"] not in group_to_regions:
             raise ValueError(f"localizations.{name}: unknown region group {spec['region_group']!r}")
         if spec.get("scope") not in (None, *SCOPES):
             raise ValueError(f"localizations.{name} has scope {spec['scope']!r}; known: {list(SCOPES)}")
@@ -377,14 +385,14 @@ def _parse_localizations(
 
 def parse_config(raw: dict[str, Any]) -> Config:
     _check_keys("the config", raw, CONFIG_KEYS)
-    region_groups = {name: list(regions) for name, regions in (raw.get("region_groups") or {}).items()}
-    tasks_list = _parse_tasks(raw["tasks"], region_groups)
-    label_rules_list = _parse_label_rules(raw, region_groups)
-    localization_to_spec, label_to_localization = _parse_localizations(raw, region_groups)
+    group_to_regions = {name: list(regions) for name, regions in (raw.get("region_groups") or {}).items()}
+    tasks_list = _parse_tasks(raw["tasks"], group_to_regions)
+    label_rules_list = _parse_label_rules(raw, group_to_regions)
+    localization_to_spec, label_to_localization = _parse_localizations(raw, group_to_regions)
 
-    finding = raw["finding"]
-    if isinstance(finding, str):
-        finding = [finding, f"{finding}s"]
+    finding_list = raw["finding"]
+    if isinstance(finding_list, str):
+        finding_list = [finding_list, f"{finding_list}s"]
     separation = _section(raw, "measured_separation", {"min_mm"})
     spread = _section(raw, "spread_lesions", {"min_regions", "min_overlap", "min_cover"})
     dropped = _section(raw, "dropped_lesions", {"max_distance_mm"})
@@ -393,15 +401,15 @@ def parse_config(raw: dict[str, Any]) -> Config:
     vocabulary = {
         "region_to_phrases": region_to_phrases,
         "size_nouns_list": [SizeNoun(**band) for band in (raw.get("size_nouns") or [])],
-        "finding_singular": finding[0],
-        "finding_plural": finding[1],
+        "finding_singular": finding_list[0],
+        "finding_plural": finding_list[1],
         "measurement_rounding_mm": raw.get("measurement_rounding_mm"),
         "separation_min_mm": separation.get("min_mm"),
         "spread_min_regions": spread.get("min_regions"),
         "spread_min_overlap": spread.get("min_overlap"),
         "spread_min_cover": spread.get("min_cover"),
     }
-    profile_to_groupings = _parse_groupings(raw.get("groupings"), tasks_list, label_rules_list, region_groups)
+    profile_to_groupings = _parse_groupings(raw.get("groupings"), tasks_list, label_rules_list, group_to_regions)
     profile_to_terms = _parse_relative_terms(raw.get("relative_terms"))
     name_to_profile = {
         name: build_profile(
@@ -412,7 +420,7 @@ def parse_config(raw: dict[str, Any]) -> Config:
     region_to_organ: dict[str, str] = {}
     for spec in localization_to_spec.values():
         if spec.get("profile") and spec.get("region_group"):
-            region_to_organ.update(dict.fromkeys(region_groups.get(spec["region_group"], []), spec["profile"]))
+            region_to_organ.update(dict.fromkeys(group_to_regions.get(spec["region_group"], []), spec["profile"]))
     for rule in label_rules_list:
         if rule.profile:
             region_to_organ.update(
@@ -430,7 +438,7 @@ def parse_config(raw: dict[str, Any]) -> Config:
         region_to_phrases=region_to_phrases,
         name_to_profile=name_to_profile,
         localization_to_spec=localization_to_spec,
-        region_groups=region_groups,
+        region_groups=group_to_regions,
         region_to_organ=region_to_organ,
         shell_mm=float(raw["shell_mm"]),
         min_shell_region_fraction=float(raw["min_shell_region_fraction"]),
