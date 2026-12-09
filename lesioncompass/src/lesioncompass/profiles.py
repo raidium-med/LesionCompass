@@ -1,12 +1,8 @@
-"""Per-anatomy behaviour: which tolerances, which words.
+"""Per-anatomy behaviour: which words, and which relaxed floor.
 
-A label rule names a profile, which carries the anatomy's wording and its default tolerances. Thresholds belong here
-for the same reason the wording does: both follow from what is known of an anatomy. A class naming its organ restricts
-the candidates to that organ's regions, so a low relaxed floor cannot make the cascade wander; a bare `lesion` scored
-against every region has no such prior.
-
-`AnatomyProfile` is the generic behaviour: one label per region set, no variants, shared thresholds. A subclass opts
-into each wording family.
+A label rule or a localisation names a profile, which carries the anatomy's wording and its relaxed floor: a class
+naming its organ restricts the candidates to that organ's regions, so a low floor cannot make the cascade wander.
+`AnatomyProfile` is the generic behaviour, one label per region set; a subclass opts into each wording family.
 """
 
 import math
@@ -25,12 +21,7 @@ class PromptVariant:
 
 @dataclass(frozen=True)
 class AggregatePrompt:
-    """One coarse wording, with what it covers.
-
-    Carries `regions_list` and `scope` where `PromptVariant` does not, because a fine label covers
-    the region set the cascade assigned -- which its caller already holds -- while an aggregate has
-    to say which groups it swept together.
-    """
+    """One coarse wording, with the regions it covers and the scope its phrase names."""
 
     label: str
     regions_list: list[str]
@@ -41,13 +32,7 @@ class AggregatePrompt:
 
 
 def region_phrases_in(region_to_phrases: dict[str, list[str]], region: str) -> list[str]:
-    """Every attested wording of a region, most frequent first; never empty.
-
-    A region absent from the map falls back to its TotalSegmentator class name with the underscores
-    blanked. That fallback is a *name*, not a wording anyone writes -- the corpus uses "lung upper
-    lobe right" zero times -- which is why it is the single entry a region gets and never the base
-    of further variants: there is nothing it could be a variant of.
-    """
+    """Every attested wording of a region, most frequent first; else its TotalSegmentator name, underscores blanked."""
     return region_to_phrases.get(region) or [region.replace("_", " ")]
 
 
@@ -55,8 +40,8 @@ def region_phrases_in(region_to_phrases: dict[str, list[str]], region: str) -> l
 class Grouping:
     """A named union of regions, declared in the config: "the right posterior section of the liver".
 
-    ``phrases_list`` holds its attested wordings, the first leading; ``scope`` is declared, as for
-    the built-in aggregates, because it names what the phrase asks for, not what a sample carries.
+    ``phrases_list`` holds its wordings, the first leading; ``scope`` is what the phrase names, not what a sample
+    carries.
     """
 
     phrases_list: list[str]
@@ -68,7 +53,7 @@ class Grouping:
 class RelativeTerm:
     """One relative term of a profile: a measure, a cut with an undecided band around it, a word per side.
 
-    - ``measure``: a geometry field (`relative.py`), or a function of the geometry and the regions.
+    - ``measure``: a geometry field (`geometry.py`), or a function of the geometry and the regions.
     - ``cut`` / ``band``: a number, or a ``"<section>.<key>"`` path into the profile's `relative_terms`.
     - ``below`` / ``above``: the word on each side of the cut, or a function of the regions; ``None``
       for a side without one (the lesion then clearly lacks the term).
@@ -131,18 +116,8 @@ def _threshold(value: float | str, thresholds: dict[str, dict[str, float]]) -> f
 
 @dataclass
 class SizeNoun:
-    """A finding noun and the size band it applies to, in millimetres.
-
-    Radiologists rarely write "lesion": they name the finding by its size, and the boundary is
-    sharp enough to derive. Over the 740 RexGrounding-CT findings carrying a measurement,
-    "nodule" never exceeds 27 mm (median 5) while "mass" sits at a median of 46 -- hence the two
-    bands declared in `size_nouns`, whose only job is to keep that boundary a config value rather
-    than an `if size < 30` buried in the naming code.
-
-    Bands are half-open (``min_mm <= size < max_mm``) so they tile without gap or overlap, and
-    ``max_mm: None`` is the open-ended last one. See `AnatomyProfile.finding_nouns` for the
-    conservative rule that applies them: every lesion of a group must fall in the same band.
-    """
+    """A finding noun and its size band in millimetres (`size_nouns`): half-open, ``min_mm <= size < max_mm``,
+    ``max_mm: None`` for the open-ended last one."""
 
     noun: str
     plural: str
@@ -203,12 +178,8 @@ class AnatomyProfile:
         return region_phrases_in(self.region_to_phrases, region)
 
     def _further_wordings(self, regions: tuple[str, ...]) -> list[list[str]]:
-        """The wordings past the first, one phrase list per wording.
-
-        A rank is emitted only when *every* region of the group has a wording at it. Mixing
-        "right upper lobe" with "lower lobe of the right lung" in one phrase is a form nobody
-        writes, and `join_regions` factorises a shared head such a mix would not have.
-        """
+        """The wordings past the first, one phrase list per rank that every region of the group has: "right upper
+        lobe" and "lower lobe of the right lung" are never mixed in one phrase."""
         per_region_list = [self.region_phrases(region) for region in regions]
         depth = min(len(phrases_list) for phrases_list in per_region_list)
         return [[phrases_list[rank] for phrases_list in per_region_list] for rank in range(1, depth)]
@@ -242,12 +213,7 @@ class AnatomyProfile:
     def prompt_variants(
         self, regions: tuple[str, ...], sizes_mm: list[float | None], merged_phrase: str | None
     ) -> list[PromptVariant]:
-        """Every wording emitted for one region group; each becomes a label of its own.
-
-        Every attested wording is `basic`, the first no differently from the rest: they are plain
-        forms of the same region set, and separating them would let a consumer believe they differ
-        in kind. Which one leads is a frequency fact about the corpus, not a fact about the label.
-        """
+        """Every wording emitted for one region group, each a label of its own; every attested wording is `basic`."""
         n_instances = len(sizes_mm)
         canonical = self._canonical_phrase(regions, merged_phrase)
         variants_list: list[PromptVariant] = []
@@ -264,8 +230,7 @@ class AnatomyProfile:
                 # A group named from its annotation is the whole organ: its adjective form says so.
                 variants_list.append(PromptVariant(f"{self.organ_adjective} {noun}", "noun_final"))
             if self.emits_aggregates and n_instances >= self.multiple_from:
-                # `noun`, not the generic plural: the size band is exactly what "multiple nodules"
-                # says over "multiple lesions", and `finding_nouns` already returns it pluralised.
+                # the noun as `finding_nouns` pluralised it: "multiple nodules" also says the size band
                 variants_list.append(PromptVariant(f"multiple {noun} in {canonical}", "multiple"))
         return variants_list
 
@@ -442,8 +407,8 @@ class AnatomyProfile:
 
         A lesion is spread when at least ``spread_min_regions`` regions each hold ``spread_min_overlap``
         of it: the cascade, which names at most two regions, would leave part of it out. It is named
-        instead by the smallest declared grouping holding ``spread_min_cover`` of it (a lobe, else the
-        liver). Without a fitting grouping, the cascade's regions stand.
+        instead by the smallest declared grouping holding ``spread_min_cover`` of it; without one, the
+        cascade's regions stand.
         """
         if sum(overlap >= self.spread_min_overlap for overlap in region_to_overlap.values()) < self.spread_min_regions:
             return None
@@ -467,12 +432,9 @@ class AnatomyProfile:
     def _declared_aggregates(
         self, regions_to_sizes: dict[tuple[str, ...], list[float | None]], extra_sizes: list[float | None]
     ) -> list[AggregatePrompt]:
-        """One aggregate per config grouping that covers at least one group of this sample.
-
-        Same coverage rule as the built-in forms: a group counts when all its regions are among the
-        grouping's, so a lesion straddling segments 6 and 7 belongs to the right posterior section
-        and one straddling 5 and 6 belongs to neither section -- but to the right lobe.
-        """
+        """One aggregate per config grouping that covers at least one group of this sample: a group whose regions all
+        are the grouping's, so a lesion over segments 6 and 7 is in the right posterior section, one over 5 and 6 in
+        neither section but in the right lobe."""
         prompts_list: list[AggregatePrompt] = []
         for grouping in self.groupings_list:
             covered = set(grouping.regions_list)
@@ -526,12 +488,7 @@ class AnatomyProfile:
         def add(
             phrase: str, regions_list: list[str], scope: str, wording: str, sided: bool = False, side: str | None = None
         ) -> None:
-            """``scope`` is declared, not derived from what this sample happens to carry.
-
-            Deriving it made "both upper lobes" an `organ` prompt on a sample whose lesions were all
-            in the upper lobes -- true of that mask, but the phrase still names a part, and the eval
-            slices by what the prompt asks for. The liver's `groupings` declare theirs the same way.
-            """
+            """One aggregate per noun; ``scope`` is what the phrase names, not what this sample happens to carry."""
             sided = sided or wording == "bilateral"
             sizes_list = sizes_within(regions_list) + ([] if sided else extra_sizes)
             if not sizes_list:
@@ -542,8 +499,6 @@ class AnatomyProfile:
             for noun in self.finding_nouns(sizes_list, len(sizes_list)):
                 prompts_list.append(AggregatePrompt(f"{noun} in {phrase}", regions_list, scope, wording, sided, side))
 
-        # The organ alone, no laterality: 171 of the corpus's lung findings name the organ that way,
-        # and it is the one coarse form the side and "both" prompts do not already cover.
         if self.emits_aggregates and self.organ and self.emits_organ_phrase:
             add(f"the {self.organ}", all_regions_list, "organ", "basic")
         if self.organ_adjective:
@@ -576,12 +531,7 @@ def _words_in(name: str) -> list[str]:
 
 
 def _side_of(region: str) -> str | None:
-    """The side a region name carries, wherever the name puts it.
-
-    Read as a word rather than a suffix: TotalSegmentator suffixes it on the lobes and kidneys but
-    infixes it elsewhere (`rib_left_5`). A further descriptor -- upper and lower, anterior and
-    posterior -- is another word set here, not another parser.
-    """
+    """The side a region name carries, as a word wherever the name puts it: `lung_upper_lobe_left`, `rib_left_5`."""
     return next((word for word in _words_in(region) if word in SIDE_WORDS), None)
 
 
@@ -614,12 +564,9 @@ def _medial_q(geometry: dict[str, Any], regions: tuple[str, ...]) -> float | Non
 
 
 def _by_kind(regions: dict[str, Any], organ: str) -> dict[str, list[str]]:
-    """Group regions by what they are once the organ and the side are taken out of the name.
+    """Group regions by what they are once the organ and the side are taken out of the name, as `_side_of` reads it.
 
-    The counterpart of `_side_of`, and it has to read names the same way: the two upper lobes are
-    one kind whether the side is suffixed or infixed. A region left with nothing -- `kidney_left`
-    is its organ and a side and no more -- is not a kind and is dropped: pairing it would claim
-    "both" of a structure that has no parts, and the organ-level `both kidneys` already says it.
+    A region left with nothing, as `kidney_left`, is no kind: the organ-level "both kidneys" already pairs it.
     """
     organ_words = set(_words_in(organ))
     kind_to_regions: dict[str, list[str]] = {}
@@ -644,11 +591,8 @@ PREPOSITIONS = frozenset({"of", "in", "at", "on"})
 
 
 def _pluralise_head(words_list: list[str]) -> str:
-    """Pluralise the head noun of a phrase: the last word before a preposition, else the last word.
-
-    "upper lobe" -> "upper lobes", but "lobe of the right lung" -> "lobes of the right lung". The
-    head is not at a fixed position, which is why the position is derived rather than assumed.
-    """
+    """Pluralise the head noun of a phrase, the last word before a preposition, else the last word: "upper lobes",
+    "lobes of the right lung"."""
     head_index = len(words_list) - 1
     for index, word in enumerate(words_list):
         if word in PREPOSITIONS and index:
@@ -667,14 +611,8 @@ def _pluralise(word: str) -> str:
 
 @dataclass
 class LungProfile(AnatomyProfile):
-    """Pulmonary lobes, named as reports name them.
-
-    Over the 4321 RexGrounding-CT findings that name a lobe, "right upper lobe" appears 2200 times,
-    "upper lobe of the right lung" 827, and TotalSegmentator's "lung upper lobe right" never.
-
-    The noun-final form is "pulmonary nodule" (172 occurrences), not "left lung nodule", which the
-    corpus uses once in 7180 findings -- laterality goes in a prepositional phrase.
-    """
+    """Pulmonary lobes, named as reports name them; the noun-final form is "pulmonary nodule" (172 ReXGroundingCT
+    findings), not "left lung nodule" (one in 7180)."""
 
     name: str = "lung"
     organ: str | None = "lung"
@@ -793,10 +731,7 @@ class LiverProfile(AnatomyProfile):
 
 @dataclass
 class SolidOrganProfile(AnatomyProfile):
-    """An abdominal organ TotalSegmentator segments whole: the region, the measurement, nothing finer.
-
-    TotalSegmentator has no sub-part (pancreatic head, renal pole), so none is named.
-    """
+    """An abdominal organ TotalSegmentator segments whole, with no sub-part: the region and the measurement."""
 
     emits_size_measurement: bool = True
 

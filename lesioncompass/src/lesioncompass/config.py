@@ -42,11 +42,8 @@ class GateConfig:
 
 @dataclass(frozen=True)
 class FragmentBand:
-    """Annotation speckle under ``below_mm3`` joins the nearest instance within ``max_distance_mm``.
-
-    Beyond it the piece stays an instance of its own, or, with ``discard``, is left out: a piece too small to be a
-    lesion, alone, is a stray mark.
-    """
+    """Speckle under ``below_mm3`` joins the nearest instance within ``max_distance_mm``; beyond, it stays an instance
+    of its own, or is left out with ``discard``."""
 
     below_mm3: float
     max_distance_mm: float
@@ -78,12 +75,10 @@ class TaskConfig:
 
 @dataclass
 class LabelRule:
-    """What a specific set of classes is assigned against, and how its prompts are worded.
+    """What a specific set of classes is assigned against, and the profile (`profiles`) that words its prompts.
 
-    ``overrides`` holds only the keys the rule actually sets, so "absent" and "set to null" stay distinguishable:
-    ``relaxed_overlap_threshold: null`` disables the tier, which is not the same as inheriting the shared value.
-    ``profile`` names the anatomy the class belongs to (`profiles`), which carries its wording and its default
-    tolerances.
+    ``overrides`` holds only the keys the rule sets: ``relaxed_overlap_threshold: null`` disables the tier, which
+    inheriting the shared value would not.
     """
 
     labels_list: list[str]

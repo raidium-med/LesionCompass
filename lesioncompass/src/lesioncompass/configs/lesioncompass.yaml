@@ -136,7 +136,8 @@ relative_terms:
     position: {margin_mm: 10.0}
 
 # How reports write a region, where TotalSegmentator's name differs. With several wordings, each gives a prompt under
-# a profile that asks for them, and the first names the region everywhere else.
+# a profile that asks for them, and the first names the region everywhere else: most frequent first ("right upper
+# lobe" 2200 times in the 4321 ReXGroundingCT findings naming a lobe, "upper lobe of the right lung" 827).
 region_phrases:
   kidney_left: left kidney
   kidney_right: right kidney

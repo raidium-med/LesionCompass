@@ -1,15 +1,9 @@
 """The prompts of one scan: its lesions placed and measured, then named.
 
-Two passes per lesion class, and the boundary between them is the point:
-
-    derive_instances   a mask becomes `Instance` objects -- geometry, regions or phrase, profile. Reads the
-                       lesion mask and the anatomy mask; names nothing.
-    name_instances     those instances become prompts. Reads neither mask; sees only what pass 1 measured.
-
-No prompt is decided before every lesion of the class is known, which is what an aggregate needs: "lesions in both
-lower lobes" exists only because pass 2 sees the left and the right lesion at once.
-
-`name_scan` runs both passes over each lesion class of a scan, in the order the scan lists them.
+Two passes per lesion class. `derive_instances` turns the masks into `Instance` objects (regions or phrase, geometry,
+profile) and names nothing; `name_instances` names them and reads no mask. No prompt is decided before every lesion of
+the class is known, which is what an aggregate needs: "lesions in both lower lobes" exists only because pass 2 sees the
+left and the right lesion at once.
 """
 
 import logging
@@ -37,17 +31,11 @@ logger = logging.getLogger(__name__)
 
 @dataclass
 class Instance:
-    """One lesion of one source class, and all that is known of it before it is named.
+    """One lesion of one source class, and all that pass 2 knows of it.
 
-    The intermediate between the two passes: pass 2 sees nothing else -- no lesion mask, no anatomy mask,
-    no cascade.
-
-    ``regions`` is the cascade's answer, ``None`` when nothing claimed it. ``phrase`` is set *instead*
-    when the source names the lesion's organ and TotalSegmentator has nothing finer to say; the two are
-    exclusive.
-    ``spread`` is the grouping a lesion too widely spread for the cascade is named by; ``regions``
-    then holds the grouping's, so the aggregates cover it by the usual rule. ``dropped``: no region
-    claimed it and the cascade dropped it; it only reaches the organ-wide prompts (`_aggregate_labels`).
+    ``regions`` is the cascade's answer, ``None`` when nothing claimed it; ``phrase`` is set instead when the source
+    names the lesion's organ and TotalSegmentator has nothing finer. A ``spread`` lesion is named by a grouping, whose
+    regions ``regions`` then holds. A ``dropped`` lesion reaches only the organ-wide prompts.
     """
 
     instance_id: int
@@ -227,11 +215,8 @@ def derive_instances(  # noqa: C901
 
 @dataclass(frozen=True)
 class _Place:
-    """Where a group of lesions is, as its labels record it.
-
-    ``regions`` are the cascade's (``None`` for a place named by its phrase alone); ``phrase`` names
-    the group instead of its regions -- a localisation named from its phrase.
-    """
+    """Where a group of lesions is: its organ, the cascade's regions (``None`` for a place named by its phrase alone),
+    the scope its prompts name, and the phrase naming it instead of its regions."""
 
     organ: str
     regions: tuple[str, ...] | None

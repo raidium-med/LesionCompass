@@ -2,10 +2,6 @@
 
 Pure computation on arrays, like `assignment`. The numbers are measured once per lesion and stored
 in its record; which words they earn is the profile's call (`AnatomyProfile.relative_words`).
-
-The organ is the union of the candidate regions **and** of the class's lesions, holes filled:
-TotalSegmentator carves a tumour out of the parenchyma, and a lesion must not make its own surface.
-Positions are read on patient axes (right, anterior, superior) whatever the storage orientation.
 """
 
 from typing import Any
@@ -70,8 +66,9 @@ def measure_geometry(
 ) -> dict[int, dict[str, Any]]:
     """Where each lesion sits in its organ and in its region, as ``{instance id: geometry}``.
 
-    The organ is the candidate regions plus the class's lesions, holes filled. A distance transform of
-    it gives depths and distances to its surface. Positions are read on patient axes.
+    The organ is the candidate regions plus the class's lesions, holes filled: TotalSegmentator carves a tumour out
+    of the parenchyma, and a lesion must not make its own surface. A distance transform of it gives depths and
+    distances to its surface. Positions are read on patient axes, whatever the storage orientation.
 
     Each geometry holds, distances in mm:
 

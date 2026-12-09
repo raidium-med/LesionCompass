@@ -78,17 +78,9 @@ def _attach_fragments(
 ) -> tuple[np.ndarray, dict[int, int]]:
     """Relabel speckle-sized components with the id of the nearest real instance within reach.
 
-    Annotation speckle -- pieces of a few voxels sitting off a lesion -- would each become an
-    instance of its own, which both inflates the instance count and pluralises the prompts
-    ("lesions in ..." for one mass plus ten specks).
-
-    A piece under the last band's volume is speckle. It joins the instance closest to any of its
-    voxels (centre to centre) when that instance lies within its band's ``max_distance_mm``. Beyond,
-    it stays an instance of its own -- a piece that size may be a small lesion drawn on purpose -- or,
-    in a ``discard`` band, is left out: a piece too small to be a lesion, alone, is a stray mark.
-    Without any instance in the mask, every piece is beyond reach.
-
-    Returns ``(relabelled components, fragment id -> parent id)``.
+    A piece under the last band's volume is speckle: it joins the instance closest to any of its voxels when that
+    instance lies within its band's ``max_distance_mm``. Beyond, it stays an instance of its own, or, in a ``discard``
+    band, is left out. Returns ``(relabelled components, fragment id -> parent id)``.
     """
     if not bands_list:
         return components, {}
@@ -137,17 +129,11 @@ def assign_by_shell(
     regions_list: list[str],
     config: Config,
 ) -> tuple[tuple[str, ...], str] | None:
-    """Assign an instance by the tissue it abuts, when none of it sits inside a region.
+    """The shell tier: the first two rules of the cascade on the region voxels of the instance's ``shell_mm`` shell.
 
-    Overlap divides by the *instance*, which suits an organ that contains its lesion. It fails on a
-    large mass: the mass replaces the parenchyma it grew in, TotalSegmentator labels almost none of
-    it, and the measure collapses -- a 45 mm lung mass on the oblique fissure came out at 2.6% total
-    overlap, beyond the reach of any threshold. What the lesion *abuts* is the telling quantity.
-
-    Fractions are normalised over the shell's *region* voxels: a shell also touches mediastinum,
-    chest wall or bowel, none of which says where the lesion grew. A shell holding less than
-    ``min_shell_region_fraction`` of candidate tissue leaves the instance unassigned rather than
-    guessing.
+    The shares are of the shell's region voxels only: a shell also touches mediastinum, chest wall or bowel, none of
+    which says where the lesion grew. A shell holding less than ``min_shell_region_fraction`` of candidate tissue
+    names nothing.
     """
     if config.shell_mm <= 0:
         return None
@@ -209,12 +195,8 @@ def _instance_geometry(
 ) -> dict[str, Any]:
     """Size and position of an instance, in voxels and in millimetres.
 
-    Recorded so that a later prompt variant can talk about how big a lesion is or where it sits
-    without re-reading the volumes -- regenerating this would mean re-running the whole pipeline.
-
-    The size (``volume_mm3``, ``bbox_size_mm``, ``longest_axis_mm``) is the lesion's own, ``core_crop``,
-    without the speckle `_attach_fragments` joined to it: a speck 9 mm off a 4 mm lesion is part of
-    its mask, not of its size. The box and the centroid cover the whole mask, which they crop.
+    The size is the lesion's own, ``core_crop``, without the speckle `_attach_fragments` joined to it: a speck 9 mm
+    off a 4 mm lesion is part of its mask, not of its size. The box and the centroid cover the whole mask.
     """
     origin = np.array([s.start for s in bbox]).reshape(3, 1)
     coords = np.array(np.where(instance_crop)) + origin
@@ -276,13 +258,8 @@ def _spacing_aware_ball(radius_mm: float, zooms: tuple[float, ...]) -> np.ndarra
 
 
 class InstanceComponents(NamedTuple):
-    """A binary mask's instances as `instance_components` finds them.
-
-    ``labels`` holds each instance with the speckle joined to it; ``core_labels`` the same ids before
-    the joining, so ``core_labels == id`` is the lesion alone, which its size is measured on (an
-    instance keeps its id, a joined piece's id is absent from ``labels``). ``n_fragments`` counts the
-    pieces each instance absorbed.
-    """
+    """A class's instances: ``labels`` holds each with the speckle joined to it, ``core_labels`` the same ids before
+    the joining (the lesion alone, which its size is measured on), ``n_fragments`` the pieces each absorbed."""
 
     labels: np.ndarray
     core_labels: np.ndarray
