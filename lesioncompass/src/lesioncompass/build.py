@@ -23,12 +23,10 @@ import hashlib
 import importlib.metadata
 import json
 import logging
-import multiprocessing
 import pickle
 import re
 from collections import Counter, defaultdict
-from collections.abc import Callable, Iterator
-from concurrent.futures import ProcessPoolExecutor
+from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from functools import partial
@@ -43,7 +41,7 @@ from lesioncompass.anatomy import anatomy_covers, read_region_to_index, sample_r
 from lesioncompass.config import Config, load_config, load_raw_config
 from lesioncompass.prompts import name_scan
 from lesioncompass.short import categories, paper_wording, short_prompts, short_questions
-from lesioncompass.source import SPLITS, dataset_name, read_scans, scan_labels, volume_path
+from lesioncompass.source import SPLITS, dataset_name, parallel_map, read_scans, scan_labels, volume_path
 from lesioncompass.vqa.generate import LETTERS, ScanQuestions, attach_visibility, generate_questions, load_settings
 from lesioncompass.vqa.scene import Anatomy, build_scenes
 
@@ -107,14 +105,6 @@ def _fortran(array: np.ndarray, dtype: type[np.number]) -> np.ndarray:
 
 def _prompt_id(scan_id: str, index: int) -> str:
     return f"{scan_id}-{index:03d}"
-
-
-def _map(function: Callable[[Any], Any], items_list: list[Any], workers: int, desc: str) -> list[Any]:
-    if workers > 1:
-        context = multiprocessing.get_context("spawn")
-        with ProcessPoolExecutor(workers, mp_context=context) as executor:
-            return list(tqdm(executor.map(function, items_list, chunksize=1), total=len(items_list), desc=desc))
-    return [function(item) for item in tqdm(items_list, desc=desc)]
 
 
 def _name_scan(
@@ -432,7 +422,7 @@ class Build:
             region_to_index=self.region_to_index,
             link_images=self.link_images,
         )
-        results_list = _map(worker, scans_list, self.workers, "lesions")
+        results_list = parallel_map(worker, scans_list, workers=self.workers, desc="lesions")
         skipped_list = [result.scan_id for result in results_list if result.skipped]
         if skipped_list:
             logger.warning(
@@ -449,7 +439,8 @@ class Build:
         if prompts_path.exists():
             logger.info(f"{self.name}: {prompts_path} already written")
             return
-        _map(partial(_write_prompt_masks, dataset_dir=self.dataset_dir), lesions.kept_list, self.workers, "prompts")
+        worker = partial(_write_prompt_masks, dataset_dir=self.dataset_dir)
+        parallel_map(worker, lesions.kept_list, workers=self.workers, desc="prompts")
         _write_jsonl(prompts_path, _prompt_rows(lesions.kept_list))
 
     def questions(self, lesions: Lesions) -> None:

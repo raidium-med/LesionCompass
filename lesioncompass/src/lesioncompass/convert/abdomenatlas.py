@@ -14,15 +14,14 @@ questions use to prove an organ in view are written beside them.
 
 import csv
 import random
-from concurrent.futures import ProcessPoolExecutor
+from functools import partial
 from pathlib import Path
 
 import nibabel as nib
 import numpy as np
-from tqdm import tqdm
 
 from lesioncompass.convert.common import DATA_DIR, scan_id, to_ras
-from lesioncompass.source import label_path, volume_path, write_scans
+from lesioncompass.source import label_path, parallel_map, volume_path, write_scans
 
 NAME = "AbdomenAtlas-3.0"
 ID_NAME = "AbdomenAtlas"  # the dataset name the scan ids are drawn from
@@ -122,10 +121,8 @@ def convert(raw_dir: Path, out_dir: Path, workers: int = 8, splits_dir: Path | N
     }
     source_dir = out_dir / NAME
     source_dir.mkdir(parents=True, exist_ok=True)
-    with ProcessPoolExecutor(workers) as executor:
-        jobs = [
-            executor.submit(_convert_case, case, split, case_to_copies.get(case, []), raw_dir, source_dir)
-            for case, split in case_to_split.items()
-        ]
-        scans_list = [job.result() for job in tqdm(jobs, desc=NAME)]
+    cases_list = list(case_to_split)
+    copies_list = [case_to_copies.get(case, []) for case in cases_list]
+    worker = partial(_convert_case, raw_dir=raw_dir, source_dir=source_dir)
+    scans_list = parallel_map(worker, cases_list, list(case_to_split.values()), copies_list, workers=workers, desc=NAME)
     write_scans(source_dir, scans_list)

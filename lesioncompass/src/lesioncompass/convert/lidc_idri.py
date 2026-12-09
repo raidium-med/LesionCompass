@@ -23,16 +23,15 @@ import importlib
 import logging
 import subprocess
 import tempfile
-from concurrent.futures import ProcessPoolExecutor
+from functools import partial
 from pathlib import Path
 from typing import Any
 
 import nibabel as nib
 import numpy as np
-from tqdm import tqdm
 
 from lesioncompass.convert.common import DATA_DIR, scan_id, to_ras
-from lesioncompass.source import label_path, volume_path, write_scans
+from lesioncompass.source import label_path, parallel_map, volume_path, write_scans
 
 logger = logging.getLogger(__name__)
 
@@ -123,10 +122,8 @@ def convert(raw_dir: Path, out_dir: Path, workers: int = 8) -> None:
     series_dirs = _series_dirs(raw_dir)
     source_dir = out_dir / NAME
     source_dir.mkdir(parents=True, exist_ok=True)
-    with ProcessPoolExecutor(workers) as executor:
-        jobs = [executor.submit(_convert_patient, row, raw_dir, series_dirs, source_dir) for row in rows_list]
-        scans_list = [job.result() for job in tqdm(jobs, desc=NAME)]
-    kept_list = [scan for scan in scans_list if scan is not None]
+    worker = partial(_convert_patient, raw_dir=raw_dir, series_dirs=series_dirs, source_dir=source_dir)
+    kept_list = [scan for scan in parallel_map(worker, rows_list, workers=workers, desc=NAME) if scan is not None]
     if len(kept_list) < len(rows_list):
         logger.warning(f"{len(rows_list) - len(kept_list)} of {len(rows_list)} patients could not be converted")
     write_scans(source_dir, kept_list)
