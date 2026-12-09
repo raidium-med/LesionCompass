@@ -29,7 +29,8 @@ import nibabel as nib
 import numpy as np
 
 from lesioncompass.convert.common import DATA_DIR, scan_id, to_ras
-from lesioncompass.source import label_path, parallel_map, volume_path, write_scans
+from lesioncompass.parallel import parallel_map
+from lesioncompass.source import label_path, volume_path, write_scans
 
 logger = logging.getLogger(__name__)
 

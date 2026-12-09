@@ -29,9 +29,10 @@ from tqdm import tqdm
 
 from lesioncompass.anatomy import anatomy_covers, read_region_to_index, sample_regions, split_classes
 from lesioncompass.config import Config, load_config, load_raw_config
+from lesioncompass.parallel import parallel_map
 from lesioncompass.prompts import name_scan
 from lesioncompass.short import categories, paper_wording, short_prompts, short_questions
-from lesioncompass.source import SPLITS, dataset_name, parallel_map, read_scans, scan_labels, volume_path
+from lesioncompass.source import SPLITS, dataset_name, read_scans, scan_labels, volume_path
 from lesioncompass.vqa.generate import LETTERS, ScanQuestions, attach_visibility, generate_questions, load_settings
 from lesioncompass.vqa.scene import Anatomy, build_scenes
 

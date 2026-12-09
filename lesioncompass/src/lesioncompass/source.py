@@ -9,20 +9,12 @@
 
 A lesion class's mask holds its lesions, binary, or one value per lesion when the overlay says so
 (`keep_source_instances`); other labels (organ masks) are read only where a dataset's settings name them.
-`lesioncompass convert` writes this format from the raw releases of LIDC-IDRI and AbdomenAtlas 3.0, and the
-converters and the build run their scans through `parallel_map`.
+`lesioncompass convert` writes this format from the raw releases of LIDC-IDRI and AbdomenAtlas 3.0.
 """
 
 import csv
-import multiprocessing
-from collections.abc import Callable
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
-from typing import Any, TypeVar
 
-from tqdm import tqdm
-
-T = TypeVar("T")
 SPLITS = ("train", "val", "test")
 SCANS_FILENAME = "scans.csv"
 VOLUME_FILENAME = "ct.nii.gz"
@@ -61,12 +53,3 @@ def scan_labels(source_dir: Path, scan_id: str) -> list[str]:
         for path in (source_dir / scan_id).glob(f"*{MASK_SUFFIX}")
         if path.name != VOLUME_FILENAME
     )
-
-
-def parallel_map(function: Callable[..., T], *items_lists: list[Any], workers: int, desc: str) -> list[T]:
-    """``function`` over the items as ``map`` takes them, in ``workers`` spawned processes; the results in order."""
-    total = len(items_lists[0])
-    if workers > 1:
-        with ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("spawn")) as executor:
-            return list(tqdm(executor.map(function, *items_lists, chunksize=1), total=total, desc=desc))
-    return [function(*items) for items in tqdm(zip(*items_lists), total=total, desc=desc)]
