@@ -160,7 +160,7 @@ def _lesion(record: dict[str, Any], anatomy: Anatomy) -> Lesion:
     if organ == GENERIC:
         touched = [*(record.get("assigned_regions") or []), *(record.get("overlaps") or {})]
         organs = {anatomy.region_to_organ.get(region) for region in touched} - {None}
-        undecided_organs = frozenset(organs) if organs else frozenset({ANY_ORGAN})
+        undecided_organs = frozenset(organs) if organs and not dropped else frozenset({ANY_ORGAN})
     return Lesion(
         instance_id=int(record["instance_id"]),
         organ=organ,
