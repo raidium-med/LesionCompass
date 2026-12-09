@@ -103,7 +103,7 @@ def _attach_fragments(
     binary_mask: np.ndarray,
     zooms: tuple[float, ...],
     bands_list: list[FragmentBand],
-) -> tuple[np.ndarray, dict[int, int], list[dict[str, Any]]]:
+) -> tuple[np.ndarray, dict[int, int]]:
     """Relabel speckle-sized components with the id of the nearest real instance within reach.
 
     Annotation speckle -- pieces of a few voxels sitting off a lesion -- would each become an
@@ -116,17 +116,17 @@ def _attach_fragments(
     in a ``discard`` band, is left out: a piece too small to be a lesion, alone, is a stray mark.
     Without any instance in the mask, every piece is beyond reach.
 
-    Returns ``(relabelled components, fragment id -> parent id, the pieces left out)``.
+    Returns ``(relabelled components, fragment id -> parent id)``.
     """
     if not bands_list:
-        return components, {}, []
+        return components, {}
     intersected = components * binary_mask
     volumes = np.bincount(intersected.reshape(-1)) * float(np.prod(zooms[:3]))
     below_mm3 = bands_list[-1].below_mm3
     fragment_ids = [i for i in range(1, len(volumes)) if 0 < volumes[i] < below_mm3]
     parent_ids = [i for i in range(1, len(volumes)) if volumes[i] >= below_mm3]
     if not fragment_ids:
-        return components, {}, []
+        return components, {}
 
     bbox = _mask_bbox(intersected != 0)
     offset_list = tuple(box.start for box in bbox)
@@ -142,7 +142,6 @@ def _attach_fragments(
         )
 
     fragment_to_parent: dict[int, int] = {}
-    discarded_list: list[dict[str, Any]] = []
     relabelled = components.copy()
     for fragment_id in fragment_ids:
         voxels = np.argwhere(cropped == fragment_id)
@@ -161,14 +160,7 @@ def _attach_fragments(
             relabelled[components == fragment_id] = fragment_to_parent[fragment_id]
         elif band.discard:
             relabelled[components == fragment_id] = 0
-            discarded_list.append(
-                {
-                    "volume_mm3": round(float(volumes[fragment_id]), 3),
-                    "distance_mm": None if reach is None else round(reach, 2),
-                    "centroid_voxel": [int(round(c)) for c in voxels.mean(axis=0) + np.array(offset_list)],
-                }
-            )
-    return relabelled, fragment_to_parent, discarded_list
+    return relabelled, fragment_to_parent
 
 
 def assign_by_shell(
@@ -330,25 +322,21 @@ class InstanceComponents(NamedTuple):
     ``labels`` holds each instance with the speckle joined to it; ``core_labels`` the same ids before
     the joining, so ``core_labels == id`` is the lesion alone, which its size is measured on (an
     instance keeps its id, a joined piece's id is absent from ``labels``). ``n_fragments`` counts the
-    pieces each instance absorbed;
-    ``discarded_list`` describes those left out, absent from both.
+    pieces each instance absorbed.
     """
 
     labels: np.ndarray
     core_labels: np.ndarray
     n_fragments: Counter
-    discarded_list: list[dict[str, Any]]
 
 
 def instance_components(binary_mask: np.ndarray, config: Config, zooms: tuple[float, ...]) -> InstanceComponents:
     """A binary mask's instances: its connected components, without dilation, specks attached to the nearest
     instance within reach."""
     components = cc3d.connected_components(binary_mask, connectivity=config.connectivity)
-    labels, fragment_to_parent, discarded_list = _attach_fragments(
-        components, binary_mask, tuple(zooms), config.fragment_bands_list
-    )
+    labels, fragment_to_parent = _attach_fragments(components, binary_mask, tuple(zooms), config.fragment_bands_list)
     core_labels = np.where(labels == 0, 0, components)
-    return InstanceComponents(labels, core_labels, Counter(fragment_to_parent.values()), discarded_list)
+    return InstanceComponents(labels, core_labels, Counter(fragment_to_parent.values()))
 
 
 def split_label_into_regions(

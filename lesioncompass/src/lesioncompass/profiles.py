@@ -17,16 +17,10 @@ from typing import Any, Callable, ClassVar
 
 @dataclass(frozen=True)
 class PromptVariant:
-    """One wording of one region group, with the axes it was built along.
-
-    `prompt_variants` knows exactly which branch it is executing at each append; returning only the
-    string threw that away, leaving a consumer to re-derive it by looking for "measuring" or
-    "multiple" in the text. See `LABEL_CONTRACT.md` for what `wording` and `noun` mean downstream.
-    """
+    """One wording of one region group, and how it is worded (`basic`, `measured`, `relative`, ...)."""
 
     label: str
     wording: str
-    noun: str
 
 
 @dataclass(frozen=True)
@@ -42,7 +36,6 @@ class AggregatePrompt:
     regions_list: list[str]
     scope: str
     wording: str
-    noun: str
     sided: bool = False  # a side, "both" or a paired region: it needs every lesion's side
     side: str | None = None  # the side a side form names
 
@@ -282,21 +275,21 @@ class AnatomyProfile:
         canonical = self._canonical_phrase(regions, merged_phrase)
         variants_list: list[PromptVariant] = []
         for noun in self.finding_nouns(sizes_mm, n_instances):
-            variants_list.append(PromptVariant(self.finding_label(noun, canonical), "basic", noun))
+            variants_list.append(PromptVariant(self.finding_label(noun, canonical), "basic"))
             if self.emits_attested_variants and not merged_phrase:
                 for phrases_list in self._further_wordings(regions):
                     label = f"{noun} in " + self.join_regions(regions, phrases_list)
-                    variants_list.append(PromptVariant(label, "basic", noun))
+                    variants_list.append(PromptVariant(label, "basic"))
             if self.emits_size_measurement and n_instances == 1 and sizes_mm[0]:
                 label = f"{self.finding_label(noun, canonical)} measuring {self.measurement_text(sizes_mm[0])}"
-                variants_list.append(PromptVariant(label, "measured", noun))
+                variants_list.append(PromptVariant(label, "measured"))
             if not regions and self.organ_adjective:
                 # A group named from its annotation is the whole organ: its adjective form says so.
-                variants_list.append(PromptVariant(f"{self.organ_adjective} {noun}", "noun_final", noun))
+                variants_list.append(PromptVariant(f"{self.organ_adjective} {noun}", "noun_final"))
             if self.emits_aggregates and n_instances >= self.multiple_from:
                 # `noun`, not the generic plural: the size band is exactly what "multiple nodules"
                 # says over "multiple lesions", and `finding_nouns` already returns it pluralised.
-                variants_list.append(PromptVariant(f"multiple {noun} in {canonical}", "multiple", noun))
+                variants_list.append(PromptVariant(f"multiple {noun} in {canonical}", "multiple"))
         return _first_per_label(variants_list)
 
     def separating_variants(
@@ -317,7 +310,7 @@ class AnatomyProfile:
                 continue
             for noun in self.finding_nouns([size], 1):
                 label = f"{self.finding_label(noun, canonical)} measuring {self.measurement_text(size)}"
-                separating_list.append((index, PromptVariant(label, "measured", noun)))
+                separating_list.append((index, PromptVariant(label, "measured")))
         return separating_list
 
     def measurement_text(self, size_mm: float) -> str:
@@ -434,7 +427,7 @@ class AnatomyProfile:
             size = sizes_mm[i] if "size" in chosen else None
             for noun in self.finding_nouns([sizes_mm[i]], 1):
                 label = self.relative_label(noun, words, canonical, size)
-                variants_list.append((i, PromptVariant(label, "relative", noun)))
+                variants_list.append((i, PromptVariant(label, "relative")))
         return variants_list
 
     def located_variants(
@@ -464,7 +457,7 @@ class AnatomyProfile:
                 members_list = [i for i, value in enumerate(values_list) if value == word]
                 for noun in self.finding_nouns([sizes_mm[i] for i in members_list], len(members_list)):
                     label = self.relative_label(noun, {term: word}, canonical, None)
-                    variants_list.append((members_list, PromptVariant(label, "relative", noun)))
+                    variants_list.append((members_list, PromptVariant(label, "relative")))
         return variants_list
 
     def spread_grouping(self, region_to_overlap: dict[str, float]) -> Grouping | None:
@@ -514,7 +507,7 @@ class AnatomyProfile:
             if not sizes_list:
                 continue
             prompts_list.extend(
-                AggregatePrompt(f"{noun} in the {phrase}", list(grouping.regions_list), grouping.scope, "basic", noun)
+                AggregatePrompt(f"{noun} in the {phrase}", list(grouping.regions_list), grouping.scope, "basic")
                 for phrase in grouping.phrases_list
                 for noun in self.finding_nouns(sizes_list, len(sizes_list))
             )
@@ -580,9 +573,7 @@ class AnatomyProfile:
             if wording == "bilateral" and len(sides - {None}) < 2:
                 return  # the lesions it would cover all lie on one side
             for noun in self.finding_nouns(sizes_list, len(sizes_list)):
-                prompts_list.append(
-                    AggregatePrompt(f"{noun} in {phrase}", regions_list, scope, wording, noun, sided, side)
-                )
+                prompts_list.append(AggregatePrompt(f"{noun} in {phrase}", regions_list, scope, wording, sided, side))
 
         # The organ alone, no laterality: 171 of the corpus's lung findings name the organ that way,
         # and it is the one coarse form the side and "both" prompts do not already cover.
@@ -592,7 +583,7 @@ class AnatomyProfile:
             sizes_list = sizes_within(all_regions_list) + extra_sizes
             for noun in self.finding_nouns(sizes_list, len(sizes_list)) if sizes_list else []:
                 label = f"{self.organ_adjective} {noun}"
-                prompts_list.append(AggregatePrompt(label, all_regions_list, "organ", "noun_final", noun))
+                prompts_list.append(AggregatePrompt(label, all_regions_list, "organ", "noun_final"))
         if not self.emits_aggregates or not self.organ:
             return prompts_list
         for side, regions_list in side_to_regions.items():
@@ -620,7 +611,7 @@ def _first_per_label(variants_list: list[PromptVariant]) -> list[PromptVariant]:
     """Keep the first variant of each label, in order.
 
     Two nouns can produce the same string (`multiple lesions in …`), and the first is the one whose
-    axes describe it.
+    wording describes it.
     """
     seen: dict[str, PromptVariant] = {}
     for variant in variants_list:

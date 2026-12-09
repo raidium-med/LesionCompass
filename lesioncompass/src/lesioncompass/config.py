@@ -111,8 +111,6 @@ class Config:
     lesion_classes_list: list[str] = field(default_factory=list)
     # Overlay key `label_localizations`: a class whose every lesion sits in one localisation, keyed lowercased.
     label_to_localization: dict[str, str] = field(default_factory=dict)
-    finding_singular: str = "lesion"
-    finding_plural: str = "lesions"
     region_to_phrases: dict[str, list[str]] = field(default_factory=dict)
     name_to_profile: dict[str, AnatomyProfile] = field(default_factory=dict)
     localization_to_spec: dict[str, dict[str, Any]] = field(default_factory=dict)
@@ -450,8 +448,6 @@ def parse_config(raw: dict[str, Any]) -> Config:
         keep_source_instances=bool(raw.get("keep_source_instances", False)),
         lesion_classes_list=list(raw.get("lesion_classes") or []),
         label_to_localization=label_to_localization,
-        finding_singular=finding[0],
-        finding_plural=finding[1],
         region_to_phrases=_phrases_map(raw.get("region_phrases")),
         name_to_profile=name_to_profile,
         localization_to_spec=localization_to_spec,

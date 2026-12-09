@@ -57,7 +57,6 @@ class Instance:
     phrase: str | None = None
     spread: Grouping | None = None
     dropped: bool = False
-    core_mask: np.ndarray | None = None  # the lesion without its joined speckle, when that differs: its size
 
 
 @dataclass
@@ -66,7 +65,6 @@ class DerivedLabel:
 
     instances_list: list[Instance]
     records_list: list[dict[str, Any]]  # every record, including those no instance kept
-    unassigned_list: list[dict[str, Any]]
     next_instance_id: int
 
 
@@ -103,7 +101,6 @@ def derive_instances(  # noqa: C901
 
     instances_list: list[Instance] = []
     records_list: list[dict[str, Any]] = []
-    unassigned_list: list[dict[str, Any]] = []
     instance_id = first_instance_id
 
     for localization, ids_list in localization_to_ids.items():
@@ -138,7 +135,6 @@ def derive_instances(  # noqa: C901
             records_list.extend(records)
             instance_id += len(records)
             if phrase is None:
-                unassigned_list.extend({"source_label": class_name, **record} for record in records)
                 continue
             for record in records:
                 instance = Instance(
@@ -147,7 +143,6 @@ def derive_instances(  # noqa: C901
                     record=record,
                     profile=group_profile,
                     phrase=phrase,
-                    core_mask=None if split is None else (split.core_labels == record["object_idx"]) & group_binary,
                 )
                 instances_list.append(instance)
             continue
@@ -265,15 +260,7 @@ def derive_instances(  # noqa: C901
             )
             for instance in named_list:
                 instance.record["geometry"] = geometry.get(instance.instance_id)
-
-    unassigned_list.extend(
-        {"source_label": class_name, **record} for record in records_list if record["outcome"] == "dropped"
-    )
-    if split is not None and localization_to_ids:
-        unassigned_list.extend(
-            {"source_label": class_name, "outcome": "discarded", **piece} for piece in split.discarded_list
-        )
-    return DerivedLabel(instances_list, records_list, unassigned_list, instance_id)
+    return DerivedLabel(instances_list, records_list, instance_id)
 
 
 @dataclass(frozen=True)
@@ -284,64 +271,35 @@ class _Place:
     the group instead of its regions -- a localisation named from its phrase.
     """
 
-    kind: str
     organ: str
     regions: tuple[str, ...] | None
-    phrases_list: list[str] | None
     scope: str | None = None
     phrase: str | None = None
 
 
 @dataclass
 class _LabelWriter:
-    """The prompts of one lesion class, in emission order: ``(text, mask, lesion ids, prompt)``."""
+    """The prompts of one lesion class, in emission order: ``(text, mask, lesion ids, info)``."""
 
     class_name: str
     config: Config
     emitted: list[tuple[str, np.ndarray, list[int], dict[str, Any]]] = field(default_factory=list)
     _ids_to_mask: dict[tuple[int, ...], np.ndarray] = field(default_factory=dict)
 
-    def info(self, place: _Place, wording: str | None, noun: str | None) -> dict[str, Any]:
-        """What the prompt names and how: its organ, its provenance, its wording, its noun and its scope."""
-        info: dict[str, Any] = {"organ": place.organ, "provenance": place.kind, "source_label": self.class_name}
-        if wording is not None:
-            info["wording"] = wording
-        if noun is not None:
-            info["noun"] = noun
-        info["n_regions"] = len(place.regions or ())
-        if place.scope is not None:
-            # a relative word names a finer place than its region or phrase: never the whole organ
-            info["scope"] = "part" if wording == "relative" else place.scope
-        return info
-
     def emit(
-        self,
-        label: str,
-        members: list[Instance],
-        place: _Place,
-        wording: str | None = None,
-        noun: str | None = None,
-        discriminating: bool | None = None,
+        self, label: str, members: list[Instance], place: _Place, wording: str, discriminating: bool | None = None
     ) -> None:
-        """One prompt over ``members``; their mask union is computed once per set of lesions."""
+        """One prompt over ``members``, with its organ, wording and scope; a set of lesions' mask is computed once."""
         ids = tuple(instance.instance_id for instance in members)
         if ids not in self._ids_to_mask:
             self._ids_to_mask[ids] = np.logical_or.reduce([instance.mask for instance in members])
-        info = self.info(place, wording, noun)
+        info: dict[str, Any] = {"organ": place.organ, "wording": wording}
+        if place.scope is not None:
+            # a relative word names a finer place than its region or phrase: never the whole organ
+            info["scope"] = "part" if wording == "relative" else place.scope
         if discriminating is not None:
             info["discriminating"] = discriminating
-        prompt = {
-            "label": label,
-            "kind": place.kind,
-            "info": info,
-            "source_label": self.class_name,
-            "finding": self.config.finding_plural if len(members) > 1 else self.config.finding_singular,
-            "regions": list(place.regions) if place.regions else None,
-            "region_phrases": place.phrases_list,
-            "n_instances": len(members),
-            "instances": [instance.record for instance in members],
-        }
-        self.emitted.append((label, self._ids_to_mask[ids], list(ids), prompt))
+        self.emitted.append((label, self._ids_to_mask[ids], list(ids), info))
 
 
 @dataclass
@@ -399,7 +357,7 @@ def _profile_of(writer: _LabelWriter, groups: _Groups, key: tuple[str, ...] | st
 def _group_labels(writer: _LabelWriter, profile: "AnatomyProfile", place: _Place, instances: list[Instance]) -> None:
     """A group's own labels, one per wording, then its finer ones."""
     for variant in profile.prompt_variants(place.regions or (), _sizes(instances), place.phrase):
-        writer.emit(variant.label, instances, place, variant.wording, variant.noun)
+        writer.emit(variant.label, instances, place, variant.wording)
     _finer_labels(writer, profile, place, instances)
 
 
@@ -435,7 +393,7 @@ def _finer_labels(writer: _LabelWriter, profile: "AnatomyProfile", place: _Place
     for members_list, variant in singled_list + located_list:
         members = [instances[index] for index in members_list]
         discriminating = len(members) == 1 and len(instances) >= 2 if variant.wording == "relative" else None
-        writer.emit(variant.label, members, place, variant.wording, variant.noun, discriminating)
+        writer.emit(variant.label, members, place, variant.wording, discriminating)
 
 
 def _region_group_labels(writer: _LabelWriter, groups: _Groups) -> None:
@@ -452,12 +410,10 @@ def _region_group_labels(writer: _LabelWriter, groups: _Groups) -> None:
         sides = {f"{side} {profile.organ}" for side in near_sides}
         if len(regions) == 1 and profile.organ and config.region_phrase(regions[0]) in sides:
             continue
-        phrases_list = [config.region_phrase(region) for region in regions]
-        # A cascade group names at most `max_merged_regions` regions: a part, `n_regions` saying how big --
-        # unless they are all its organ has, as the pancreas alone or both kidneys are.
+        # A part, unless its regions are all its organ has, as the pancreas alone or both kidneys are.
         organ_regions = config.organ_regions(config.region_to_organ.get(regions[0]))
         scope = "organ" if organ_regions and set(regions) == set(organ_regions) else "part"
-        place = _Place("generated", instances[0].profile.name, regions, phrases_list, scope)
+        place = _Place(instances[0].profile.name, regions, scope)
         _group_labels(writer, profile, place, instances)
 
 
@@ -474,7 +430,7 @@ def _phrase_labels(
     """A localisation named by its phrase."""
     organ = writer.config.canonical_localization(localization) or "generic"
     scope = writer.config.localization_scope(localization)
-    _group_labels(writer, profile, _Place("annotated", organ, None, [phrase], scope, phrase), instances)
+    _group_labels(writer, profile, _Place(organ, None, scope, phrase), instances)
 
 
 def _spread_lesion_labels(writer: _LabelWriter, groups: _Groups) -> None:
@@ -483,11 +439,11 @@ def _spread_lesion_labels(writer: _LabelWriter, groups: _Groups) -> None:
     for instance in groups.spread_list:
         covered = [other for regions, group in grouped_list if set(regions) <= set(instance.regions) for other in group]
         phrase = instance.spread.phrases_list[0]
-        place = _Place("generated", instance.profile.name, instance.regions, [phrase], instance.spread.scope)
+        place = _Place(instance.profile.name, instance.regions, instance.spread.scope)
         index = covered.index(instance)
         for separated, variant in instance.profile.separating_variants(instance.regions, _sizes(covered), phrase):
             if separated == index:
-                writer.emit(variant.label, [instance], place, variant.wording, variant.noun)
+                writer.emit(variant.label, [instance], place, variant.wording)
 
 
 def _is_near(record: dict[str, Any], config: Config) -> bool:
@@ -560,11 +516,8 @@ def _aggregate_labels(writer: _LabelWriter, groups: _Groups) -> None:
                 covered += placed
             if not covered:
                 continue
-            phrases_list = [writer.config.region_phrase(region) for region in aggregate.regions_list]
-            place = _Place(
-                "aggregate", covered[0].profile.name, tuple(aggregate.regions_list), phrases_list, aggregate.scope
-            )
-            writer.emit(aggregate.label, covered, place, aggregate.wording, aggregate.noun)
+            place = _Place(covered[0].profile.name, tuple(aggregate.regions_list), aggregate.scope)
+            writer.emit(aggregate.label, covered, place, aggregate.wording)
 
 
 def read_mask(path: Path) -> nib.Nifti1Image:
@@ -580,14 +533,12 @@ class ScanPrompts:
 
     ``prompts_list`` holds the prompts in emission order, each ``{"text", "info", "lesion_ids", "mask"}``; a text two
     classes both produce keeps the first. ``records_list`` holds every lesion record of the scan, with its class
-    (``source_label``) and, for a placed lesion no prompt names, ``withheld``. ``unassigned_list`` holds the lesions
-    no prompt names -- dropped or withheld -- and the specks left out (``discarded``). ``lesion_labels`` holds every
-    lesion's voxels under its id; a voxel two lesions of two classes share takes the later one's.
+    (``source_label``) and, for a placed lesion no prompt names, ``withheld``. ``lesion_labels`` holds every lesion's
+    voxels under its id; a voxel two lesions of two classes share takes the later one's.
     """
 
     prompts_list: list[dict[str, Any]]
     records_list: list[dict[str, Any]]
-    unassigned_list: list[dict[str, Any]]
     affine: np.ndarray | None
     lesion_labels: np.ndarray | None
 
@@ -603,7 +554,6 @@ def name_scan(
     instance_id = 1
     writers_list: list[_LabelWriter] = []
     class_records_list: list[tuple[str, list[dict[str, Any]]]] = []
-    unassigned: list[dict[str, Any]] = []
     affine, lesion_labels = None, None
     for class_name in config.split_classes(scan_labels(source_dir, scan_id)):
         nii = read_mask(label_path(source_dir, scan_id, class_name))
@@ -633,23 +583,19 @@ def name_scan(
             lesion_labels = np.zeros(binary_mask.shape, dtype=np.uint16)
         for instance in derived.instances_list:
             lesion_labels[instance.mask] = instance.instance_id
-        unassigned.extend(derived.unassigned_list)
         writers_list.append(name_instances(class_name, derived, config))
         class_records_list.append((class_name, derived.records_list))
 
     text_to_prompt: dict[str, dict[str, Any]] = {}
     for writer in writers_list:
-        for text, mask, ids_list, prompt in writer.emitted:
+        for text, mask, ids_list, info in writer.emitted:
             if text not in text_to_prompt:
-                text_to_prompt[text] = {"text": text, "info": prompt["info"], "lesion_ids": ids_list, "mask": mask}
-    # A placed lesion all of whose prompts a nearby dropped one withheld (`_near_sides`) is in no prompt: recorded
-    # with the dropped ones, its own outcome telling them apart, so that every lesion of the scan is somewhere.
+                text_to_prompt[text] = {"text": text, "info": info, "lesion_ids": ids_list, "mask": mask}
+    # A placed lesion all of whose prompts a near dropped one withheld (`_near_sides`) is in no prompt: `withheld`.
     covered = {i for prompt in text_to_prompt.values() for i in prompt["lesion_ids"]}
     records_list = []
     for class_name, class_records in class_records_list:
         for record in class_records:
             withheld = record["outcome"] != "dropped" and record["instance_id"] not in covered
-            if withheld:
-                unassigned.append({"source_label": class_name, **record, "withheld": True})
             records_list.append({"source_label": class_name, **record, **({"withheld": True} if withheld else {})})
-    return ScanPrompts(list(text_to_prompt.values()), records_list, unassigned, affine, lesion_labels)
+    return ScanPrompts(list(text_to_prompt.values()), records_list, affine, lesion_labels)
