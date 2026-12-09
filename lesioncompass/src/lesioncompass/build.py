@@ -132,7 +132,7 @@ def _name_scan(
             "index": index,
             "text": prompt["text"],
             "info": prompt["info"],
-            "ids": prompt["lesion_ids"],
+            "lesion_ids": prompt["lesion_ids"],
             "overwritten": np.flatnonzero(prompt["mask"] & ~np.isin(result.lesion_labels, prompt["lesion_ids"])),
         }
         for index, prompt in enumerate(result.prompts_list)
@@ -164,7 +164,7 @@ def _write_prompt_masks(result: ScanResult, dataset_dir: Path) -> None:
     masks_dir = dataset_dir / "seg" / "masks" / result.scan_id
     masks_dir.mkdir(parents=True, exist_ok=True)
     for prompt in result.prompts_list:
-        mask = np.isin(lesion_labels, prompt["ids"])
+        mask = np.isin(lesion_labels, prompt["lesion_ids"])
         mask[np.unravel_index(prompt["overwritten"], mask.shape)] = True
         path = masks_dir / f"{_prompt_id(result.scan_id, prompt['index'])}.nii.gz"
         nib.save(nib.Nifti1Image(_fortran(mask, np.uint8), result.affine), path)
@@ -172,22 +172,12 @@ def _write_prompt_masks(result: ScanResult, dataset_dir: Path) -> None:
 
 def _prompt_rows(results_list: list[ScanResult]) -> list[dict[str, Any]]:
     """Every prompt of the dataset, with its category, its wording as the paper names it, and its short flag."""
-    rows_list = []
+    rows_list: list[dict[str, Any]] = []
     for result in results_list:
-        scan_rows = [
-            {
-                "scan_id": result.scan_id,
-                "split": result.split,
-                "index": prompt["index"],
-                "text": prompt["text"],
-                "info": prompt["info"],
-                "lesion_ids": prompt["ids"],
-            }
-            for prompt in result.prompts_list
+        rows_list += [
+            {"scan_id": result.scan_id, "split": result.split, "category": category, **prompt}
+            for prompt, category in zip(result.prompts_list, categories(result.prompts_list))
         ]
-        for row, category in zip(scan_rows, categories(scan_rows)):
-            row["category"] = category
-        rows_list += scan_rows
     short = short_prompts(rows_list)
     return [
         {
@@ -313,37 +303,32 @@ def _write_jsonl(path: Path, rows_list: list[dict[str, Any]]) -> None:
     path.write_text("".join(json.dumps(row) + "\n" for row in rows_list))
 
 
-def _read_jsonl(path: Path) -> list[dict[str, Any]] | None:
-    return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else None
+def _read_jsonl(path: Path) -> list[dict[str, Any]]:
+    return [json.loads(line) for line in path.read_text().splitlines()]
 
 
 def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
     with path.open("rb") as file:
-        for chunk in iter(lambda: file.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+        return hashlib.file_digest(file, "sha256").hexdigest()
 
 
 def _write_manifest(dataset_dir: Path, name: str, version: str, kept_list: list[ScanResult]) -> None:
     """The counts per split of what the directory holds, and the SHA-256 of every file."""
-    prompts_list = _read_jsonl(dataset_dir / "seg" / "prompts.jsonl")
-    questions_list = _read_jsonl(dataset_dir / "vqa" / "questions.jsonl")
-    counts: dict[str, dict[str, int]] = {}
+    split_to_counts: dict[str, dict[str, int]] = {}
     for split in SPLITS:
         n_scans = sum(result.split == split for result in kept_list)
-        if not n_scans:
-            continue
-        counts[split] = {"scans": n_scans}
-        if prompts_list is not None:
-            prompts = [row for row in prompts_list if row["split"] == split]
-            counts[split] |= {"prompts": len(prompts), "prompts_short": sum(row["short"] for row in prompts)}
-        if questions_list is not None:
-            questions = [row for row in questions_list if row["split"] == split]
-            counts[split] |= {"questions": len(questions), "questions_short": sum(row["short"] for row in questions)}
+        if n_scans:
+            split_to_counts[split] = {"scans": n_scans}
+    for task, folder in (("prompts", "seg"), ("questions", "vqa")):
+        path = dataset_dir / folder / f"{task}.jsonl"
+        if path.exists():
+            rows_list = _read_jsonl(path)
+            for split, counts in split_to_counts.items():
+                split_rows = [row for row in rows_list if row["split"] == split]
+                counts |= {task: len(split_rows), f"{task}_short": sum(row["short"] for row in split_rows)}
     paths_list = sorted(p for p in dataset_dir.rglob("*") if p.is_file() and p.name != MANIFEST_FILENAME)
     files = {path.relative_to(dataset_dir).as_posix(): _sha256(path) for path in tqdm(paths_list, desc="sha256")}
-    manifest = {"dataset": name, "version": version, "counts": counts, "files": files}
+    manifest = {"dataset": name, "version": version, "counts": split_to_counts, "files": files}
     (dataset_dir / MANIFEST_FILENAME).write_text(json.dumps(manifest, indent=1) + "\n")
 
 
