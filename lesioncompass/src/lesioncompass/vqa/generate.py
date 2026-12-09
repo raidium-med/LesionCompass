@@ -14,6 +14,7 @@ from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, replace
 from functools import partial
+from itertools import zip_longest
 from pathlib import Path
 from typing import Any
 
@@ -34,7 +35,6 @@ from lesioncompass.vqa.scene import (
     union_box,
 )
 
-DEFAULT_VQA_CONFIG_PATH = CONFIGS_DIR / "vqa.yaml"
 LETTERS = "ABCDEFGH"
 # Families whose answer is one of many values: none may dominate a split (`max_answer_share`).
 CATEGORICAL_FAMILIES = frozenset(
@@ -42,8 +42,8 @@ CATEGORICAL_FAMILIES = frozenset(
 )
 
 
-def load_settings(config_path: Path = DEFAULT_VQA_CONFIG_PATH) -> VqaSettings:
-    return VqaSettings(yaml.safe_load(config_path.read_text()))
+def load_settings() -> VqaSettings:
+    return VqaSettings(yaml.safe_load((CONFIGS_DIR / "vqa.yaml").read_text()))
 
 
 @dataclass
@@ -128,12 +128,8 @@ def _select_for_sample(candidates_list: list[Candidate], settings: VqaSettings, 
         interleaved = [c for pair in zip(positives, negatives) for c in pair]
         rest = positives[len(negatives) :] + negatives[len(positives) :]
         family_to_kept[family] = (interleaved + others + rest)[: caps.get(family, 0)]
-    kept: list[Candidate] = []
-    rank = 0
-    while len(kept) < settings.raw["max_per_sample"] and any(len(v) > rank for v in family_to_kept.values()):
-        kept += [v[rank] for v in family_to_kept.values() if len(v) > rank]
-        rank += 1
-    return kept[: settings.raw["max_per_sample"]]
+    in_turn = [c for rank in zip_longest(*family_to_kept.values()) for c in rank if c is not None]
+    return in_turn[: settings.raw["max_per_sample"]]
 
 
 def _balance_key(candidate: Candidate) -> str:
@@ -250,13 +246,10 @@ def _render(
         questions = questions[candidate.template_group]
     tier = "simple" if candidate.tier == "simple" else ""
     kind = (tier, candidate.family, candidate.format, candidate.template_group or "")
-    q_index = deck.draw(kind, len(questions))
-    question = questions[q_index].format(**candidate.slots)
-    for _ in range(2 * len(questions)):
+    for _ in range(2 * len(questions) + 1):
+        question = questions[deck.draw(kind, len(questions))].format(**candidate.slots)
         if question not in taken:
             break
-        q_index = deck.draw(kind, len(questions))
-        question = questions[q_index].format(**candidate.slots)
     options, answer_index, answer = None, None, candidate.answer
     if candidate.format == "mcq":
         distractors = list(candidate.options[1:])
@@ -339,16 +332,15 @@ def _organ_boxes(scene: Scene, organ_to_members: dict[str, list[str]]) -> dict[s
     return organ_to_box
 
 
-def _mark_misplaced(scene: Scene, organ_to_members: dict[str, list[str]], margin_mm: float) -> list[str]:
+def _mark_misplaced(scene: Scene, organ_to_members: dict[str, list[str]], margin_mm: float) -> None:
     """Make undecided each lesion whose label names one organ and whose position says otherwise: one lying beyond
     its organ's box by more than ``margin_mm``, or one the build dropped far from its organ (``far``). It stays
-    undecided for that organ and for every organ its box reaches. Returns the organs of the lesions lying beyond
-    their organ's box."""
+    undecided for that organ and for every organ its box reaches."""
     organ_to_box = _organ_boxes(scene, organ_to_members)
     if not organ_to_box or not scene.spacing:
-        return []
+        return
     margin = [math.ceil(margin_mm / step) for step in scene.spacing]
-    marked, lesions_list = [], []
+    lesions_list = []
     for lesion in scene.lesions_list:
         box = organ_to_box.get(lesion.organ)
         beyond = box is not None and lesion.bbox_voxel is not None and apart(lesion.bbox_voxel, box, margin)
@@ -357,10 +349,7 @@ def _mark_misplaced(scene: Scene, organ_to_members: dict[str, list[str]], margin
             continue
         reached = {organ for organ, other in organ_to_box.items() if not apart(lesion.bbox_voxel, other, margin)}
         lesions_list.append(replace(lesion, undecided_organs=lesion.undecided_organs | {lesion.organ, *reached}))
-        if not lesion.far:
-            marked.append(lesion.organ)
     scene.lesions_list = lesions_list
-    return marked
 
 
 def _cut_organs(scene: Scene, organ_to_members: dict[str, list[str]]) -> frozenset[str]:
@@ -435,7 +424,6 @@ def generate_questions(
     anatomy: Anatomy,
     settings: VqaSettings,
     scope_list: list[str],
-    simple_drawn: bool = True,
 ) -> dict[str, ScanQuestions]:
     """Every scene's questions, the scenes' visibility attached (`attach_visibility`).
 
@@ -454,7 +442,7 @@ def generate_questions(
         candidates_list = [candidate for family in FAMILIES.values() for candidate in family(scene, ctx)]
         selected_list = _select_for_sample(candidates_list, settings, ctx.rng)
         items_list += [_Item(scan_id, scene.split, candidate) for candidate in selected_list]
-        bundle = simple_bundle(scene, ctx) if simple_drawn else None
+        bundle = simple_bundle(scene, ctx)
         if bundle is not None:
             bundles_list.append(bundle)
     items_list = _balance(items_list, settings)

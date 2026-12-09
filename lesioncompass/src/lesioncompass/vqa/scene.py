@@ -61,8 +61,7 @@ class Lesion:
 
 @dataclass
 class Scene:
-    """One scan: its lesions, the structures shown to be in its field of view, and where they lie.
-    ``n_instances`` counts every lesion the build recorded for the scan."""
+    """One scan: its lesions, the structures shown to be in its field of view, and where they lie."""
 
     sample_uuid: str
     split: str
@@ -71,7 +70,6 @@ class Scene:
     structure_to_box: dict[str, Box] = field(default_factory=dict)
     shape: tuple[int, ...] = ()
     spacing: tuple[float, ...] = ()
-    n_instances: int = 0
 
 
 @dataclass(frozen=True)
@@ -134,7 +132,7 @@ class Anatomy:
         """The organ of a lesion record; ``generic`` when its regions span several organs or none."""
         localization = record.get("annotated_localization")
         if localization and not self.config.regions_for_localization(localization):
-            return self.config.canonical_localization(localization) or localization
+            return localization
         for regions in (record.get("assigned_regions") or [], list(record.get("overlaps") or {})):
             organs = {self.region_to_organ.get(region) for region in regions} - {None}
             if len(organs) == 1:
@@ -189,7 +187,7 @@ def build_scenes(scan_to_records: dict[str, tuple[str, list[dict[str, Any]]]], a
         split, records_list = scan_to_records[scan_id]
         id_to_record = {int(record["instance_id"]): record for record in records_list}
         lesions_list = [_lesion(id_to_record[instance_id], anatomy) for instance_id in sorted(id_to_record)]
-        scenes[scan_id] = Scene(scan_id, split, lesions_list, n_instances=len(id_to_record))
+        scenes[scan_id] = Scene(scan_id, split, lesions_list)
     return scenes
 
 
@@ -323,7 +321,7 @@ def on_side(lesion: Lesion, organ: str, side: str) -> bool | None:
 def lesion_side(lesion: Lesion) -> str | None:
     """The one side a placed lesion lies on, else ``None``."""
     sides = {_side_of(region) for region in lesion.regions}
-    return sides.pop() if len(sides) == 1 and not lesion.dropped else None
+    return sides.pop() if len(sides) == 1 else None
 
 
 def tally(values: Iterable[bool | None]) -> tuple[int, int]:

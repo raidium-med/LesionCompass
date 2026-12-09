@@ -96,32 +96,21 @@ def short_prompts(prompts_list: list[dict[str, Any]]) -> set[tuple[str, int]]:
     ``prompts_list`` holds every prompt: ``scan_id``, ``split``, ``index`` (its rank in the scan), ``info``,
     ``lesion_ids`` and ``category``.
     """
-    split_to_scan_to_rows: dict[str, dict[str, list[dict[str, Any]]]] = defaultdict(lambda: defaultdict(list))
+    group_to_scan_to_rows: dict[tuple[str, str, str], dict[str, list[dict[str, Any]]]] = defaultdict(
+        lambda: defaultdict(list)
+    )
     for row in prompts_list:
         if row["split"] in SHORT_SPLITS:
-            split_to_scan_to_rows[row["split"]][row["scan_id"]].append(row)
+            group = (row["split"], str(row["info"].get("organ")), row["category"])
+            group_to_scan_to_rows[group][row["scan_id"]].append(row)
     chosen: set[tuple[str, int]] = set()
-    for split in SHORT_SPLITS:
-        cell_to_picks: dict[tuple[str, str], Counter] = defaultdict(Counter)
-        scan_to_rows = split_to_scan_to_rows.get(split, {})
+    for scan_to_rows in group_to_scan_to_rows.values():
+        wording_to_picks: Counter = Counter()
         for scan_id in sorted(scan_to_rows):
-            cell_to_rows: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
-            for row in scan_to_rows[scan_id]:
-                cell_to_rows[(str(row["info"].get("organ")), row["category"])].append(row)
-            for cell, rows_list in sorted(cell_to_rows.items(), key=lambda pair: _cell_key(pair[0])):
-                row, picked = _pick(rows_list, cell_to_picks[cell])
-                cell_to_picks[cell][picked] += 1
-                chosen.add((scan_id, row["index"]))
+            row, picked = _pick(scan_to_rows[scan_id], wording_to_picks)
+            wording_to_picks[picked] += 1
+            chosen.add((scan_id, row["index"]))
     return chosen
-
-
-# The order cells are visited in: by organ, then by the eval's block name (global, group, single).
-_CATEGORY_TO_BLOCK = {WHOLE_ORGAN: "global", MULTIPLE_LESIONS: "group", SINGLE_LESION: "single"}
-
-
-def _cell_key(cell: tuple[str, str]) -> tuple[str, str]:
-    organ, category = cell
-    return organ, _CATEGORY_TO_BLOCK[category]
 
 
 _Level = Callable[[dict[str, Any]], str]
@@ -164,20 +153,14 @@ def short_questions(split_to_scans: dict[str, list[tuple[str, list[dict[str, Any
     for split in SHORT_SPLITS:
         scans_list = sorted(split_to_scans.get(split, []), key=lambda pair: pair[0])
         for tier in TIERS:
-            scan_to_qa = {
-                scan_id: [qa for qa in qa_list if qa["tier"] == tier and qa["format"] in FORMAT_TO_LEVELS]
-                for scan_id, qa_list in scans_list
-            }
-            format_to_full: dict[str, Counter] = defaultdict(Counter)
-            for qa in (qa for qa_list in scan_to_qa.values() for qa in qa_list):
-                format_to_full[qa["format"]].update(_paths(qa, FORMAT_TO_LEVELS[qa["format"]]))
-            format_to_picks: dict[str, Counter] = defaultdict(Counter)
-            for qa_list in scan_to_qa.values():
-                for answer_format, levels in FORMAT_TO_LEVELS.items():
-                    candidates_list = [qa for qa in qa_list if qa["format"] == answer_format]
-                    if candidates_list:
-                        qa = _pick_question(
-                            candidates_list, levels, format_to_picks[answer_format], format_to_full[answer_format]
-                        )
-                        chosen.add(qa["id"])
+            for answer_format, levels in FORMAT_TO_LEVELS.items():
+                per_scan_list = [
+                    [qa for qa in qa_list if qa["tier"] == tier and qa["format"] == answer_format]
+                    for _, qa_list in scans_list
+                ]
+                full = Counter(path for qa_list in per_scan_list for qa in qa_list for path in _paths(qa, levels))
+                picks: Counter = Counter()
+                for qa_list in per_scan_list:
+                    if qa_list:
+                        chosen.add(_pick_question(qa_list, levels, picks, full)["id"])
     return chosen

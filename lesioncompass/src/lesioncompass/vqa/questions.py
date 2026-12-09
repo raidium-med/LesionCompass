@@ -83,10 +83,6 @@ def _visible_any(scene: Scene, structures: list[str]) -> bool:
     return any(structure in scene.visible for structure in structures)
 
 
-def _visible_all(scene: Scene, structures: list[str]) -> bool:
-    return bool(structures) and all(structure in scene.visible for structure in structures)
-
-
 def _organ_visible(ctx: Context, scene: Scene, organ: str) -> bool:
     vocab = ctx.settings.organs.get(organ, {})
     return _visible_any(scene, ctx.anatomy.organ_to_regions.get(organ, []) + list(vocab.get("visible_if_any", [])))
@@ -130,17 +126,13 @@ def _places(
     return places_list
 
 
-def _pick_format(ctx: Context, formats: tuple[str, ...]) -> str:
-    return formats[ctx.rng.randrange(len(formats))]
-
-
 def _sample(ctx: Context, items: list[Any], k: int) -> list[Any]:
     return ctx.rng.sample(items, min(k, len(items)))
 
 
 def _unique_location(lesion: Lesion, ctx: Context) -> str | None:
     """The one region a lesion lies in, when it is decided against every other region of its organ."""
-    if len(lesion.regions) != 1 or lesion.outcome == "spread" or lesion.dropped:
+    if len(lesion.regions) != 1 or lesion.outcome == "spread":
         return None
     region = lesion.regions[0]
     others = [r for r in ctx.anatomy.organ_to_regions.get(lesion.organ, []) if r != region]
@@ -319,7 +311,7 @@ def count(scene: Scene, ctx: Context) -> list[Candidate]:
             n_true, n_undecided = tally(predicate(lesion) for lesion in scene.lesions_list)
             if not n_true or n_undecided or n_true > max_count:
                 continue
-            answer_format = _pick_format(ctx, ("open", "mcq"))
+            answer_format = ctx.rng.choice(("open", "mcq"))
             options = None
             if answer_format == "mcq":
                 seed = ctx.settings.raw["seed"]
@@ -348,7 +340,7 @@ def _where_candidate(ctx: Context, scene: Scene, family: str, lesion: Lesion, re
     ]
     slots = {"finding": FINDING, "part": part, "organ": vocab["name"], "adjective": vocab["adjective"]}
     answer = ctx.anatomy.region_phrase(region)
-    answer_format = _pick_format(ctx, ("open", "mcq"))
+    answer_format = ctx.rng.choice(("open", "mcq"))
     options = None
     if answer_format == "mcq":
         if len(others) < 2:
@@ -441,7 +433,7 @@ def laterality(scene: Scene, ctx: Context) -> list[Candidate]:
             "is_are": "are" if plural else "is",
             "side_part": vocab.get("side_part", organ),
         }
-        answer_format = _pick_format(ctx, ("open", "mcq"))
+        answer_format = ctx.rng.choice(("open", "mcq"))
         options = None
         if answer_format == "mcq":
             # One lesion cannot be on both sides: offering "both" would be a distractor ruled out by the wording.
@@ -469,7 +461,7 @@ def size_compare(scene: Scene, ctx: Context) -> list[Candidate]:
         facts = {"larger": big.lesion.instance_id, "smaller": small.lesion.instance_id}
         facts["referents"] = {"larger": big.phrase, "smaller": small.phrase}
         organ = big.lesion.organ if big.lesion.organ == small.lesion.organ else "mixed"
-        if _pick_format(ctx, ("closed", "mcq")) == "closed":
+        if ctx.rng.choice(("closed", "mcq")) == "closed":
             answer, polarity = ("yes", "positive") if first is big else ("no", "negative")
             candidates_list.append(
                 Candidate("size_compare", "closed", slots, answer, organ, ids, facts, polarity=polarity)
@@ -595,7 +587,7 @@ def simple_bundle(scene: Scene, ctx: Context) -> SimpleBundle | None:
     """The simple tier of a scan holding one instance only: a decided lesion, at least `simple.min_axis_mm` of its
     organ, in an organ in scope -- so seen whole. Its presence is set against an organ seen clear -- the
     matching absence and a two-option choice --, else against its organ's other side; its side is asked."""
-    if scene.n_instances != 1 or len(scene.lesions_list) != 1:
+    if len(scene.lesions_list) != 1:
         return None
     (lesion,) = scene.lesions_list
     organ, vocab = lesion.organ, ctx.settings.organs.get(lesion.organ)
