@@ -9,10 +9,8 @@ One scan per patient, and the patients split 80 / 10 / 10 at random. The draw ca
 processes), so the split ships as `data/lidc_idri_split.csv`: patient, series and split of the 981 scans converted
 for the paper, 850 of which hold a nodule.
 
-Known deviation, kept so that the dataset is the paper's: each nodule is written as its whole bounding box,
-``mask[box] = nodule * index``, so the zeros of a later nodule's box erase the part of an earlier nodule lying in it.
-Six nodules of LesionLoc-BodyCT lose voxels this way, three of them most of their voxels, all in the training split;
-one test nodule loses a single voxel.
+Each nodule is written as its whole bounding box, so the box of a later nodule erases the part of an earlier one lying
+in it: a deviation kept so that the dataset is the paper's (README, "Known deviation").
 
 Needs the `lidc` extra (pylidc, dcm2niix).
 """

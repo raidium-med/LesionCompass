@@ -31,14 +31,12 @@ from lesioncompass.source import read_scans, scan_labels, volume_path
 logger = logging.getLogger(__name__)
 
 REGION_INDICES_FILENAME = "region_indices.json"
-REGIONS_SUFFIX = ".regions.json"  # beside each mask: the regions its run asked for
+REGIONS_SUFFIX = ".regions.json"
 QUEUE_POLL_S = 60.0  # how often the stage checks its workers are still alive
 
-# nnU-Net weight ids per TotalSegmentator task, mirroring `python_api.totalsegmentator` for CT. `total` at 1.5 mm is a
-# five-model ensemble, `liver_segments` a single model. 298 is the 6 mm `total` model TotalSegmentator always runs
-# first to crop, for a roi_subset and for `liver_segments` (liver).
+# The nnU-Net weight ids of each TotalSegmentator task on CT, as `python_api.totalsegmentator` picks them.
 TS_TASK_TO_WEIGHT_IDS = {"total": [291, 292, 293, 294, 295], "liver_segments": [570]}
-TS_CROP_WEIGHT_ID = 298
+TS_CROP_WEIGHT_ID = 298  # the 6 mm `total` model run first to crop, for a roi_subset and for `liver_segments`
 
 
 def sample_regions(config: Config, split_classes_list: list[str]) -> set[str]:
@@ -144,8 +142,7 @@ def segment_volume(
             gate_mask = gate_output == _gate_region_index(task.gate.task, task.gate.region)
             if int(np.count_nonzero(gate_mask)) < task.gate.min_voxels:
                 continue
-        # TotalSegmentator accepts roi_subset only for the `total` task; a gated task's trigger region is
-        # requested alongside the assignment regions.
+        # Only `total` takes a roi_subset; it then also segments the trigger regions of the tasks gated on it.
         roi_subset = None
         if task.name.startswith("total"):
             gate_regions = [t.gate.region for t in tasks_list if t.gate and t.gate.task == task.name]
@@ -161,8 +158,7 @@ def segment_volume(
         )
         output = np.asanyarray(segmentation.dataobj)
         if gate_mask is not None:
-            # A gated task segments a crop grown around its trigger structure and spills past it; confining it keeps
-            # those voxels from overwriting the neighbouring regions.
+            # The task's crop spills past its trigger structure, over the neighbouring regions.
             output = np.where(gate_mask, output, 0)
         name_to_output[task.name] = output
         affine = segmentation.affine

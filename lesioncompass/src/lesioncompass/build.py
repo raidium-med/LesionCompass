@@ -1,20 +1,10 @@
 """The build: a source and its anatomy masks become a dataset in the release format (`benchmark/DATA_FORMAT.md`).
 
-```
-<out>/<dataset>/
-  manifest.json
-  images/<scan_id>.nii.gz
-  lesions/attributes.jsonl  lesions/masks/<scan_id>.nii.gz
-  seg/prompts.jsonl  seg/masks/<scan_id>/<prompt_id>.nii.gz
-  vqa/questions.jsonl  vqa/answers.jsonl
-```
-
-Three steps. The lesion step names the scans one by one (`prompts.name_scan`), in parallel, writes each scan's image
+Three steps. The lesion step, done once per directory, names the scans (`prompts.name_scan`), writes each scan's image
 and lesion mask, then the lesion attributes, and keeps what it found in `<out>/.lesioncompass/<dataset>/` for the
 other two. The prompt step writes the prompt masks, then decides the categories, the wordings and the short subset
-over the dataset; the question step draws the questions from the lesion records of every scan with a prompt. `build`
-runs the steps it is given after the lesion step, done once per directory, and skips a step whose files are written.
-The same source, anatomy and settings give the same files whatever the number of workers, and whether the steps run
+over the dataset; the question step draws the questions from the lesion records of every scan with a prompt. A step
+whose files are written is skipped. The files depend neither on the number of workers nor on the steps running
 together or apart.
 """
 
@@ -356,7 +346,7 @@ class Build:
 
     def _fingerprint(self) -> str:
         """What the lesion step depends on: the source and the anatomy masks (their paths and indexes; not their
-        volumes, too long to read), the settings, the code, the version and how the images are written."""
+        volumes, too long to read), the settings, the package's version, `--version` and how the images are written."""
         scans_list = [
             [scan["scan_id"], scan["split"], scan_labels(self.source_dir, scan["scan_id"])]
             for scan in read_scans(self.source_dir)

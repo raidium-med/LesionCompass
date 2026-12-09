@@ -70,21 +70,9 @@ uv run lesioncompass build --source sources/LIDC-IDRI --anatomy anatomy/LIDC-IDR
 ```
 
 `build` places each lesion in its region and measures it (`lesions/`), then writes the prompts with their masks
-(`seg/`) and the questions (`vqa/`). `data/LIDC-IDRI/` then holds the dataset in the release format of the benchmark
-([`DATA_FORMAT.md`](../benchmark/DATA_FORMAT.md)), every split side by side, and the lesion attributes:
-
-```
-manifest.json                            # counts per split, SHA-256 of every file
-images/<scan_id>.nii.gz                  # the CT, closest-canonical RAS, without its header's free text
-seg/prompts.jsonl                        # one prompt per line: text, category, wording, organ, lesion ids, split, short
-seg/masks/<scan_id>/<prompt_id>.nii.gz   # the union of the prompt's lesions
-lesions/attributes.jsonl                 # one lesion per line: its attributes (below)
-lesions/masks/<scan_id>.nii.gz           # every lesion of the scan, under its id
-vqa/questions.jsonl  vqa/answers.jsonl   # the questions, and their answers
-```
-
-A scan's lesion ids are the same in every file: `lesion_ids` in a prompt, the values of `lesions/masks`, `lesion_id` in
-`attributes.jsonl`. The build takes about 10 s per scan and process.
+(`seg/`) and the questions (`vqa/`). `data/LIDC-IDRI/` then holds the dataset, every split side by side, in the release
+format of the benchmark, whose files [`DATA_FORMAT.md`](../benchmark/DATA_FORMAT.md) lists. The images keep the CT's
+voxels and affine, without its header's free text. The build takes about 10 s per scan and process.
 
 To write one task only, run `lesioncompass prompts` (`seg/`) or `lesioncompass vqa` (`vqa/`), with the same arguments.
 Both first place the lesions (`images/`, `lesions/`), unless a command already did it in the same `--out`, then write
