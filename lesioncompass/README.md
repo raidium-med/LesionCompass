@@ -27,6 +27,10 @@ LIDC-IDRI converter) or `uv run --extra anatomy` (TotalSegmentator), which adds 
 
 ## Rebuild LesionLoc-BodyCT
 
+LesionLoc-BodyCT is released as built, with the benchmark ([`../benchmark/`](../benchmark/)): rebuilding it is needed
+only to reproduce it. The steps below also show the method end to end on two datasets, an example to follow on others
+([Apply it to another dataset](#apply-it-to-another-dataset)).
+
 Per dataset: convert the public release to the source format, segment the regions the lesions are placed in, build.
 
 **1. Download the releases.**
@@ -120,14 +124,34 @@ and offset (`offset_*_mm`) along each patient axis.
 
 ## Apply it to another dataset
 
-Write the dataset in the source format (`src/lesioncompass/source.py`): a folder named after the dataset, holding
-`scans.csv` (`scan_id`, `split`) and one folder per scan with its CT (`ct.nii.gz`, closest-canonical RAS) and a mask per
-non-empty label (`<label>.nii.gz`), binary or, with `keep_source_instances` in the overlay, one value per lesion. Name
-the lesion classes after their organ (`lesion_liver`, `lesion_lung`, `lesion_kidney`), or map them in an overlay,
-`src/lesioncompass/configs/<dataset name>.yaml`, as the two given ones do; a scan's lesions are numbered class after
-class, in the overlay's `lesion_classes` order, then alphabetically. List in `src/lesioncompass/configs/vqa.yaml` the
-organs whose lesions are all annotated (`scope`): only there may a question assert an absence or a count. The thresholds
-were set on LIDC-IDRI and AbdomenAtlas 3.0 and may need adapting to other datasets (App. A.1 of the paper).
+Write the dataset in the source format (`src/lesioncompass/source.py`), then segment its anatomy and build it (steps 3
+and 4 above). The two converters (`src/lesioncompass/convert/`) and their overlays are worked examples of both kinds of
+sources: one lesion class whose mask indexes its lesions (LIDC-IDRI); four classes of binary masks, two of them in
+organs without regions (AbdomenAtlas 3.0).
+
+```text
+<name>/                     # the dataset's name, which picks its overlay: src/lesioncompass/configs/<name>.yaml
+  scans.csv                 # scan_id,split; split is train, val or test, other rows are ignored
+  <scan_id>/ct.nii.gz       # the CT in Hounsfield units, closest-canonical RAS
+  <scan_id>/<label>.nii.gz  # one mask per non-empty label, on the CT's grid (same shape and affine)
+```
+
+- A label is a lesion class when its name contains `lesion`, `tumor`, `nodule`, `mass` or `metasta`, in any case
+  (`split_label_patterns`), and `skip_labels` does not name it. The build reads no other label, except those
+  `vqa.yaml` lists in `source_structures`. A lesion mask is binary, and the build splits it into lesions, or holds one
+  value per lesion (`keep_source_instances: true` in the overlay).
+- A lesion class named `lesion_lung`, `lesion_liver` or `lesion_kidney`, or mapped to one of them in the overlay
+  (`label_aliases`), is placed among that organ's regions: the lobes, the Couinaud segments or the kidneys. A class
+  mapped to a localization (`label_localizations`) is placed as that localization says: the pancreas and the colon have
+  no region, so their lesions are named after the organ; a new organ is declared in `localizations`. Any other class is
+  placed among all these regions, with the generic wording.
+- A scan's lesions are numbered class after class, in the overlay's `lesion_classes` order, then alphabetically.
+- `src/lesioncompass/configs/vqa.yaml` must list the dataset in `scope`, with the organs whose lesions are all
+  annotated: only there may a question assert an absence or a count. An organ gets questions only with an entry in
+  `organs` (its names and adjective).
+
+The thresholds were set on LIDC-IDRI and AbdomenAtlas 3.0 and may need adapting to other datasets (App. A.1 of the
+paper).
 
 ## Known deviation
 
