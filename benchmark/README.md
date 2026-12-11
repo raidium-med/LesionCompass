@@ -4,13 +4,11 @@ The scorer of the LesionLoc-BodyCT benchmark, on CT scans of LIDC-IDRI and Abdom
 apart:
 
 - **Segmentation**: segment the lesions a location-grounded prompt designates ("nodules in the right upper lobe",
-  "the largest hepatic lesion").
+  "lesions in both kidneys").
 - **VQA**: answer yes / no, multiple-choice and open questions about the lesions of a 3D CT scan.
 
 The dataset, ground truth included, is released on Hugging Face (link to come); the benchmark is its test split. Run
 your model on it, write its predictions in the format below, and this package computes the benchmark's metrics.
-
-> To be confirmed: this depends on how the dataset is released.
 
 ## Install
 
@@ -25,11 +23,17 @@ isort, as in the Raidium monorepo), then `uv run pytest`.
 
 ## Data
 
-Download the dataset into a directory. It holds one directory per dataset (`LIDC-IDRI/`, `AbdomenAtlas-3.0/`),
-whose layout is described in [DATA_FORMAT.md](DATA_FORMAT.md). The scorer checks every file it reads against the
-dataset's `manifest.json`.
+Download the dataset into a directory:
 
-> To be confirmed: this depends on how the dataset is released.
+```bash
+hf download <account>/LesionLoc-BodyCT --repo-type dataset --local-dir data
+```
+
+It holds one directory per dataset (`LIDC-IDRI/`, `AbdomenAtlas-3.0/`), whose layout is described in
+[DATA_FORMAT.md](DATA_FORMAT.md), and beside them the dataset card, its license and the anatomy masks the build used
+(`anatomy/`), which the scorer does not read. The scorer checks every file it reads against the dataset's
+`manifest.json`. `--include "LIDC-IDRI/*"` downloads one dataset only, and `--exclude "*/images/*"` everything but the
+CTs.
 
 **AbdomenAtlas 3.0 scans left out.** On 10 December 2026, AbdomenAtlas 3.0 stopped distributing the CTs it took from
 RSNA 2023 Abdominal Trauma Detection. The release leaves out the 327 scans built from them (251 train, 43 val and 33

@@ -73,9 +73,10 @@ uv run --extra anatomy lesioncompass anatomy --source sources/LIDC-IDRI --anatom
 TotalSegmentator 2.12 segments, per scan, only the regions its lesion classes need: the five lung lobes, the two
 kidneys, the eight Couinaud segments. Its GPU inference is not deterministic, so a new run may differ from the paper's
 masks by a few voxels, and a lesion at a region's border may then be placed otherwise. To rebuild the paper's dataset
-exactly, use the paper's anatomy masks.
+exactly, use the paper's anatomy masks: they ship with the dataset, one folder per dataset under `anatomy/`, to pass as
+`--anatomy`.
 
-> To be confirmed: where the anatomy masks are published, and under which license.
+> To be confirmed: the license of the anatomy masks.
 
 **4. Build:**
 
