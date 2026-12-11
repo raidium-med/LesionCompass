@@ -1,0 +1,159 @@
+# The method's settings (Sec. 3 of the paper), shared by every dataset. A dataset's exceptions go in an overlay,
+# configs/<dataset name>.yaml, merged over this file. The values are those LesionLoc-BodyCT was built with; Tab. 6 of
+# the paper shows how many lesions each threshold of the cascade moves.
+
+# The cascade (Sec. 3.1): (i) a region holding overlap_threshold of the lesion, named with the next region of its organ
+# when that one holds second_region_threshold; (ii) the best pair of one organ summing to overlap_threshold; (iii) a
+# region holding relaxed_overlap_threshold (lowered to 0.1 in the lung, by its profile); (iv) rules (i)-(ii) on the
+# shell_mm shell around the lesion, when candidate regions make up min_shell_region_fraction of the shell: the top
+# region pairs only with the next one of its organ, there is no min_region_overlap floor and no relaxed tier; (v) the
+# lesion is dropped.
+overlap_threshold: 0.5
+second_region_threshold: 0.35
+relaxed_overlap_threshold: 0.3
+min_region_overlap: 0.1 # a region holding less of the lesion is no candidate at all
+shell_mm: 5.0
+min_shell_region_fraction: 0.1
+# Annotation specks: a speck under a band's volume joins the nearest lesion within its distance; beyond it, it stays
+# a lesion of its own, or is left out (`discard`) when too small to be one.
+fragments:
+  - {below_mm3: 2.0, max_distance_mm: 10.0, beyond: discard}
+  - {below_mm3: 4.0, max_distance_mm: 10.0, beyond: instance}
+  - {below_mm3: 8.0, max_distance_mm: 5.0, beyond: instance}
+# A lesion mask's own indices are taken as its lesions only when an overlay says they are annotated lesions.
+keep_source_instances: false
+
+# Radiology names a finding by its size: over the 740 measured findings of ReXGroundingCT, "nodule" never exceeds 27
+# mm, while "mass" sits at a median of 46 (the Fleischner Society's limit is 30 mm). Used by the lung profile only, and
+# only when every lesion of a group falls in one band. The noun follows the unrounded size: 30.0 mm is a mass, and a
+# 29.6 mm nodule reads "measuring 30 mm".
+size_nouns:
+  - {noun: nodule, plural: nodules, max_mm: 30}
+  - {noun: mass, plural: masses, min_mm: 30}
+# `measuring` prompts round to this step; in a group, a lesion gets one when its size differs from every other's by
+# at least min_mm.
+measurement_rounding_mm: 1.0
+measured_separation: {min_mm: 5.0}
+
+# A class is a lesion class when its name contains one of these (case-insensitive).
+split_label_patterns: [lesion, tumor, nodule, mass, metasta]
+# A scan's lesion classes are split in this order, then alphabetically: the order numbers its lesions.
+lesion_classes: []
+skip_labels: []
+drop_labels: []
+finding: [lesion, lesions] # singular, plural
+
+region_groups:
+  lung_lobes:
+    - lung_upper_lobe_left
+    - lung_lower_lobe_left
+    - lung_upper_lobe_right
+    - lung_middle_lobe_right
+    - lung_lower_lobe_right
+  kidneys:
+    - kidney_left
+    - kidney_right
+  liver_segments:
+    - liver_segment_1
+    - liver_segment_2
+    - liver_segment_3
+    - liver_segment_4
+    - liver_segment_5
+    - liver_segment_6
+    - liver_segment_7
+    - liver_segment_8
+
+# The regions among which a lesion class that no rule claims is placed. The Couinaud segments come from their own task,
+# which crops to the liver: it runs only when `total` found one.
+tasks:
+  - name: total
+    region_groups: [lung_lobes, kidneys]
+  - name: liver_segments
+    region_groups: [liver_segments]
+    run_if:
+      task: total
+      region: liver
+      min_voxels: 1000
+
+# What a localization means. One with a region group is refined by TotalSegmentator; one without is named from its
+# phrase: the organ the source gives (`label_localizations` in an overlay). `scope` is what its phrase names.
+localizations:
+  lung: {profile: lung, region_group: lung_lobes, scope: organ}
+  liver: {profile: liver, region_group: liver_segments, scope: organ}
+  kidney: {profile: kidney, region_group: kidneys, scope: organ}
+  pancreas: {profile: pancreas, phrase: pancreas, scope: organ}
+  colon: {profile: colon, phrase: colon, scope: organ}
+
+# A class naming its organ is placed among that organ's regions only, and only the tasks those regions need run.
+label_rules:
+  - labels: [lesion_liver]
+    profile: liver
+    tasks:
+      # Ungated: a class named after the liver has a liver, and gating would cost a whole `total` pass.
+      - name: liver_segments
+        region_groups: [liver_segments]
+  - labels: [lesion_lung]
+    profile: lung
+    tasks:
+      - name: total
+        region_groups: [lung_lobes]
+  - labels: [lesion_kidney]
+    profile: kidney
+    tasks:
+      - name: total
+        region_groups: [kidneys]
+
+# Coarser prompts per profile (Sec. 3.2): each grouping names the lesions whose regions all fall inside it. The
+# lung's side and "both" forms are built in.
+groupings:
+  liver:
+    - {phrase: [right hepatic lobe, right lobe of the liver], regions: [liver_segment_5, liver_segment_6, liver_segment_7, liver_segment_8]}
+    - {phrase: [left hepatic lobe, left lobe of the liver], regions: [liver_segment_2, liver_segment_3, liver_segment_4]}
+    - {phrase: caudate lobe, regions: [liver_segment_1]}
+    - {phrase: posterior right hepatic lobe, regions: [liver_segment_6, liver_segment_7]}
+    - {phrase: anterior right hepatic lobe, regions: [liver_segment_5, liver_segment_8]}
+    - {phrase: [lateral left hepatic lobe, left lateral segment], regions: [liver_segment_2, liver_segment_3]}
+    - {phrase: medial left hepatic lobe, regions: [liver_segment_4]}
+    - {phrase: liver, regions: [liver_segment_1, liver_segment_2, liver_segment_3, liver_segment_4, liver_segment_5, liver_segment_6, liver_segment_7, liver_segment_8], scope: organ}
+# A lesion over min_regions regions, each holding min_overlap of it, is spread: it is named by the smallest grouping
+# above holding min_cover of its part inside the organ.
+spread_lesions: {min_regions: 3, min_overlap: 0.10, min_cover: 0.9}
+# A dropped lesion counts in its organ's prompts only this close to the organ; farther, it is taken for an
+# annotation defect and ignored.
+dropped_lesions: {max_distance_mm: 10.0}
+
+# Thresholds of the relative wordings (App. A.1, Tab. 8), per profile. A lesion within a band of a threshold gets
+# neither word. depth: outer / inner third. position: lung, quantile in the lobe around 0.5; liver, offset from the
+# segment's middle, the margin wider than TotalSegmentator's jitter.
+relative_terms:
+  lung:
+    depth: {band: 0.05}
+    # Medial quantile: "peripheral" only below 0.75 (never in the medial 15%); clear "not central" undecided from 0.75.
+    peripheral: {max_medial_q: 0.8, medial_band: 0.05}
+    subpleural: {max_mm: 5.0, band_mm: 2.0}
+    position: {band: 0.1}
+  liver:
+    depth: {band: 0.05}
+    subcapsular: {max_mm: 5.0, band_mm: 2.0}
+    dome: {max_mm: 30.0, band_mm: 5.0}
+    position: {margin_mm: 10.0}
+
+# How reports write a region, where TotalSegmentator's name differs. With several wordings, each gives a prompt under
+# a profile that asks for them, and the first names the region everywhere else: most frequent first ("right upper
+# lobe" 2200 times in the 4321 ReXGroundingCT findings naming a lobe, "upper lobe of the right lung" 827).
+region_phrases:
+  kidney_left: left kidney
+  kidney_right: right kidney
+  lung_upper_lobe_left: [left upper lobe, upper lobe of the left lung]
+  lung_lower_lobe_left: [left lower lobe, lower lobe of the left lung]
+  lung_upper_lobe_right: [right upper lobe, upper lobe of the right lung]
+  lung_middle_lobe_right: [right middle lobe, middle lobe of the right lung]
+  lung_lower_lobe_right: [right lower lobe, lower lobe of the right lung]
+  liver_segment_1: liver segment I
+  liver_segment_2: liver segment II
+  liver_segment_3: liver segment III
+  liver_segment_4: liver segment IV
+  liver_segment_5: liver segment V
+  liver_segment_6: liver segment VI
+  liver_segment_7: liver segment VII
+  liver_segment_8: liver segment VIII

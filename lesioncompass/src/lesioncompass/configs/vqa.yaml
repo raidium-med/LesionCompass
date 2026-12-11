@@ -1,0 +1,204 @@
+# The questions (Sec. 3.3 of the paper): where they may be asked, the words they use, their margins and templates.
+seed: 0
+
+# Per dataset (the source folder's name), the organs whose lesions are all annotated: its scope. Only there
+# may a question assert an absence, a count or that a lesion is the only one; a dataset absent here is refused.
+scope:
+  AbdomenAtlas-3.0: [liver, kidney, pancreas, colon]
+  LIDC-IDRI: [lung]
+
+# Source labels proving a structure is in view, beside the anatomy masks (a source holds non-empty masks only).
+source_structures:
+  AbdomenAtlas-3.0:
+    [liver, liver_segment_1, liver_segment_2, liver_segment_3, liver_segment_4, liver_segment_5, liver_segment_6,
+     liver_segment_7, liver_segment_8, kidney_left, kidney_right, pancreas, colon]
+
+# In view: a region from this volume of the anatomy mask, a source label from its first voxel.
+min_visible_mm3: 1000
+# The simple tier, a sanity check: one large lesion alone in its scan, in the plainest words. Each place is answered
+# yes as often as no when the lesion-free counterpart is another organ; when it is the organ's other side
+# (LIDC-IDRI's other lung), the answers follow the split's left / right ratio.
+simple:
+  min_axis_mm: {lung: 10.0, default: 20.0}
+  # Yes and no are balanced separately up to and beyond this slice thickness: the sources differ in it.
+  thick_slice_mm: 3.0
+  templates:
+    presence:
+      closed:
+        questions: ["Is there a lesion in {place}?"]
+    organ_choice:
+      mcq:
+        questions: ["Which organ contains the lesion?"]
+    laterality:
+      mcq:
+        questions: ["On which side is the lesion?"]
+# A lesion whose box lies this far beyond its organ's has a label its position contradicts: undecided there.
+misplaced_margin_mm: 10.0
+max_count: 5
+# A comparison or a superlative needs both: the voxel ratio holds on any spacing, the axis gap is what a reader sees.
+compare: {volume_ratio: 2.0, axis_gap_mm: 5.0}
+mcq_options: 4
+max_per_scan: 24
+max_per_family:
+  presence: 6
+  region_choice: 1
+  absence_choice: 1
+  organ_choice: 1
+  count: 2
+  location: 1
+  largest: 1
+  laterality: 1
+  size_compare: 2
+  relative_position: 2
+  size_category: 2
+# No answer of a categorical family (count, location...) may exceed this share of the family's questions in a split
+# and organ, or 1.5 times the uniform share when that is higher (left / right / both).
+max_answer_share: 0.4
+
+# The size words reports use, per organ: a lesion gets the word when its longest axis is in `holds`, its negation
+# when in `fails`, nothing in between, so that a lesion close to a threshold gets no size word.
+size_words:
+  lung:
+    subcentimeter: {holds: [null, 8], fails: [12, null]}
+    small: {holds: [null, 6], fails: [12, null]}
+    large: {holds: [45, null], fails: [null, 25]}
+  liver:
+    subcentimeter: {holds: [null, 8], fails: [12, null]}
+    small: {holds: [null, 15], fails: [30, null]}
+    large: {holds: [50, null], fails: [null, 30]}
+  kidney:
+    subcentimeter: {holds: [null, 8], fails: [12, null]}
+    small: {holds: [null, 15], fails: [30, null]}
+    large: {holds: [45, null], fails: [null, 25]}
+  pancreas:
+    subcentimeter: {holds: [null, 8], fails: [12, null]}
+    small: {holds: [null, 15], fails: [30, null]}
+    large: {holds: [45, null], fails: [null, 25]}
+
+organs:
+  lung: {name: the lungs, option: lungs, adjective: pulmonary, part: lobe, parts: lobes,
+         sides: {left: the left lung, right: the right lung, both: both lungs}}
+  liver: {name: the liver, option: liver, adjective: hepatic, part: segment, parts: segments, visible_if_any: [liver]}
+  kidney: {name: the kidneys, option: kidneys, adjective: renal, side_part: kidney,
+           sides: {left: the left kidney, right: the right kidney, both: both kidneys}}
+  pancreas: {name: the pancreas, option: pancreas, adjective: pancreatic, visible_if_any: [pancreas]}
+  colon: {name: the colon, option: colon, adjective: colonic, visible_if_any: [colon]}
+
+# Placeholders: {finding} / {findings} the finding, {finding_n} / {is_are} the finding and its verb in the
+# lesions' number, {place} where, {part} / {parts} a region kind, {side_part} the part a side names ("kidney"),
+# {organ} the organ, {adjective} its adjective, {referent} one designated lesion, {first} / {second} two of them,
+# {word} a size or position word.
+templates:
+  presence:
+    closed:
+      questions:
+        - Is there a {finding} in {place}?
+        - Can a {finding} be found in {place}?
+        - Is a {finding} visible in {place}?
+        - Can you see a {finding} in {place}?
+        - Is there any {finding} in {place}?
+        - Is a {finding} present in {place}?
+  region_choice:
+    mcq:
+      questions:
+        - Which of the following {parts} contains a {finding}?
+        - In which of these {parts} is there a {finding}?
+        - Which {part} below contains a {finding}?
+        - A {finding} is present in which of the following {parts}?
+        - Select the {part} that contains a {finding}.
+  absence_choice:
+    mcq:
+      questions:
+        - Which of the following {parts} contains no {finding}?
+        - Which of these {parts} is free of {findings}?
+        - In which of the following {parts} is there no {finding}?
+        - Which {part} below does not contain any {finding}?
+        - Select the {part} without any {finding}.
+  organ_choice:
+    mcq:
+      questions:
+        - Which of the following organs contains a {finding}?
+        - In which of these organs is there a {finding}?
+        - Which organ below shows a {finding}?
+        - A {finding} is present in which of the following organs?
+        - Select the organ that contains a {finding}.
+  count:
+    open: &count
+      questions:
+        - How many {findings} are there in {place}?
+        - How many {findings} can be seen in {place}?
+        - What is the number of {findings} in {place}?
+        - Count the {findings} in {place}.
+        - How many {findings} are present in {place}?
+    mcq: *count
+  location:
+    open: &location
+      questions:
+        - In which {part} is the {adjective} {finding} located?
+        - Which {part} contains the {adjective} {finding}?
+        - Where is the {adjective} {finding} located? Name the {part}.
+        - In which {part} of {organ} is the {finding}?
+        - Identify the {part} where the {adjective} {finding} lies.
+    mcq: *location
+  largest:
+    open: &largest
+      questions:
+        - In which {part} is the largest {adjective} {finding}?
+        - Which {part} contains the largest {adjective} {finding}?
+        - Where is the largest {adjective} {finding} located? Name the {part}.
+        - Identify the {part} holding the largest {adjective} {finding}.
+        - The largest {adjective} {finding} lies in which {part}?
+    mcq: *largest
+  laterality:
+    open: &laterality
+      questions:
+        - On which side {is_are} the {adjective} {finding_n}?
+        - Where {is_are} the {adjective} {finding_n}, on the left, on the right, or on both sides?
+        - In which {side_part} {is_are} the {adjective} {finding_n} located?
+        - Which side {is_are} the {adjective} {finding_n} on?
+        - On which side of the body {is_are} the {adjective} {finding_n} found?
+    mcq: *laterality
+  size_compare:
+    closed:
+      questions:
+        - Is {first} larger than {second}?
+        - Is {first} bigger than {second}?
+        - Is {first} greater in size than {second}?
+        - Compared with {second}, is {first} larger?
+        - Does {first} appear larger than {second}?
+    mcq:
+      questions:
+        - Which of the following is larger?
+        - Which of these two is bigger?
+        - Which of the following is the larger one?
+        - Of the following, which is greater in size?
+        - Select the larger of the following.
+  relative_position:
+    closed:
+      questions:
+        depth:
+          - Is {referent} {word}?
+          - Would you describe {referent} as {word}?
+          - Is {referent} in a {word} position?
+          - Does {referent} lie in a {word} location?
+          - Is {referent} {word} in location?
+        part:
+          - Is {referent} located in the {word} part of the {part}?
+          - Does {referent} lie in the {word} part of the {part}?
+          - Is {referent} in the {word} portion of the {part}?
+          - Is {referent} situated in the {word} part of the {part}?
+          - Within the {part}, is {referent} in its {word} part?
+        dome:
+          - Is {referent} located at the hepatic dome?
+          - Does {referent} lie at the dome of the liver?
+          - Is {referent} at the hepatic dome?
+          - Is {referent} situated at the liver dome?
+          - Is {referent} found at the hepatic dome?
+  size_category:
+    closed:
+      questions:
+        - Is {referent} {word}?
+        - Would you describe {referent} as {word}?
+        - Is {referent} {word} in size?
+        - Does {referent} appear {word}?
+        - Can {referent} be called {word}?

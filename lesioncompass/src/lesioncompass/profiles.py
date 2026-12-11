@@ -1,0 +1,769 @@
+"""Per-anatomy behavior: which words, and which relaxed floor.
+
+A label rule or a localization names a profile, which carries the anatomy's wording and its relaxed floor: a class
+naming its organ restricts the candidates to that organ's regions, so a low floor cannot make the cascade wander.
+`AnatomyProfile` is the generic behavior, one prompt per lesion group; a subclass opts into each wording family.
+"""
+
+import math
+from dataclasses import dataclass, field
+from itertools import combinations, takewhile
+from typing import Any, Callable, ClassVar
+
+
+@dataclass(frozen=True)
+class PromptVariant:
+    """One prompt of a lesion group, and how it is worded (`basic`, `measured`, `relative`, ...)."""
+
+    text: str
+    wording: str
+
+
+@dataclass(frozen=True)
+class AggregatePrompt:
+    """One coarse prompt, with the regions it covers and the scope its phrase names."""
+
+    text: str
+    regions_list: list[str]
+    scope: str
+    wording: str
+    sided: bool = False  # a side, "both" or a paired region: it needs every lesion's side
+    side: str | None = None  # the side a side form names
+
+
+def region_phrases_in(region_to_phrases: dict[str, list[str]], region: str) -> list[str]:
+    """Every attested wording of a region, most frequent first; else its TotalSegmentator name, underscores blanked."""
+    return region_to_phrases.get(region) or [region.replace("_", " ")]
+
+
+@dataclass(frozen=True)
+class Grouping:
+    """A named union of regions, declared in the config: "posterior right hepatic lobe".
+
+    ``phrases_list`` holds its wordings, the first leading; ``scope`` is what the phrase names, not what a scan
+    carries.
+    """
+
+    phrases_list: list[str]
+    regions_list: list[str]
+    scope: str
+
+
+@dataclass(frozen=True)
+class RelativeTerm:
+    """One relative term of a profile: a measure, a cut with an undecided band around it, a word per side.
+
+    - ``measure``: a geometry field (`geometry.py`), or a function of the geometry and the regions.
+    - ``cut`` / ``band``: a number, or a ``"<section>.<key>"`` path into the profile's `relative_terms`.
+    - ``below`` / ``above``: the word on each side of the cut, or a function of the regions; ``None``
+      for a side without one (the lesion then clearly lacks the term).
+    - ``depth``: said before the noun ("subpleural nodule"); otherwise "the <word> part of".
+    - ``requires``: a term whose word the lesion must have for this one to hold.
+    - ``only_in``: the regions the term can be said in; elsewhere the lesion clearly lacks it.
+    - ``within``: ``(measure, cut, band)``; below the cut the term is decided as usual, past it the
+      lesion clearly lacks it, and in the band (or without the measure) it is undecided.
+    - ``doubtful_beyond``: ``(measure, cut, band)``; from ``cut - band`` on, or without the measure, a
+      clear "no" is undecided (a shallow lesion by the mediastinum, or in a group over two lobes, is not
+      shown to be off-center); a "yes" stands.
+    """
+
+    name: str
+    measure: str | Callable[[dict[str, Any], tuple[str, ...]], float | None]
+    cut: float | str
+    band: float | str
+    below: str | Callable[[tuple[str, ...]], str] | None = None
+    above: str | Callable[[tuple[str, ...]], str] | None = None
+    depth: bool = False
+    requires: str | None = None
+    only_in: frozenset[str] | None = None
+    within: tuple[
+        str | Callable[[dict[str, Any], tuple[str, ...]], float | None], float | str, float | str
+    ] | None = None
+    doubtful_beyond: tuple[
+        str | Callable[[dict[str, Any], tuple[str, ...]], float | None], float | str, float | str
+    ] | None = None
+
+    def word(
+        self, geometry: dict[str, Any], regions: tuple[str, ...], section_to_thresholds: dict[str, dict[str, float]]
+    ) -> str | None:
+        """The lesion's word, before ``requires``: ``""`` when it clearly has none, ``None`` when undecided."""
+
+        def threshold(value: float | str) -> float:
+            if isinstance(value, str):
+                section, key = value.split(".")
+                return section_to_thresholds[section][key]
+            return value
+
+        if self.only_in is not None and not set(regions) <= self.only_in:
+            return ""
+        if self.within is not None:
+            measure, cut, band = self.within
+            value = geometry[measure] if isinstance(measure, str) else measure(geometry, regions)
+            inside = _banded(value, threshold(cut), threshold(band), "in", "out")
+            if inside != "in":
+                return None if inside is None else ""
+        value = geometry[self.measure] if isinstance(self.measure, str) else self.measure(geometry, regions)
+        below = self.below(regions) if callable(self.below) else self.below
+        above = self.above(regions) if callable(self.above) else self.above
+        word = _banded(value, threshold(self.cut), threshold(self.band), below, above)
+        if word == "" and self.doubtful_beyond is not None:
+            measure, cut, band = self.doubtful_beyond
+            doubt = geometry[measure] if isinstance(measure, str) else measure(geometry, regions)
+            if doubt is None or doubt >= threshold(cut) - threshold(band):
+                return None
+        return word
+
+
+@dataclass
+class SizeNoun:
+    """A finding noun and its size band in millimeters (`size_nouns`): half-open, ``min_mm <= size < max_mm``,
+    ``max_mm: None`` for the open-ended last one."""
+
+    noun: str
+    plural: str
+    min_mm: float = 0.0
+    max_mm: float | None = None
+
+    def covers(self, size_mm: float) -> bool:
+        return self.min_mm <= size_mm < (self.max_mm if self.max_mm is not None else float("inf"))
+
+
+@dataclass
+class AnatomyProfile:
+    """What a lesion class inherits from the anatomy it lives in.
+
+    - ``name``: what a `label_rules` or `localizations` entry asks for, its key in `PROFILE_CLASSES`.
+    - The vocabulary, the config's: ``region_to_phrases`` (a region's wordings, the first naming it wherever one name
+      is needed), the finding nouns, ``size_nouns_list``, ``measurement_rounding_mm`` and ``separation_min_mm``
+      (`separating_variants`), the spread thresholds (`spread_grouping`).
+    - ``organ`` builds the side and "both" forms and "lesions in the <organ>" ("the right lung", "both lungs");
+      ``organ_adjective`` the noun-final form ("pulmonary nodule").
+    - ``groupings_list`` and ``relative_terms``: the profile's entries in `groupings` and `relative_terms`.
+    - ``relaxed_overlap_threshold``: the profile's floor for the relaxed tier, ``None`` for the shared one.
+    - ``multiple_from``: with ``emits_aggregates``, the count from which "multiple lesions in ..." is also emitted.
+
+    The ``emits_*`` switches are off but ``emits_organ_phrase``, which matters only with ``emits_aggregates``.
+    """
+
+    name: str = "generic"
+    organ: str | None = None
+    organ_adjective: str | None = None
+    region_to_phrases: dict[str, list[str]] = field(default_factory=dict)
+    size_nouns_list: list[SizeNoun] = field(default_factory=list)
+    relaxed_overlap_threshold: float | None = None
+    finding_singular: str = "lesion"
+    finding_plural: str = "lesions"
+    multiple_from: int = 3
+    measurement_rounding_mm: float = 1.0
+    separation_min_mm: float = 5.0
+    groupings_list: list[Grouping] = field(default_factory=list)
+    spread_min_regions: int = 3
+    spread_min_overlap: float = 0.10
+    spread_min_cover: float = 0.9
+    relative_terms: dict[str, dict[str, float]] = field(default_factory=dict)
+
+    emits_attested_variants: bool = False
+    emits_size_nouns: bool = False
+    emits_aggregates: bool = False
+    emits_paired_sides: bool = False
+    emits_organ_phrase: bool = True  # "lesions in the <organ>"; off where reports use the adjective form only
+    emits_size_measurement: bool = False
+
+    # -- wording ---------------------------------------------------------------------------------
+
+    def region_phrase(self, region: str) -> str:
+        return self.region_phrases(region)[0]
+
+    def region_phrases(self, region: str) -> list[str]:
+        return region_phrases_in(self.region_to_phrases, region)
+
+    def _further_wordings(self, regions: tuple[str, ...]) -> list[list[str]]:
+        """The wordings past the first, one phrase list per rank that every region of the lesion group has: "right
+        upper lobe" and "lower lobe of the right lung" are never mixed in one phrase."""
+        per_region_list = [self.region_phrases(region) for region in regions]
+        n_ranks = min(len(phrases_list) for phrases_list in per_region_list)
+        return [[phrases_list[rank] for phrases_list in per_region_list] for rank in range(1, n_ranks)]
+
+    def join_regions(self, regions: tuple[str, ...], phrases_list: list[str]) -> str:  # noqa: ARG002
+        return " and ".join(f"the {phrase}" for phrase in phrases_list)
+
+    def finding_nouns(self, sizes_list: list[float | None], n_instances: int) -> list[str]:
+        """The nouns this lesion group may be called: the generic one, plus a size-derived one if it fits.
+
+        A group whose lesions straddle two size bands has no single right noun, so it keeps the
+        generic term rather than claiming one; so does a group whose sizes are unknown.
+        """
+        plural = n_instances > 1
+        nouns_list = [self.finding_plural if plural else self.finding_singular]
+        if not self.emits_size_nouns or not self.size_nouns_list:
+            return nouns_list
+        known_list = [size for size in sizes_list if size]
+        if len(known_list) != len(sizes_list) or not known_list:
+            return nouns_list
+        for band in self.size_nouns_list:
+            if all(band.covers(size) for size in known_list):
+                nouns_list.append(band.plural if plural else band.noun)
+                break
+        return nouns_list
+
+    def finding_prompt(self, noun: str, canonical: str) -> str:
+        """The finding and where it is: "lesion in the right upper lobe"."""
+        return f"{noun} in {canonical}"
+
+    def prompt_variants(
+        self, regions: tuple[str, ...], sizes_list: list[float | None], merged_phrase: str | None
+    ) -> list[PromptVariant]:
+        """Every prompt of one lesion group, one per wording; every attested wording is `basic`."""
+        n_instances = len(sizes_list)
+        canonical = self._canonical_phrase(regions, merged_phrase)
+        variants_list: list[PromptVariant] = []
+        for noun in self.finding_nouns(sizes_list, n_instances):
+            variants_list.append(PromptVariant(self.finding_prompt(noun, canonical), "basic"))
+            if self.emits_attested_variants and not merged_phrase:
+                for phrases_list in self._further_wordings(regions):
+                    text = f"{noun} in " + self.join_regions(regions, phrases_list)
+                    variants_list.append(PromptVariant(text, "basic"))
+            if self.emits_size_measurement and n_instances == 1 and sizes_list[0]:
+                text = f"{self.finding_prompt(noun, canonical)} measuring {self.measurement_text(sizes_list[0])}"
+                variants_list.append(PromptVariant(text, "measured"))
+            if not regions and self.organ_adjective:
+                # A group named from its annotation is the whole organ: its adjective form says so.
+                variants_list.append(PromptVariant(f"{self.organ_adjective} {noun}", "noun_final"))
+            if self.emits_aggregates and n_instances >= self.multiple_from:
+                # the noun as `finding_nouns` pluralized it: "multiple nodules" also says the size band
+                variants_list.append(PromptVariant(f"multiple {noun} in {canonical}", "multiple"))
+        return variants_list
+
+    def separating_variants(
+        self, regions: tuple[str, ...], sizes_list: list[float | None], merged_phrase: str | None
+    ) -> list[tuple[int, PromptVariant]]:
+        """`measuring` prompts that single one lesion out of a group, as ``(index in group, variant)``.
+
+        A lesion qualifies when its size differs from **every** other lesion's by at least
+        ``separation_min_mm``, and its rounded value too, so no two masks share a text.
+        """
+        if not self.emits_size_measurement or not all(sizes_list):
+            return []
+        known_list = [float(size) for size in sizes_list]
+        canonical = self._canonical_phrase(regions, merged_phrase)
+        separating_list: list[tuple[int, PromptVariant]] = []
+        for index, size in enumerate(known_list):
+            if not all(self._separable(size, other) for j, other in enumerate(known_list) if j != index):
+                continue
+            for noun in self.finding_nouns([size], 1):
+                text = f"{self.finding_prompt(noun, canonical)} measuring {self.measurement_text(size)}"
+                separating_list.append((index, PromptVariant(text, "measured")))
+        return separating_list
+
+    def measurement_text(self, size_mm: float) -> str:
+        """The size rounded half up to ``measurement_rounding_mm``: 82.5 reads "83 mm", not Python's even "82 mm"."""
+        value = math.floor(size_mm / self.measurement_rounding_mm + 0.5 + 1e-9) * self.measurement_rounding_mm
+        return f"{value:g} mm"
+
+    def _separable(self, size_a: float, size_b: float) -> bool:
+        if self.measurement_text(size_a) == self.measurement_text(size_b):
+            return False
+        return abs(size_a - size_b) >= self.separation_min_mm
+
+    # -- relative wordings ------------------------------------------------------------------------
+
+    @property
+    def emits_relative(self) -> bool:
+        return bool(self.relative_terms)
+
+    # The profile's relative terms, in the order their words are written; none by default.
+    RELATIVE_TERMS: ClassVar[tuple[RelativeTerm, ...]] = ()
+    # Word pairs a singling-out prompt never writes together: true of the geometry, read as a contradiction.
+    CONFLICTING_WORDS: ClassVar[tuple[frozenset[str], ...]] = ()
+
+    @classmethod
+    def relative_threshold_paths(cls) -> set[str]:
+        """The ``"<section>.<key>"`` thresholds its terms read from `relative_terms`."""
+        values_list = [
+            value
+            for term in cls.RELATIVE_TERMS
+            for value in (term.cut, term.band, *(term.within or ())[1:], *(term.doubtful_beyond or ())[1:])
+        ]
+        return {value for value in values_list if isinstance(value, str)}
+
+    def relative_words(self, geometry: dict[str, Any], regions: tuple[str, ...]) -> dict[str, str | None]:
+        """Per term, the lesion's word; ``""`` when it clearly has none, ``None`` when undecided (in the band).
+
+        A term that ``requires`` another keeps its own ``""``: a lesion clearly away from the surface is
+        clearly not subpleural, whatever its depth. Only its word is withheld while the required one is
+        absent or undecided.
+        """
+        term_to_word = {term.name: term.word(geometry, regions, self.relative_terms) for term in self.RELATIVE_TERMS}
+        return {
+            term.name: (
+                term_to_word[term.name]
+                if term.requires is None or term_to_word[term.requires] or term_to_word[term.name] == ""
+                else None
+            )
+            for term in self.RELATIVE_TERMS
+        }
+
+    def relative_prompt(self, noun: str, term_to_word: dict[str, str], canonical: str, size_mm: float | None) -> str:
+        """A relative prompt: its depth word, its place, and its measurement if given."""
+        depth_terms = {term.name for term in self.RELATIVE_TERMS if term.depth}
+        depth_words_list = [word for term, word in term_to_word.items() if term in depth_terms]
+        orientation_words_list = [word for term, word in term_to_word.items() if term not in depth_terms]
+        place = f"the {' '.join(orientation_words_list)} part of {canonical}" if orientation_words_list else canonical
+        text = f"{' '.join([*depth_words_list, noun])} in {place}"
+        return f"{text} measuring {self.measurement_text(size_mm)}" if size_mm is not None else text
+
+    def relative_variants(
+        self,
+        regions: tuple[str, ...],
+        geometries_list: list[dict[str, Any] | None],
+        sizes_list: list[float | None],
+        merged_phrase: str | None,
+    ) -> list[tuple[int, PromptVariant]]:
+        """Prompts singling one lesion out of its group by where it sits, as ``(index, variant)``.
+
+        For each lesion, the smallest set of terms (size first, then the profile's, in order) such
+        that every other lesion of the group differs from it on at least one of them. A lesion its
+        size alone sets apart already has its `measuring` prompt; the size is written only when it
+        is part of the set. A set holds one depth word at most: a lesion only two of them tell apart
+        ("peripheral subpleural") gets no prompt. Nor does a set write a pair of `CONFLICTING_WORDS`
+        ("peripheral … medial part", "central … lateral part"): the next set that tells the lesion apart
+        is taken instead.
+        """
+        if not self.emits_relative or len(sizes_list) < 2 or not all(sizes_list) or not all(geometries_list):
+            return []
+        words_list = [self.relative_words(geometry, regions) for geometry in geometries_list]
+        terms_list = list(words_list[0])
+        order_list = ["size", *terms_list]
+
+        def tells_apart(term: str, i: int, j: int) -> bool:
+            if term == "size":
+                return self._separable(sizes_list[i], sizes_list[j])
+            mine, theirs = words_list[i][term], words_list[j][term]
+            return bool(mine) and theirs is not None and mine != theirs
+
+        # Smallest first, and in `order_list` within a size: the first that fits is the one emitted.
+        depth_terms = {term.name for term in self.RELATIVE_TERMS if term.depth}
+        candidates_list = [
+            set(subset)
+            for k in range(1, len(order_list) + 1)
+            for subset in combinations(order_list, k)
+            if len(depth_terms.intersection(subset)) <= 1
+        ]
+        canonical = self._canonical_phrase(regions, merged_phrase)
+        variants_list: list[tuple[int, PromptVariant]] = []
+        for i in range(len(sizes_list)):
+            # Per other lesion, the terms on which lesion i differs from it.
+            differing_list = [
+                {term for term in order_list if tells_apart(term, i, j)} for j in range(len(sizes_list)) if j != i
+            ]
+            chosen = next(
+                (
+                    candidate
+                    for candidate in candidates_list
+                    if all(candidate & other for other in differing_list)
+                    and not self._conflicting(candidate, words_list[i])
+                ),
+                None,
+            )
+            if chosen is None or chosen == {"size"}:
+                continue
+            term_to_word = {term: words_list[i][term] for term in terms_list if term in chosen}
+            size = sizes_list[i] if "size" in chosen else None
+            for noun in self.finding_nouns([sizes_list[i]], 1):
+                text = self.relative_prompt(noun, term_to_word, canonical, size)
+                variants_list.append((i, PromptVariant(text, "relative")))
+        return variants_list
+
+    def located_variants(
+        self,
+        regions: tuple[str, ...],
+        geometries_list: list[dict[str, Any] | None],
+        sizes_list: list[float | None],
+        merged_phrase: str | None,
+    ) -> list[tuple[list[int], PromptVariant]]:
+        """Finer localizations of a group, as ``(indices of the lesions named, variant)``.
+
+        Per term and word, one prompt over the lesions of the group that have that word: "subpleural
+        nodules in the right upper lobe" may name one lesion, some, or the whole group. A term is
+        skipped for the group when any of its lesions is undecided on it (in the band): the mask could
+        not say whether that lesion belongs. No measurement.
+        """
+        if not self.emits_relative or not geometries_list or not all(geometries_list):
+            return []
+        words_list = [self.relative_words(geometry, regions) for geometry in geometries_list]
+        canonical = self._canonical_phrase(regions, merged_phrase)
+        variants_list: list[tuple[list[int], PromptVariant]] = []
+        for term in words_list[0]:
+            values_list = [term_to_word[term] for term_to_word in words_list]
+            if any(value is None for value in values_list):
+                continue
+            for word in dict.fromkeys(value for value in values_list if value):
+                indices_list = [i for i, value in enumerate(values_list) if value == word]
+                for noun in self.finding_nouns([sizes_list[i] for i in indices_list], len(indices_list)):
+                    text = self.relative_prompt(noun, {term: word}, canonical, None)
+                    variants_list.append((indices_list, PromptVariant(text, "relative")))
+        return variants_list
+
+    def spread_grouping(self, region_to_overlap: dict[str, float]) -> Grouping | None:
+        """The grouping that names a lesion spread over many regions, or ``None``.
+
+        A lesion is spread when at least ``spread_min_regions`` regions each hold ``spread_min_overlap``
+        of it: the cascade, which names at most two regions, would leave part of it out. It is named
+        instead by the smallest declared grouping holding ``spread_min_cover`` of its part inside the organ's regions;
+        without one, the cascade's regions stand.
+        """
+        if sum(overlap >= self.spread_min_overlap for overlap in region_to_overlap.values()) < self.spread_min_regions:
+            return None
+        total = sum(region_to_overlap.values())
+        for grouping in sorted(self.groupings_list, key=lambda grouping: len(grouping.regions_list)):
+            held = sum(region_to_overlap.get(region, 0.0) for region in grouping.regions_list)
+            if held >= self.spread_min_cover * total:
+                return grouping
+        return None
+
+    def _conflicting(self, terms: set[str], term_to_word: dict[str, str | None]) -> bool:
+        """Whether the words these terms give a lesion include a pair of `CONFLICTING_WORDS`."""
+        written = {term_to_word[term] for term in terms if term in term_to_word}
+        return any(pair <= written for pair in self.CONFLICTING_WORDS)
+
+    def _canonical_phrase(self, regions: tuple[str, ...], merged_phrase: str | None) -> str:
+        if merged_phrase:
+            return f"the {merged_phrase}"
+        return self.join_regions(regions, [self.region_phrase(region) for region in regions])
+
+    def aggregate_prompts(  # noqa: C901
+        self, regions_to_sizes: dict[tuple[str, ...], list[float | None]], extra_sizes_list: list[float | None]
+    ) -> list[AggregatePrompt]:
+        """The coarser prompts over this scan's lesion groups, one `AggregatePrompt` each.
+
+        In order: the config `groupings`; "lesions in the <organ>"; the adjective form ("hepatic
+        lesions"); each side ("the right lung"); both sides ("both lungs"); a paired region ("both
+        upper lobes"). A lesion group belongs to an aggregate when **all** its regions are among the
+        aggregate's: a mass on the right middle/lower fissure is in "the right lung", one spanning
+        both upper lobes in neither side's; one over segments VI and VII is in the "posterior right
+        hepatic lobe", one over V and VI is not, but is in the "right hepatic lobe". A "both" form needs
+        lesions it covers on each side.
+
+        ``extra_sizes_list`` are lesions of the organ no region claimed: they count in the organ-wide forms
+        only, never in a `sided` one (their side is unknown).
+        """
+        if not regions_to_sizes and not extra_sizes_list:
+            return []
+
+        def groups_within(regions_list: list[str]) -> list[tuple[str, ...]]:
+            return [regions for regions in regions_to_sizes if set(regions) <= set(regions_list)]
+
+        def sizes_within(regions_list: list[str]) -> list[float | None]:
+            return [size for regions in groups_within(regions_list) for size in regions_to_sizes[regions]]
+
+        prompts_list: list[AggregatePrompt] = []
+        for grouping in self.groupings_list:
+            sizes_list = sizes_within(grouping.regions_list) + (extra_sizes_list if grouping.scope == "organ" else [])
+            prompts_list.extend(
+                AggregatePrompt(f"{noun} in the {phrase}", list(grouping.regions_list), grouping.scope, "basic")
+                for phrase in grouping.phrases_list
+                for noun in (self.finding_nouns(sizes_list, len(sizes_list)) if sizes_list else [])
+            )
+        if not self.organ_adjective and (not self.emits_aggregates or not self.organ):
+            return prompts_list
+        # Not a set: the region order decides the order of the prompts.
+        all_regions_list = list(dict.fromkeys(region for regions in regions_to_sizes for region in regions))
+        side_to_regions: dict[str, list[str]] = {}
+        for region in all_regions_list:
+            if side := side_of(region):
+                side_to_regions.setdefault(side, []).append(region)
+
+        def add(
+            phrase: str, regions_list: list[str], scope: str, wording: str, sided: bool = False, side: str | None = None
+        ) -> None:
+            """One aggregate per noun; ``scope`` is what the phrase names, not what this scan happens to carry."""
+            sided = sided or wording == "bilateral"
+            sizes_list = sizes_within(regions_list) + ([] if sided else extra_sizes_list)
+            if not sizes_list:
+                return  # every group touching these regions also reaches outside them
+            sides = {side_of(region) for regions in groups_within(regions_list) for region in regions}
+            if wording == "bilateral" and len(sides - {None}) < 2:
+                return  # the lesions it would cover all lie on one side
+            prompts_list.extend(
+                AggregatePrompt(f"{noun} in {phrase}", regions_list, scope, wording, sided, side)
+                for noun in self.finding_nouns(sizes_list, len(sizes_list))
+            )
+
+        if self.emits_aggregates and self.organ and self.emits_organ_phrase:
+            add(f"the {self.organ}", all_regions_list, "organ", "basic")
+        if self.organ_adjective:
+            sizes_list = sizes_within(all_regions_list) + extra_sizes_list
+            for noun in self.finding_nouns(sizes_list, len(sizes_list)) if sizes_list else []:
+                text = f"{self.organ_adjective} {noun}"
+                prompts_list.append(AggregatePrompt(text, all_regions_list, "organ", "noun_final"))
+        if not self.emits_aggregates or not self.organ:
+            return prompts_list
+        for side, regions_list in side_to_regions.items():
+            # A kidney is one TotalSegmentator class per side: its side form would repeat the region's.
+            if len(regions_list) == 1 and self.region_phrase(regions_list[0]) == f"{side} {self.organ}":
+                continue
+            add(f"the {side} {self.organ}", regions_list, "part", "basic", sided=True, side=side)
+        if len(side_to_regions) == 2:
+            add(f"both {self.organ}s", all_regions_list, "organ", "bilateral")
+            if self.emits_paired_sides:
+                for kind, regions_list in _by_kind(all_regions_list, self.organ).items():
+                    if len({side_of(region) for region in regions_list}) == 2:
+                        add(f"both {_pluralize_head(kind.split())}", regions_list, "part", "bilateral")
+        return prompts_list
+
+
+SIDE_WORDS = frozenset({"left", "right"})
+
+
+def _words_in(name: str) -> list[str]:
+    """A region or organ name as its words, whatever separates them."""
+    return name.lower().replace("-", " ").replace("_", " ").split()
+
+
+def side_of(region: str) -> str | None:
+    """The side a region name carries, as a word wherever the name puts it: `lung_upper_lobe_left`, `rib_left_5`."""
+    return next((word for word in _words_in(region) if word in SIDE_WORDS), None)
+
+
+def _banded(value: float | None, cut: float, band: float, low: str | None, high: str | None) -> str | None:
+    """The word for the side of ``cut`` a value falls on: ``""`` for a side without one, ``None``
+    within ``band`` of the cut or when the value is unknown."""
+    if value is None or abs(value - cut) < band:
+        return None
+    return (low if value < cut else high) or ""
+
+
+def _lobe_words(regions: tuple[str, ...]) -> list[str]:
+    return _words_in(regions[0]) if len(regions) == 1 else []
+
+
+def _caudal_word(regions: tuple[str, ...]) -> str:
+    return "basal" if "lower" in _lobe_words(regions) else "lower"
+
+
+def _cranial_word(regions: tuple[str, ...]) -> str:
+    return "apical" if "upper" in _lobe_words(regions) else "upper"
+
+
+def _medial_q(geometry: dict[str, Any], regions: tuple[str, ...]) -> float | None:
+    """The centroid's quantile toward the midline in its lobe: toward the left for a right lobe, and toward the right
+    for a left lobe."""
+    side = side_of(regions[0]) if len(regions) == 1 else None
+    if geometry["q_right"] is None or side is None:
+        return None
+    return 1 - geometry["q_right"] if side == "right" else geometry["q_right"]
+
+
+def _by_kind(regions_list: list[str], organ: str) -> dict[str, list[str]]:
+    """Group regions by what they are once the organ and the side are taken out of the name, as `side_of` reads it.
+
+    A region left with nothing, as `kidney_left`, is no kind: the organ-level "both kidneys" already pairs it.
+    """
+    organ_words = set(_words_in(organ))
+    kind_to_regions: dict[str, list[str]] = {}
+    for region in regions_list:
+        kind = " ".join(word for word in _words_in(region) if word not in SIDE_WORDS and word not in organ_words)
+        if kind:
+            kind_to_regions.setdefault(kind, []).append(region)
+    return kind_to_regions
+
+
+def _common_head(phrases_list: list[str], from_end: bool) -> tuple[list[str], list[list[str]]]:
+    """Split each phrase into the words all of them share at one end, and what is left."""
+    words_lists = [phrase.split()[::-1] if from_end else phrase.split() for phrase in phrases_list]
+    n_shared = len(list(takewhile(lambda words: len(set(words)) == 1, zip(*words_lists))))
+    shared_list, rest_lists = words_lists[0][:n_shared], [words[n_shared:] for words in words_lists]
+    if from_end:
+        return shared_list[::-1], [words[::-1] for words in rest_lists]
+    return shared_list, rest_lists
+
+
+PREPOSITIONS = frozenset({"of", "in", "at", "on"})
+
+
+def _pluralize_head(words_list: list[str]) -> str:
+    """Pluralize the head noun of a phrase, the last word before a preposition, else the last word: "upper lobes",
+    "lobes of the right lung"."""
+    head_index = len(words_list) - 1
+    for index, word in enumerate(words_list):
+        if word in PREPOSITIONS and index:
+            head_index = index - 1
+            break
+    return " ".join(words_list[:head_index] + [_pluralize(words_list[head_index])] + words_list[head_index + 1 :])
+
+
+def _pluralize(word: str) -> str:
+    if word.endswith("y") and not word.endswith(("ay", "ey", "oy", "uy")):
+        return f"{word[:-1]}ies"
+    if word.endswith(("s", "x", "ch", "sh")):
+        return f"{word}es"
+    return f"{word}s"
+
+
+@dataclass
+class LungProfile(AnatomyProfile):
+    """Pulmonary lobes, named as reports name them; the noun-final form is "pulmonary nodule" (172 ReXGroundingCT
+    findings), not "left lung nodule" (one in 7180)."""
+
+    name: str = "lung"
+    organ: str | None = "lung"
+    organ_adjective: str | None = "pulmonary"
+    relaxed_overlap_threshold: float | None = 0.1
+    emits_attested_variants: bool = True
+    emits_size_nouns: bool = True
+    emits_aggregates: bool = True
+    emits_paired_sides: bool = True
+    emits_size_measurement: bool = True
+
+    # Depth, then position in the lobe; surface words only in the outer third, "peripheral" not by the mediastinum.
+    RELATIVE_TERMS: ClassVar[tuple[RelativeTerm, ...]] = (
+        RelativeTerm(
+            "peripheral",
+            "depth_rel",
+            1 / 3,
+            "depth.band",
+            below="peripheral",
+            depth=True,
+            within=(_medial_q, "peripheral.max_medial_q", "peripheral.medial_band"),
+        ),
+        RelativeTerm(
+            "central",
+            "depth_rel",
+            2 / 3,
+            "depth.band",
+            above="central",
+            depth=True,
+            doubtful_beyond=(_medial_q, "peripheral.max_medial_q", "peripheral.medial_band"),
+        ),
+        RelativeTerm(
+            "subpleural",
+            "surface_mm",
+            "subpleural.max_mm",
+            "subpleural.band_mm",
+            below="subpleural",
+            depth=True,
+            requires="peripheral",
+        ),
+        RelativeTerm("craniocaudal", "q_superior", 0.5, "position.band", below=_caudal_word, above=_cranial_word),
+        RelativeTerm("anteroposterior", "q_anterior", 0.5, "position.band", below="posterior", above="anterior"),
+        RelativeTerm("mediolateral", _medial_q, 0.5, "position.band", below="lateral", above="medial"),
+    )
+    CONFLICTING_WORDS: ClassVar[tuple[frozenset[str], ...]] = (
+        frozenset({"peripheral", "medial"}),
+        frozenset({"subpleural", "medial"}),
+        frozenset({"central", "lateral"}),
+    )
+
+    def join_regions(self, regions: tuple[str, ...], phrases_list: list[str]) -> str:
+        """ "right upper lobe" + "right lower lobe" -> "the right upper and lower lobes"."""
+        if len(phrases_list) < 2:
+            return super().join_regions(regions, phrases_list)
+        tail_list, rest_lists = _common_head(phrases_list, from_end=True)
+        head_list, middle_lists = _common_head([" ".join(words) for words in rest_lists], from_end=False)
+        if not tail_list or not any(middle_lists):
+            return super().join_regions(regions, phrases_list)
+        qualifiers = " and ".join(" ".join(words) for words in middle_lists)
+        prefix = " ".join(head_list + [qualifiers]) if head_list else qualifiers
+        return f"the {prefix} {_pluralize_head(tail_list)}"
+
+
+DOME_SEGMENTS = frozenset({"liver_segment_7", "liver_segment_8"})
+
+
+@dataclass
+class LiverProfile(AnatomyProfile):
+    """Couinaud segments, written as a list rather than repeated."""
+
+    name: str = "liver"
+    organ: str | None = "liver"
+    organ_adjective: str | None = "hepatic"
+    emits_size_measurement: bool = True
+
+    # Depth in the liver, the dome, then position against the middle of the segment, in mm.
+    RELATIVE_TERMS: ClassVar[tuple[RelativeTerm, ...]] = (
+        RelativeTerm(
+            "subcapsular",
+            "surface_mm",
+            "subcapsular.max_mm",
+            "subcapsular.band_mm",
+            below="subcapsular",
+            depth=True,
+            requires="peripheral",
+        ),
+        RelativeTerm("peripheral", "depth_rel", 1 / 3, "depth.band", below="peripheral", depth=True),
+        RelativeTerm("central", "depth_rel", 2 / 3, "depth.band", above="central", depth=True),
+        RelativeTerm("dome", "below_top_mm", "dome.max_mm", "dome.band_mm", below="dome", only_in=DOME_SEGMENTS),
+        RelativeTerm("craniocaudal", "offset_superior_mm", 0.0, "position.margin_mm", below="lower", above="upper"),
+        RelativeTerm(
+            "anteroposterior", "offset_anterior_mm", 0.0, "position.margin_mm", below="posterior", above="anterior"
+        ),
+    )
+
+    def relative_prompt(self, noun: str, term_to_word: dict[str, str], canonical: str, size_mm: float | None) -> str:
+        """ "subcapsular lesion in the upper part of the liver segment VI", "… in the liver segment IVa",
+        "lesion at the hepatic dome in the liver segment VIII"."""
+        term_to_word = dict(term_to_word)
+        if canonical.endswith("segment IV") and term_to_word.get("craniocaudal"):
+            canonical += "a" if term_to_word.pop("craniocaudal") == "upper" else "b"
+        dome = term_to_word.pop("dome", None)
+        text = super().relative_prompt(noun, term_to_word, canonical, size_mm)
+        return text.replace(f"{noun} in ", f"{noun} at the hepatic dome in ", 1) if dome else text
+
+    def join_regions(self, regions: tuple[str, ...], phrases_list: list[str]) -> str:
+        """ "liver segment V" + "liver segment VIII" -> "the liver segments V and VIII"."""
+        if len(phrases_list) < 2:
+            return super().join_regions(regions, phrases_list)
+        head_list, rest_lists = _common_head(phrases_list, from_end=False)
+        if not head_list or not all(rest_lists):
+            return super().join_regions(regions, phrases_list)
+        tails = " and ".join(" ".join(words) for words in rest_lists)
+        return f"the {_pluralize_head(head_list)} {tails}"
+
+
+@dataclass
+class SolidOrganProfile(AnatomyProfile):
+    """An abdominal organ TotalSegmentator segments whole, with no sub-part: the region and the measurement."""
+
+    emits_size_measurement: bool = True
+
+
+@dataclass
+class KidneyProfile(SolidOrganProfile):
+    """ "renal lesions" and "lesions in both kidneys"."""
+
+    name: str = "kidney"
+    organ: str | None = "kidney"
+    organ_adjective: str | None = "renal"
+    emits_aggregates: bool = True
+    emits_organ_phrase: bool = False
+
+
+@dataclass
+class PancreasProfile(SolidOrganProfile):
+    """ "lesion in the pancreas", and "pancreatic lesion"."""
+
+    name: str = "pancreas"
+    organ_adjective: str | None = "pancreatic"
+
+
+@dataclass
+class ColonProfile(SolidOrganProfile):
+    """ "lesion in the colon", and "colonic lesion"."""
+
+    name: str = "colon"
+    organ_adjective: str | None = "colonic"
+
+
+PROFILE_CLASSES: dict[str, type[AnatomyProfile]] = {
+    "generic": AnatomyProfile,
+    "lung": LungProfile,
+    "liver": LiverProfile,
+    "kidney": KidneyProfile,
+    "pancreas": PancreasProfile,
+    "colon": ColonProfile,
+}
+
+
+def build_profile(name: str, **overrides: Any) -> AnatomyProfile:
+    """Instantiate a profile by name, the config's non-null values over its defaults."""
+    return PROFILE_CLASSES[name](**{key: value for key, value in overrides.items() if value is not None})

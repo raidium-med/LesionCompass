@@ -1,0 +1,993 @@
+bdmap_id,split,action,linked_bdmap_ids,reason,detail
+BDMAP_00000002,train,union,BDMAP_00004532,identical_copies,lesion masks = union over the copies
+BDMAP_00000008,train,drop,BDMAP_00003409,same_patient_as_val,links: identical
+BDMAP_00000009,train,drop,BDMAP_00004754,same_patient_as_val,links: same_exam
+BDMAP_00000023,train,union,BDMAP_00000756,identical_copies,lesion masks = union over the copies
+BDMAP_00000028,train,union,BDMAP_00004360,identical_copies,lesion masks = union over the copies
+BDMAP_00000034,train,union,BDMAP_00003166,identical_copies,lesion masks = union over the copies
+BDMAP_00000039,train,union,BDMAP_00004473,identical_copies,lesion masks = union over the copies
+BDMAP_00000043,val,union,BDMAP_00002992,identical_copies,lesion masks = union over the copies
+BDMAP_00000047,train,union,BDMAP_00004608,identical_copies,lesion masks = union over the copies
+BDMAP_00000049,train,union,BDMAP_00003713,identical_copies,lesion masks = union over the copies
+BDMAP_00000054,train,drop,BDMAP_00003813,same_patient_as_test,links: probable_patient
+BDMAP_00000059,train,union,BDMAP_00002122,identical_copies,lesion masks = union over the copies
+BDMAP_00000062,val,union,BDMAP_00002417,identical_copies,lesion masks = union over the copies
+BDMAP_00000066,train,union,BDMAP_00003869,identical_copies,lesion masks = union over the copies
+BDMAP_00000084,train,union,BDMAP_00004565,identical_copies,lesion masks = union over the copies
+BDMAP_00000090,val,union,BDMAP_00003381,identical_copies,lesion masks = union over the copies
+BDMAP_00000100,train,union,BDMAP_00003893,identical_copies,lesion masks = union over the copies
+BDMAP_00000102,train,union,BDMAP_00004030,identical_copies,lesion masks = union over the copies
+BDMAP_00000104,val,union,BDMAP_00003256,identical_copies,lesion masks = union over the copies
+BDMAP_00000110,val,union,BDMAP_00000789,identical_copies,lesion masks = union over the copies
+BDMAP_00000112,train,drop,BDMAP_00003352 BDMAP_00003678 BDMAP_00004677,same_patient_as_val,links: grey_zone
+BDMAP_00000113,val,union,BDMAP_00004745,identical_copies,lesion masks = union over the copies
+BDMAP_00000117,train,union,BDMAP_00001980,identical_copies,lesion masks = union over the copies
+BDMAP_00000123,train,drop,BDMAP_00002709,same_patient_as_test,links: grey_zone
+BDMAP_00000124,train,union,BDMAP_00001422,identical_copies,lesion masks = union over the copies
+BDMAP_00000125,train,union,BDMAP_00002650,identical_copies,lesion masks = union over the copies
+BDMAP_00000128,train,drop,BDMAP_00004414,same_patient_as_test,links: identical
+BDMAP_00000129,train,union,BDMAP_00001557,identical_copies,lesion masks = union over the copies
+BDMAP_00000137,train,union,BDMAP_00004689,identical_copies,lesion masks = union over the copies
+BDMAP_00000139,train,drop,BDMAP_00001679,same_patient_as_test,links: identical
+BDMAP_00000140,train,union,BDMAP_00002712,identical_copies,lesion masks = union over the copies
+BDMAP_00000141,train,drop,,lesion_outside_its_organ,pancreatic_lesion: 0% inside the organ once on the CT grid
+BDMAP_00000159,train,union,BDMAP_00003049,identical_copies,lesion masks = union over the copies
+BDMAP_00000162,test,union,BDMAP_00003645,identical_copies,lesion masks = union over the copies
+BDMAP_00000163,train,drop,BDMAP_00004908,same_patient_as_val,links: same_exam
+BDMAP_00000167,train,union,BDMAP_00001563,identical_copies,lesion masks = union over the copies
+BDMAP_00000178,train,union,BDMAP_00003752,identical_copies,lesion masks = union over the copies
+BDMAP_00000182,val,drop,BDMAP_00001064,same_patient_as_test,"links: grey_zone, probable_patient"
+BDMAP_00000186,val,union,BDMAP_00004017,identical_copies,lesion masks = union over the copies
+BDMAP_00000198,test,union,BDMAP_00004180,identical_copies,lesion masks = union over the copies
+BDMAP_00000203,test,union,BDMAP_00001296,identical_copies,lesion masks = union over the copies
+BDMAP_00000204,train,drop,,overlapping_lesion_masks,liver_lesion+pancreatic_lesion share 595 voxels
+BDMAP_00000209,train,union,BDMAP_00002212,identical_copies,lesion masks = union over the copies
+BDMAP_00000219,val,drop,,overlapping_lesion_masks,kidney_lesion+pancreatic_lesion share 627 voxels
+BDMAP_00000220,train,drop,,lesion_outside_its_organ,pancreatic_lesion: 1% inside the organ once on the CT grid
+BDMAP_00000224,train,union,BDMAP_00000902,identical_copies,lesion masks = union over the copies
+BDMAP_00000228,train,union,BDMAP_00001130,identical_copies,lesion masks = union over the copies
+BDMAP_00000229,train,union,BDMAP_00002481,identical_copies,lesion masks = union over the copies
+BDMAP_00000232,train,union,BDMAP_00001093,identical_copies,lesion masks = union over the copies
+BDMAP_00000244,train,union,BDMAP_00004315,identical_copies,lesion masks = union over the copies
+BDMAP_00000246,train,union,BDMAP_00002259,identical_copies,lesion masks = union over the copies
+BDMAP_00000247,train,union,BDMAP_00002282,identical_copies,lesion masks = union over the copies
+BDMAP_00000249,train,union,BDMAP_00003063,identical_copies,lesion masks = union over the copies
+BDMAP_00000263,test,union,BDMAP_00000953,identical_copies,lesion masks = union over the copies
+BDMAP_00000276,train,drop,BDMAP_00000765,same_patient_as_val,links: grey_zone
+BDMAP_00000279,train,union,BDMAP_00004874,identical_copies,lesion masks = union over the copies
+BDMAP_00000281,train,drop,BDMAP_00000538,same_patient_as_test,links: same_exam
+BDMAP_00000283,train,drop,BDMAP_00003330,same_patient_as_val,links: identical
+BDMAP_00000290,train,drop,BDMAP_00002783,same_patient_as_test,links: probable_patient
+BDMAP_00000292,train,union,BDMAP_00000745,identical_copies,lesion masks = union over the copies
+BDMAP_00000304,train,union,BDMAP_00004354,identical_copies,lesion masks = union over the copies
+BDMAP_00000319,train,union,BDMAP_00005136,identical_copies,lesion masks = union over the copies
+BDMAP_00000321,val,union,BDMAP_00004886,identical_copies,lesion masks = union over the copies
+BDMAP_00000324,train,drop,BDMAP_00000668 BDMAP_00004911,same_patient_as_test,links: grey_zone
+BDMAP_00000328,train,union,BDMAP_00001774,identical_copies,lesion masks = union over the copies
+BDMAP_00000331,val,union,BDMAP_00002148,identical_copies,lesion masks = union over the copies
+BDMAP_00000336,train,union,BDMAP_00003549,identical_copies,lesion masks = union over the copies
+BDMAP_00000347,train,drop,BDMAP_00004185,same_patient_as_val,links: identical
+BDMAP_00000351,train,union,BDMAP_00001864,identical_copies,lesion masks = union over the copies
+BDMAP_00000353,train,union,BDMAP_00002571,identical_copies,lesion masks = union over the copies
+BDMAP_00000355,train,union,BDMAP_00002893,identical_copies,lesion masks = union over the copies
+BDMAP_00000356,train,drop,BDMAP_00004850,same_patient_as_test,links: identical
+BDMAP_00000359,train,union,BDMAP_00002751,identical_copies,lesion masks = union over the copies
+BDMAP_00000366,train,drop,BDMAP_00001918,same_patient_as_test,links: identical
+BDMAP_00000368,train,union,BDMAP_00001075,identical_copies,lesion masks = union over the copies
+BDMAP_00000375,train,drop,BDMAP_00002840,same_patient_as_test,links: identical
+BDMAP_00000395,train,drop,BDMAP_00003392,same_patient_as_test,links: identical
+BDMAP_00000400,val,union,BDMAP_00003287,identical_copies,lesion masks = union over the copies
+BDMAP_00000408,train,union,BDMAP_00003556,identical_copies,lesion masks = union over the copies
+BDMAP_00000410,train,drop,BDMAP_00005105,same_patient_as_test,links: identical
+BDMAP_00000414,train,union,BDMAP_00004771,identical_copies,lesion masks = union over the copies
+BDMAP_00000428,train,union,BDMAP_00003514,identical_copies,lesion masks = union over the copies
+BDMAP_00000432,train,union,BDMAP_00000706,identical_copies,lesion masks = union over the copies
+BDMAP_00000437,train,union,BDMAP_00001957,identical_copies,lesion masks = union over the copies
+BDMAP_00000439,train,union,BDMAP_00000555,identical_copies,lesion masks = union over the copies
+BDMAP_00000442,train,union,BDMAP_00004481,identical_copies,lesion masks = union over the copies
+BDMAP_00000449,train,drop,BDMAP_00003531,same_patient_as_test,links: identical
+BDMAP_00000452,train,union,BDMAP_00003706,identical_copies,lesion masks = union over the copies
+BDMAP_00000458,train,union,BDMAP_00001413,identical_copies,lesion masks = union over the copies
+BDMAP_00000465,train,union,BDMAP_00000892,identical_copies,lesion masks = union over the copies
+BDMAP_00000469,train,union,BDMAP_00003963,identical_copies,lesion masks = union over the copies
+BDMAP_00000480,val,union,BDMAP_00002392,identical_copies,lesion masks = union over the copies
+BDMAP_00000481,train,union,BDMAP_00000649,identical_copies,lesion masks = union over the copies
+BDMAP_00000487,train,drop,BDMAP_00000505,same_patient_as_test,links: identical
+BDMAP_00000489,train,drop,BDMAP_00000760 BDMAP_00004928,same_patient_as_val,links: grey_zone
+BDMAP_00000490,val,union,BDMAP_00002236,identical_copies,lesion masks = union over the copies
+BDMAP_00000491,train,union,BDMAP_00003406,identical_copies,lesion masks = union over the copies
+BDMAP_00000498,train,drop,BDMAP_00004736,same_patient_as_test,links: grey_zone
+BDMAP_00000504,val,union,BDMAP_00004867,identical_copies,lesion masks = union over the copies
+BDMAP_00000505,test,union,BDMAP_00000487,identical_copies,lesion masks = union over the copies
+BDMAP_00000508,train,union,BDMAP_00003722,identical_copies,lesion masks = union over the copies
+BDMAP_00000511,train,union,BDMAP_00004083,identical_copies,lesion masks = union over the copies
+BDMAP_00000516,train,union,BDMAP_00004317,identical_copies,lesion masks = union over the copies
+BDMAP_00000518,train,union,BDMAP_00000987,identical_copies,lesion masks = union over the copies
+BDMAP_00000521,val,union,BDMAP_00001348,identical_copies,lesion masks = union over the copies
+BDMAP_00000540,test,union,BDMAP_00004104,identical_copies,lesion masks = union over the copies
+BDMAP_00000546,val,drop,BDMAP_00004737,same_patient_as_test,links: probable_patient
+BDMAP_00000555,train,drop,BDMAP_00000439,identical_copy,
+BDMAP_00000556,val,union,BDMAP_00000971,identical_copies,lesion masks = union over the copies
+BDMAP_00000559,train,drop,BDMAP_00004235,same_patient_as_test,links: identical
+BDMAP_00000561,train,drop,BDMAP_00002709,same_patient_as_test,links: grey_zone
+BDMAP_00000562,train,union,BDMAP_00000724,identical_copies,lesion masks = union over the copies
+BDMAP_00000567,train,union,BDMAP_00000725,identical_copies,lesion masks = union over the copies
+BDMAP_00000574,train,union,BDMAP_00003882,identical_copies,lesion masks = union over the copies
+BDMAP_00000583,train,drop,BDMAP_00000607,same_patient_as_test,links: identical
+BDMAP_00000587,train,union,BDMAP_00002884,identical_copies,lesion masks = union over the copies
+BDMAP_00000591,train,union,BDMAP_00004011,identical_copies,lesion masks = union over the copies
+BDMAP_00000599,val,union,BDMAP_00002933,identical_copies,lesion masks = union over the copies
+BDMAP_00000602,train,drop,BDMAP_00003767,same_patient_as_test,links: identical
+BDMAP_00000607,test,union,BDMAP_00000583,identical_copies,lesion masks = union over the copies
+BDMAP_00000608,train,union,BDMAP_00002931,identical_copies,lesion masks = union over the copies
+BDMAP_00000642,train,drop,BDMAP_00000778,same_patient_as_val,links: identical
+BDMAP_00000646,train,union,BDMAP_00005113,identical_copies,lesion masks = union over the copies
+BDMAP_00000649,train,drop,BDMAP_00000481,identical_copy,
+BDMAP_00000656,train,union,BDMAP_00000819,identical_copies,lesion masks = union over the copies
+BDMAP_00000667,test,union,BDMAP_00002675,identical_copies,lesion masks = union over the copies
+BDMAP_00000670,train,drop,BDMAP_00005179,same_patient_as_val,links: grey_zone
+BDMAP_00000673,train,union,BDMAP_00002822,identical_copies,lesion masks = union over the copies
+BDMAP_00000682,val,union,BDMAP_00004967,identical_copies,lesion masks = union over the copies
+BDMAP_00000687,train,union,BDMAP_00004602,identical_copies,lesion masks = union over the copies
+BDMAP_00000695,train,drop,BDMAP_00002594 BDMAP_00003386,same_patient_as_test,links: grey_zone
+BDMAP_00000706,train,drop,BDMAP_00000432,identical_copy,
+BDMAP_00000709,train,union,BDMAP_00002084,identical_copies,lesion masks = union over the copies
+BDMAP_00000713,val,union,BDMAP_00001520,identical_copies,lesion masks = union over the copies
+BDMAP_00000716,train,drop,BDMAP_00002948 BDMAP_00004744,same_patient_as_val,links: grey_zone
+BDMAP_00000724,train,drop,BDMAP_00000562,identical_copy,
+BDMAP_00000725,train,drop,BDMAP_00000567,identical_copy,
+BDMAP_00000745,train,drop,BDMAP_00000292,identical_copy,
+BDMAP_00000751,train,union,BDMAP_00001676,identical_copies,lesion masks = union over the copies
+BDMAP_00000756,train,drop,BDMAP_00000023,identical_copy,
+BDMAP_00000764,train,union,BDMAP_00001501,identical_copies,lesion masks = union over the copies
+BDMAP_00000773,train,union,BDMAP_00002871,identical_copies,lesion masks = union over the copies
+BDMAP_00000778,val,union,BDMAP_00000642,identical_copies,lesion masks = union over the copies
+BDMAP_00000788,val,union,BDMAP_00003672,identical_copies,lesion masks = union over the copies
+BDMAP_00000789,val,drop,BDMAP_00000110,identical_copy,
+BDMAP_00000794,test,union,BDMAP_00002673,identical_copies,lesion masks = union over the copies
+BDMAP_00000807,val,drop,BDMAP_00002505,same_patient_as_test,"links: grey_zone, probable_patient"
+BDMAP_00000810,train,union,BDMAP_00003250,identical_copies,lesion masks = union over the copies
+BDMAP_00000812,val,union,BDMAP_00003207,identical_copies,lesion masks = union over the copies
+BDMAP_00000819,train,drop,BDMAP_00000656,identical_copy,
+BDMAP_00000826,test,union,BDMAP_00001380,identical_copies,lesion masks = union over the copies
+BDMAP_00000827,train,union,BDMAP_00002479,identical_copies,lesion masks = union over the copies
+BDMAP_00000831,test,union,BDMAP_00002080,identical_copies,lesion masks = union over the copies
+BDMAP_00000833,train,union,BDMAP_00003083,identical_copies,lesion masks = union over the copies
+BDMAP_00000834,val,union,BDMAP_00002776,identical_copies,lesion masks = union over the copies
+BDMAP_00000836,val,union,BDMAP_00001673,identical_copies,lesion masks = union over the copies
+BDMAP_00000837,train,union,BDMAP_00002560,identical_copies,lesion masks = union over the copies
+BDMAP_00000843,train,union,BDMAP_00001624,identical_copies,lesion masks = union over the copies
+BDMAP_00000846,train,drop,BDMAP_00000901,same_patient_as_val,links: identical
+BDMAP_00000853,train,union,BDMAP_00002509,identical_copies,lesion masks = union over the copies
+BDMAP_00000862,val,union,BDMAP_00004926,identical_copies,lesion masks = union over the copies
+BDMAP_00000867,train,union,BDMAP_00005086,identical_copies,lesion masks = union over the copies
+BDMAP_00000871,train,union,BDMAP_00001852,identical_copies,lesion masks = union over the copies
+BDMAP_00000878,train,union,BDMAP_00003241,identical_copies,lesion masks = union over the copies
+BDMAP_00000879,test,union,BDMAP_00001943,identical_copies,lesion masks = union over the copies
+BDMAP_00000883,val,union,BDMAP_00003735,identical_copies,lesion masks = union over the copies
+BDMAP_00000885,train,drop,BDMAP_00000951,same_patient_as_test,links: probable_patient
+BDMAP_00000887,train,union,BDMAP_00001512,identical_copies,lesion masks = union over the copies
+BDMAP_00000891,train,drop,BDMAP_00005006,same_patient_as_val,links: identical
+BDMAP_00000892,train,drop,BDMAP_00000465,identical_copy,
+BDMAP_00000895,val,union,BDMAP_00003154,identical_copies,lesion masks = union over the copies
+BDMAP_00000901,val,union,BDMAP_00000846,identical_copies,lesion masks = union over the copies
+BDMAP_00000902,train,drop,BDMAP_00000224,identical_copy,
+BDMAP_00000907,train,union,BDMAP_00002321,identical_copies,lesion masks = union over the copies
+BDMAP_00000908,val,drop,BDMAP_00004301,same_patient_as_test,links: probable_patient
+BDMAP_00000916,train,drop,BDMAP_00002421,same_patient_as_val,links: identical
+BDMAP_00000926,val,union,BDMAP_00003200,identical_copies,lesion masks = union over the copies
+BDMAP_00000928,train,union,BDMAP_00001993,identical_copies,lesion masks = union over the copies
+BDMAP_00000930,val,drop,BDMAP_00002783,same_patient_as_test,links: probable_patient
+BDMAP_00000931,train,drop,BDMAP_00002505,same_patient_as_test,links: probable_patient
+BDMAP_00000936,train,union,BDMAP_00003039,identical_copies,lesion masks = union over the copies
+BDMAP_00000941,val,drop,BDMAP_00003074,same_patient_as_test,links: identical
+BDMAP_00000948,train,drop,BDMAP_00001376,same_patient_as_val,links: identical
+BDMAP_00000953,train,drop,BDMAP_00000263,same_patient_as_test,links: identical
+BDMAP_00000957,test,union,BDMAP_00002775,identical_copies,lesion masks = union over the copies
+BDMAP_00000961,train,drop,BDMAP_00001620,same_patient_as_test,links: identical
+BDMAP_00000965,train,union,BDMAP_00004508,identical_copies,lesion masks = union over the copies
+BDMAP_00000968,train,union,BDMAP_00003220,identical_copies,lesion masks = union over the copies
+BDMAP_00000971,val,drop,BDMAP_00000556,identical_copy,
+BDMAP_00000982,val,union,BDMAP_00004640,identical_copies,lesion masks = union over the copies
+BDMAP_00000987,train,drop,BDMAP_00000518,identical_copy,
+BDMAP_00000989,train,union,BDMAP_00004592,identical_copies,lesion masks = union over the copies
+BDMAP_00001002,train,union,BDMAP_00002082,identical_copies,lesion masks = union over the copies
+BDMAP_00001004,val,drop,BDMAP_00004269,same_patient_as_test,links: same_exam
+BDMAP_00001018,train,union,BDMAP_00001309,identical_copies,lesion masks = union over the copies
+BDMAP_00001020,train,union,BDMAP_00001772,identical_copies,lesion masks = union over the copies
+BDMAP_00001023,train,union,BDMAP_00001138,identical_copies,lesion masks = union over the copies
+BDMAP_00001025,train,drop,BDMAP_00004108,same_patient_as_test,links: identical
+BDMAP_00001027,train,union,BDMAP_00003422,identical_copies,lesion masks = union over the copies
+BDMAP_00001037,train,union,BDMAP_00002487,identical_copies,lesion masks = union over the copies
+BDMAP_00001038,train,union,BDMAP_00004458,identical_copies,lesion masks = union over the copies
+BDMAP_00001045,val,drop,,overlapping_lesion_masks,kidney_lesion+liver_lesion share 1317063 voxels
+BDMAP_00001050,train,union,BDMAP_00002403,identical_copies,lesion masks = union over the copies
+BDMAP_00001055,train,drop,BDMAP_00001079,same_patient_as_val,links: identical
+BDMAP_00001068,train,drop,BDMAP_00003529,same_patient_as_val,links: identical
+BDMAP_00001072,train,drop,BDMAP_00001977,same_patient_as_test,links: identical
+BDMAP_00001075,train,drop,BDMAP_00000368,identical_copy,
+BDMAP_00001079,val,union,BDMAP_00001055,identical_copies,lesion masks = union over the copies
+BDMAP_00001086,train,union,BDMAP_00001119,identical_copies,lesion masks = union over the copies
+BDMAP_00001089,train,union,BDMAP_00004343,identical_copies,lesion masks = union over the copies
+BDMAP_00001093,train,drop,BDMAP_00000232,identical_copy,
+BDMAP_00001105,train,union,BDMAP_00004378,identical_copies,lesion masks = union over the copies
+BDMAP_00001107,train,union,BDMAP_00004278,identical_copies,lesion masks = union over the copies
+BDMAP_00001115,train,union,BDMAP_00002909,identical_copies,lesion masks = union over the copies
+BDMAP_00001117,train,drop,,overlapping_lesion_masks,kidney_lesion+pancreatic_lesion share 3427 voxels
+BDMAP_00001119,train,drop,BDMAP_00001086,identical_copy,
+BDMAP_00001122,train,union,BDMAP_00003763,identical_copies,lesion masks = union over the copies
+BDMAP_00001126,train,drop,BDMAP_00002434,same_patient_as_test,links: identical
+BDMAP_00001128,train,union,BDMAP_00002511,identical_copies,lesion masks = union over the copies
+BDMAP_00001130,train,drop,BDMAP_00000228,identical_copy,
+BDMAP_00001131,train,drop,BDMAP_00003326,same_patient_as_val,links: grey_zone
+BDMAP_00001138,train,drop,BDMAP_00001023,identical_copy,
+BDMAP_00001145,train,union,BDMAP_00005154,identical_copies,lesion masks = union over the copies
+BDMAP_00001161,val,union,BDMAP_00003493,identical_copies,lesion masks = union over the copies
+BDMAP_00001165,train,union,BDMAP_00001834,identical_copies,lesion masks = union over the copies
+BDMAP_00001177,train,union,BDMAP_00001502,identical_copies,lesion masks = union over the copies
+BDMAP_00001184,train,drop,BDMAP_00004717,same_patient_as_val,links: identical
+BDMAP_00001185,test,union,BDMAP_00002583,identical_copies,lesion masks = union over the copies
+BDMAP_00001188,train,drop,BDMAP_00001325,same_patient_as_test,links: identical
+BDMAP_00001190,train,drop,,overlapping_lesion_masks,liver_lesion+pancreatic_lesion share 114 voxels
+BDMAP_00001200,train,union,BDMAP_00004459,identical_copies,lesion masks = union over the copies
+BDMAP_00001201,train,drop,BDMAP_00002709,same_patient_as_test,links: probable_patient
+BDMAP_00001223,train,union,BDMAP_00002638,identical_copies,lesion masks = union over the copies
+BDMAP_00001236,train,union,BDMAP_00003415,identical_copies,lesion masks = union over the copies
+BDMAP_00001242,train,union,BDMAP_00002433,identical_copies,lesion masks = union over the copies
+BDMAP_00001255,train,union,BDMAP_00004844,identical_copies,lesion masks = union over the copies
+BDMAP_00001257,test,union,BDMAP_00002484,identical_copies,lesion masks = union over the copies
+BDMAP_00001258,val,union,BDMAP_00002446,identical_copies,lesion masks = union over the copies
+BDMAP_00001268,test,union,BDMAP_00002655,identical_copies,lesion masks = union over the copies
+BDMAP_00001270,train,union,BDMAP_00001810,identical_copies,lesion masks = union over the copies
+BDMAP_00001275,train,union,BDMAP_00002991,identical_copies,lesion masks = union over the copies
+BDMAP_00001279,train,union,BDMAP_00001826,identical_copies,lesion masks = union over the copies
+BDMAP_00001281,train,union,BDMAP_00002067,identical_copies,lesion masks = union over the copies
+BDMAP_00001283,train,union,BDMAP_00002211,identical_copies,lesion masks = union over the copies
+BDMAP_00001289,train,drop,BDMAP_00002386,same_patient_as_test,links: identical
+BDMAP_00001296,train,drop,BDMAP_00000203,same_patient_as_test,links: identical
+BDMAP_00001309,train,drop,BDMAP_00001018,identical_copy,
+BDMAP_00001310,val,union,BDMAP_00003615,identical_copies,lesion masks = union over the copies
+BDMAP_00001325,test,union,BDMAP_00001188,identical_copies,lesion masks = union over the copies
+BDMAP_00001328,train,drop,BDMAP_00000758 BDMAP_00002724,same_patient_as_val,"links: grey_zone, probable_patient"
+BDMAP_00001333,val,union,BDMAP_00002342,identical_copies,lesion masks = union over the copies
+BDMAP_00001339,train,union,BDMAP_00003701,identical_copies,lesion masks = union over the copies
+BDMAP_00001343,test,union,BDMAP_00002381,identical_copies,lesion masks = union over the copies
+BDMAP_00001348,train,drop,BDMAP_00000521,same_patient_as_val,links: identical
+BDMAP_00001352,train,union,BDMAP_00002804,identical_copies,lesion masks = union over the copies
+BDMAP_00001359,train,union,BDMAP_00001435,identical_copies,lesion masks = union over the copies
+BDMAP_00001362,train,union,BDMAP_00004103,identical_copies,lesion masks = union over the copies
+BDMAP_00001370,train,drop,,overlapping_lesion_masks,kidney_lesion+pancreatic_lesion share 3729 voxels
+BDMAP_00001376,val,union,BDMAP_00000948,identical_copies,lesion masks = union over the copies
+BDMAP_00001380,train,drop,BDMAP_00000826,same_patient_as_test,links: identical
+BDMAP_00001383,train,union,BDMAP_00004412,identical_copies,lesion masks = union over the copies
+BDMAP_00001384,train,union,BDMAP_00002753,identical_copies,lesion masks = union over the copies
+BDMAP_00001402,train,drop,BDMAP_00000250 BDMAP_00004433,same_patient_as_test,"links: probable_patient, same_exam"
+BDMAP_00001410,test,union,BDMAP_00002798,identical_copies,lesion masks = union over the copies
+BDMAP_00001412,val,union,BDMAP_00004098,identical_copies,lesion masks = union over the copies
+BDMAP_00001413,train,drop,BDMAP_00000458,identical_copy,
+BDMAP_00001422,train,drop,BDMAP_00000124,identical_copy,
+BDMAP_00001427,val,drop,BDMAP_00000668 BDMAP_00004911,same_patient_as_test,links: grey_zone
+BDMAP_00001434,train,union,BDMAP_00003429,identical_copies,lesion masks = union over the copies
+BDMAP_00001435,train,drop,BDMAP_00001359,identical_copy,
+BDMAP_00001444,train,union,BDMAP_00001465,identical_copies,lesion masks = union over the copies
+BDMAP_00001456,train,union,BDMAP_00002508,identical_copies,lesion masks = union over the copies
+BDMAP_00001465,train,drop,BDMAP_00001444,identical_copy,
+BDMAP_00001471,train,union,BDMAP_00004435,identical_copies,lesion masks = union over the copies
+BDMAP_00001473,train,drop,BDMAP_00004547 BDMAP_00004757,same_patient_as_val,links: probable_patient
+BDMAP_00001474,train,union,BDMAP_00003190,identical_copies,lesion masks = union over the copies
+BDMAP_00001475,train,union,BDMAP_00002755,identical_copies,lesion masks = union over the copies
+BDMAP_00001487,train,union,BDMAP_00001910,identical_copies,lesion masks = union over the copies
+BDMAP_00001488,val,union,BDMAP_00004509,identical_copies,lesion masks = union over the copies
+BDMAP_00001496,test,union,BDMAP_00004920,identical_copies,lesion masks = union over the copies
+BDMAP_00001501,train,drop,BDMAP_00000764,identical_copy,
+BDMAP_00001502,train,drop,BDMAP_00001177,identical_copy,
+BDMAP_00001508,train,union,BDMAP_00003164,identical_copies,lesion masks = union over the copies
+BDMAP_00001512,train,drop,BDMAP_00000887,identical_copy,
+BDMAP_00001516,val,drop,BDMAP_00002833,same_patient_as_test,links: identical
+BDMAP_00001518,train,drop,BDMAP_00003312,same_patient_as_val,links: identical
+BDMAP_00001519,train,drop,BDMAP_00002130,same_patient_as_val,links: same_exam
+BDMAP_00001520,val,drop,BDMAP_00000713,identical_copy,
+BDMAP_00001522,val,drop,BDMAP_00000668 BDMAP_00004911,same_patient_as_test,"links: grey_zone, identical"
+BDMAP_00001530,val,union,BDMAP_00003832,identical_copies,lesion masks = union over the copies
+BDMAP_00001533,val,union,BDMAP_00002728,identical_copies,lesion masks = union over the copies
+BDMAP_00001535,train,drop,BDMAP_00002594 BDMAP_00003386,same_patient_as_test,links: grey_zone
+BDMAP_00001539,train,union,BDMAP_00003524,identical_copies,lesion masks = union over the copies
+BDMAP_00001557,train,drop,BDMAP_00000129,identical_copy,
+BDMAP_00001563,train,drop,BDMAP_00000167,identical_copy,
+BDMAP_00001578,train,drop,BDMAP_00002914,same_patient_as_val,links: same_exam
+BDMAP_00001581,train,union,BDMAP_00002524,identical_copies,lesion masks = union over the copies
+BDMAP_00001612,train,union,BDMAP_00002889,identical_copies,lesion masks = union over the copies
+BDMAP_00001619,train,drop,BDMAP_00001802,same_patient_as_val,links: identical
+BDMAP_00001620,test,union,BDMAP_00000961,identical_copies,lesion masks = union over the copies
+BDMAP_00001624,train,drop,BDMAP_00000843,identical_copy,
+BDMAP_00001625,train,drop,BDMAP_00002594 BDMAP_00003386,same_patient_as_test,links: probable_patient
+BDMAP_00001641,train,union,BDMAP_00002426,identical_copies,lesion masks = union over the copies
+BDMAP_00001664,test,union,BDMAP_00001947,identical_copies,lesion masks = union over the copies
+BDMAP_00001670,train,drop,BDMAP_00000951,same_patient_as_test,links: same_exam
+BDMAP_00001673,train,drop,BDMAP_00000836,same_patient_as_val,links: identical
+BDMAP_00001676,train,drop,BDMAP_00000751,identical_copy,
+BDMAP_00001679,test,union,BDMAP_00000139,identical_copies,lesion masks = union over the copies
+BDMAP_00001684,val,drop,,overlapping_lesion_masks,kidney_lesion+pancreatic_lesion share 349 voxels
+BDMAP_00001688,test,union,BDMAP_00002087,identical_copies,lesion masks = union over the copies
+BDMAP_00001690,train,union,BDMAP_00003384,identical_copies,lesion masks = union over the copies
+BDMAP_00001699,train,union,BDMAP_00003569,identical_copies,lesion masks = union over the copies
+BDMAP_00001705,val,union,BDMAP_00003194,identical_copies,lesion masks = union over the copies
+BDMAP_00001710,train,drop,BDMAP_00002552,same_patient_as_test,links: identical
+BDMAP_00001735,test,union,BDMAP_00003149,identical_copies,lesion masks = union over the copies
+BDMAP_00001736,train,drop,BDMAP_00002594 BDMAP_00003386,same_patient_as_test,links: grey_zone
+BDMAP_00001739,val,union,BDMAP_00002133,identical_copies,lesion masks = union over the copies
+BDMAP_00001752,val,union,BDMAP_00003239,identical_copies,lesion masks = union over the copies
+BDMAP_00001757,train,union,BDMAP_00003957,identical_copies,lesion masks = union over the copies
+BDMAP_00001766,val,drop,BDMAP_00003052,same_patient_as_test,links: identical
+BDMAP_00001772,train,drop,BDMAP_00001020,identical_copy,
+BDMAP_00001774,train,drop,BDMAP_00000328,identical_copy,
+BDMAP_00001791,train,union,BDMAP_00003019,identical_copies,lesion masks = union over the copies
+BDMAP_00001802,val,union,BDMAP_00001619,identical_copies,lesion masks = union over the copies
+BDMAP_00001810,train,drop,BDMAP_00001270,identical_copy,
+BDMAP_00001813,train,drop,BDMAP_00004117,same_patient_as_val,links: identical
+BDMAP_00001817,test,union,BDMAP_00003994,identical_copies,lesion masks = union over the copies
+BDMAP_00001820,train,union,BDMAP_00002514,identical_copies,lesion masks = union over the copies
+BDMAP_00001826,train,drop,BDMAP_00001279,identical_copy,
+BDMAP_00001831,train,union,BDMAP_00005114,identical_copies,lesion masks = union over the copies
+BDMAP_00001834,train,drop,BDMAP_00001165,identical_copy,
+BDMAP_00001839,test,union,BDMAP_00002930,identical_copies,lesion masks = union over the copies
+BDMAP_00001851,train,union,BDMAP_00005157,identical_copies,lesion masks = union over the copies
+BDMAP_00001852,train,drop,BDMAP_00000871,identical_copy,
+BDMAP_00001853,test,union,BDMAP_00001867,identical_copies,lesion masks = union over the copies
+BDMAP_00001864,train,drop,BDMAP_00000351,identical_copy,
+BDMAP_00001867,train,drop,BDMAP_00001853,same_patient_as_test,links: identical
+BDMAP_00001871,train,union,BDMAP_00002917,identical_copies,lesion masks = union over the copies
+BDMAP_00001877,val,drop,BDMAP_00002977 BDMAP_00003697 BDMAP_00005125,same_patient_as_test,links: probable_patient
+BDMAP_00001878,train,drop,BDMAP_00003324,same_patient_as_val,links: identical
+BDMAP_00001885,train,union,BDMAP_00002495,identical_copies,lesion masks = union over the copies
+BDMAP_00001892,train,drop,BDMAP_00003628,same_patient_as_test,links: identical
+BDMAP_00001896,test,union,BDMAP_00004253,identical_copies,lesion masks = union over the copies
+BDMAP_00001899,val,union,BDMAP_00004202,identical_copies,lesion masks = union over the copies
+BDMAP_00001906,train,union,BDMAP_00002720,identical_copies,lesion masks = union over the copies
+BDMAP_00001910,train,drop,BDMAP_00001487,identical_copy,
+BDMAP_00001911,train,union,BDMAP_00003219,identical_copies,lesion masks = union over the copies
+BDMAP_00001913,train,drop,BDMAP_00001370,identical_copy,
+BDMAP_00001918,test,union,BDMAP_00000366,identical_copies,lesion masks = union over the copies
+BDMAP_00001919,train,union,BDMAP_00002663,identical_copies,lesion masks = union over the copies
+BDMAP_00001941,train,union,BDMAP_00003986,identical_copies,lesion masks = union over the copies
+BDMAP_00001942,train,union,BDMAP_00003011,identical_copies,lesion masks = union over the copies
+BDMAP_00001943,train,drop,BDMAP_00000879,same_patient_as_test,links: identical
+BDMAP_00001944,train,union,BDMAP_00003600,identical_copies,lesion masks = union over the copies
+BDMAP_00001945,train,drop,BDMAP_00003535,same_patient_as_val,links: identical
+BDMAP_00001947,train,drop,BDMAP_00001664,same_patient_as_test,links: identical
+BDMAP_00001957,train,drop,BDMAP_00000437,identical_copy,
+BDMAP_00001961,train,drop,BDMAP_00002594 BDMAP_00003386,same_patient_as_test,links: grey_zone
+BDMAP_00001977,test,union,BDMAP_00001072,identical_copies,lesion masks = union over the copies
+BDMAP_00001980,train,drop,BDMAP_00000117,identical_copy,
+BDMAP_00001981,val,union,BDMAP_00004878,identical_copies,lesion masks = union over the copies
+BDMAP_00001987,test,union,BDMAP_00004620,identical_copies,lesion masks = union over the copies
+BDMAP_00001993,train,drop,BDMAP_00000928,identical_copy,
+BDMAP_00002004,train,union,BDMAP_00003359,identical_copies,lesion masks = union over the copies
+BDMAP_00002005,train,drop,BDMAP_00000788,same_patient_as_val,links: grey_zone
+BDMAP_00002017,train,union,BDMAP_00004101,identical_copies,lesion masks = union over the copies
+BDMAP_00002020,val,union,BDMAP_00002252,identical_copies,lesion masks = union over the copies
+BDMAP_00002022,train,drop,BDMAP_00003690,same_patient_as_val,links: identical
+BDMAP_00002035,val,union,BDMAP_00004652,identical_copies,lesion masks = union over the copies
+BDMAP_00002059,train,union,BDMAP_00004569,identical_copies,lesion masks = union over the copies
+BDMAP_00002060,train,union,BDMAP_00004838,identical_copies,lesion masks = union over the copies
+BDMAP_00002067,train,drop,BDMAP_00001281,identical_copy,
+BDMAP_00002068,train,union,BDMAP_00003823,identical_copies,lesion masks = union over the copies
+BDMAP_00002080,train,drop,BDMAP_00000831,same_patient_as_test,links: identical
+BDMAP_00002082,train,drop,BDMAP_00001002,identical_copy,
+BDMAP_00002083,test,union,BDMAP_00003484,identical_copies,lesion masks = union over the copies
+BDMAP_00002084,train,drop,BDMAP_00000709,identical_copy,
+BDMAP_00002087,train,drop,BDMAP_00001688,same_patient_as_test,links: identical
+BDMAP_00002091,train,union,BDMAP_00005077,identical_copies,lesion masks = union over the copies
+BDMAP_00002114,val,union,BDMAP_00004854,identical_copies,lesion masks = union over the copies
+BDMAP_00002122,train,drop,BDMAP_00000059,identical_copy,
+BDMAP_00002127,train,drop,,overlapping_lesion_masks,liver_lesion+pancreatic_lesion share 289 voxels
+BDMAP_00002132,val,drop,BDMAP_00004235,same_patient_as_test,links: identical
+BDMAP_00002133,val,drop,BDMAP_00001739,identical_copy,
+BDMAP_00002147,train,union,BDMAP_00003002,identical_copies,lesion masks = union over the copies
+BDMAP_00002148,train,drop,BDMAP_00000331,same_patient_as_val,links: identical
+BDMAP_00002163,train,union,BDMAP_00004673,identical_copies,lesion masks = union over the copies
+BDMAP_00002166,val,union,BDMAP_00004347,identical_copies,lesion masks = union over the copies
+BDMAP_00002181,test,union,BDMAP_00002864,identical_copies,lesion masks = union over the copies
+BDMAP_00002198,train,drop,BDMAP_00004228,same_patient_as_test,links: identical
+BDMAP_00002211,train,drop,BDMAP_00001283,identical_copy,
+BDMAP_00002212,train,drop,BDMAP_00000209,identical_copy,
+BDMAP_00002214,train,union,BDMAP_00002851,identical_copies,lesion masks = union over the copies
+BDMAP_00002226,train,drop,BDMAP_00002518,same_patient_as_val,links: identical
+BDMAP_00002236,train,drop,BDMAP_00000490,same_patient_as_val,links: identical
+BDMAP_00002238,train,drop,BDMAP_00002594 BDMAP_00003386,same_patient_as_test,links: grey_zone
+BDMAP_00002242,train,union,BDMAP_00005171,identical_copies,lesion masks = union over the copies
+BDMAP_00002243,train,drop,,overlapping_lesion_masks,kidney_lesion+liver_lesion share 122 voxels
+BDMAP_00002251,val,union,BDMAP_00003998,identical_copies,lesion masks = union over the copies
+BDMAP_00002252,train,drop,BDMAP_00002020,same_patient_as_val,links: identical
+BDMAP_00002258,train,union,BDMAP_00003664,identical_copies,lesion masks = union over the copies
+BDMAP_00002259,train,drop,BDMAP_00000246,identical_copy,
+BDMAP_00002260,train,union,BDMAP_00003759,identical_copies,lesion masks = union over the copies
+BDMAP_00002263,train,union,BDMAP_00003058,identical_copies,lesion masks = union over the copies
+BDMAP_00002265,train,union,BDMAP_00003811,identical_copies,lesion masks = union over the copies
+BDMAP_00002271,train,union,BDMAP_00004403,identical_copies,lesion masks = union over the copies
+BDMAP_00002273,train,union,BDMAP_00003687,identical_copies,lesion masks = union over the copies
+BDMAP_00002275,train,union,BDMAP_00004596,identical_copies,lesion masks = union over the copies
+BDMAP_00002281,train,drop,BDMAP_00002783,same_patient_as_test,"links: grey_zone, probable_patient"
+BDMAP_00002282,train,drop,BDMAP_00000247,identical_copy,
+BDMAP_00002289,train,union,BDMAP_00002797,identical_copies,lesion masks = union over the copies
+BDMAP_00002302,train,union,BDMAP_00002361,identical_copies,lesion masks = union over the copies
+BDMAP_00002306,train,drop,BDMAP_00005178,same_patient_as_test,links: grey_zone
+BDMAP_00002310,train,union,BDMAP_00003581,identical_copies,lesion masks = union over the copies
+BDMAP_00002321,train,drop,BDMAP_00000907,identical_copy,
+BDMAP_00002331,train,drop,BDMAP_00003815,same_patient_as_val,links: identical
+BDMAP_00002338,train,union,BDMAP_00004480,identical_copies,lesion masks = union over the copies
+BDMAP_00002342,train,drop,BDMAP_00001333,same_patient_as_val,links: identical
+BDMAP_00002345,train,drop,BDMAP_00001360,same_patient_as_val,links: probable_patient
+BDMAP_00002347,val,union,BDMAP_00002570,identical_copies,lesion masks = union over the copies
+BDMAP_00002355,train,drop,BDMAP_00004616,same_patient_as_val,links: identical
+BDMAP_00002358,train,drop,,overlapping_lesion_masks,kidney_lesion+liver_lesion share 126 voxels
+BDMAP_00002361,train,drop,BDMAP_00002302,identical_copy,
+BDMAP_00002363,train,union,BDMAP_00003034,identical_copies,lesion masks = union over the copies
+BDMAP_00002376,train,union,BDMAP_00002707,identical_copies,lesion masks = union over the copies
+BDMAP_00002381,train,drop,BDMAP_00001343,same_patient_as_test,links: identical
+BDMAP_00002383,train,union,BDMAP_00003088,identical_copies,lesion masks = union over the copies
+BDMAP_00002386,test,union,BDMAP_00001289,identical_copies,lesion masks = union over the copies
+BDMAP_00002392,val,drop,BDMAP_00000480,identical_copy,
+BDMAP_00002393,train,drop,BDMAP_00004179,same_patient_as_test,links: probable_patient
+BDMAP_00002395,train,drop,BDMAP_00002594 BDMAP_00003386,same_patient_as_test,links: grey_zone
+BDMAP_00002396,train,union,BDMAP_00002967,identical_copies,lesion masks = union over the copies
+BDMAP_00002403,train,drop,BDMAP_00001050,identical_copy,
+BDMAP_00002404,train,union,BDMAP_00002542,identical_copies,lesion masks = union over the copies
+BDMAP_00002405,val,drop,BDMAP_00002709,same_patient_as_test,"links: grey_zone, identical, probable_patient"
+BDMAP_00002410,train,union,BDMAP_00004303,identical_copies,lesion masks = union over the copies
+BDMAP_00002417,train,drop,BDMAP_00000062,same_patient_as_val,links: identical
+BDMAP_00002421,val,drop,,overlapping_lesion_masks,kidney_lesion+pancreatic_lesion share 240 voxels
+BDMAP_00002426,train,drop,BDMAP_00001641,identical_copy,
+BDMAP_00002433,train,drop,BDMAP_00001242,identical_copy,
+BDMAP_00002434,test,union,BDMAP_00001126,identical_copies,lesion masks = union over the copies
+BDMAP_00002437,train,union,BDMAP_00004575,identical_copies,lesion masks = union over the copies
+BDMAP_00002438,train,union,BDMAP_00004712,identical_copies,lesion masks = union over the copies
+BDMAP_00002440,train,drop,BDMAP_00003855,same_patient_as_test,links: identical
+BDMAP_00002446,val,drop,BDMAP_00001258,identical_copy,
+BDMAP_00002453,train,drop,BDMAP_00003143,same_patient_as_val,links: identical
+BDMAP_00002457,val,drop,BDMAP_00005110,same_patient_as_test,links: identical
+BDMAP_00002466,train,drop,,overlapping_lesion_masks,liver_lesion+pancreatic_lesion share 6222 voxels
+BDMAP_00002471,train,drop,BDMAP_00000575,same_patient_as_test,"links: grey_zone, identical"
+BDMAP_00002474,train,drop,BDMAP_00003352 BDMAP_00003678 BDMAP_00004677,same_patient_as_val,"links: grey_zone, identical"
+BDMAP_00002476,train,union,BDMAP_00005166,identical_copies,lesion masks = union over the copies
+BDMAP_00002477,train,drop,BDMAP_00004801,same_patient_as_val,links: probable_patient
+BDMAP_00002479,train,drop,BDMAP_00000827,identical_copy,
+BDMAP_00002481,train,drop,BDMAP_00000229,identical_copy,
+BDMAP_00002484,train,drop,BDMAP_00001257,same_patient_as_test,links: identical
+BDMAP_00002487,train,drop,BDMAP_00001037,identical_copy,
+BDMAP_00002492,test,union,BDMAP_00002959,identical_copies,lesion masks = union over the copies
+BDMAP_00002495,train,drop,BDMAP_00001885,identical_copy,
+BDMAP_00002496,train,drop,BDMAP_00005150,same_patient_as_val,links: identical
+BDMAP_00002498,train,drop,BDMAP_00003721,same_patient_as_val,links: identical
+BDMAP_00002501,train,drop,BDMAP_00003580,same_patient_as_test,links: identical
+BDMAP_00002504,train,drop,BDMAP_00004738,same_patient_as_test,links: identical
+BDMAP_00002508,train,drop,BDMAP_00001456,identical_copy,
+BDMAP_00002509,train,drop,BDMAP_00000853,identical_copy,
+BDMAP_00002511,train,drop,BDMAP_00001128,identical_copy,
+BDMAP_00002514,train,drop,BDMAP_00001820,identical_copy,
+BDMAP_00002518,val,union,BDMAP_00002226,identical_copies,lesion masks = union over the copies
+BDMAP_00002524,train,drop,BDMAP_00001581,identical_copy,
+BDMAP_00002529,train,union,BDMAP_00005000,identical_copies,lesion masks = union over the copies
+BDMAP_00002540,test,union,BDMAP_00003236,identical_copies,lesion masks = union over the copies
+BDMAP_00002542,train,drop,BDMAP_00002404,identical_copy,
+BDMAP_00002545,train,drop,BDMAP_00003465,same_patient_as_val,links: identical
+BDMAP_00002552,test,union,BDMAP_00001710,identical_copies,lesion masks = union over the copies
+BDMAP_00002558,test,union,BDMAP_00003973,identical_copies,lesion masks = union over the copies
+BDMAP_00002560,train,drop,BDMAP_00000837,identical_copy,
+BDMAP_00002562,train,drop,BDMAP_00003553,same_patient_as_val,links: identical
+BDMAP_00002569,test,union,BDMAP_00004005,identical_copies,lesion masks = union over the copies
+BDMAP_00002570,train,drop,BDMAP_00002347,same_patient_as_val,links: identical
+BDMAP_00002571,train,drop,BDMAP_00000353,identical_copy,
+BDMAP_00002574,train,union,BDMAP_00002710,identical_copies,lesion masks = union over the copies
+BDMAP_00002583,train,drop,BDMAP_00001185,same_patient_as_test,links: identical
+BDMAP_00002587,val,drop,BDMAP_00000065,same_patient_as_test,links: same_exam
+BDMAP_00002617,train,drop,BDMAP_00000742,same_patient_as_val,links: probable_patient
+BDMAP_00002621,train,drop,BDMAP_00000570,same_patient_as_test,links: same_exam
+BDMAP_00002626,val,union,BDMAP_00002665,identical_copies,lesion masks = union over the copies
+BDMAP_00002631,train,union,BDMAP_00004042,identical_copies,lesion masks = union over the copies
+BDMAP_00002638,train,drop,BDMAP_00001223,identical_copy,
+BDMAP_00002642,train,drop,BDMAP_00001064,same_patient_as_test,"links: grey_zone, probable_patient"
+BDMAP_00002647,train,union,BDMAP_00003033,identical_copies,lesion masks = union over the copies
+BDMAP_00002648,train,drop,BDMAP_00005195,same_patient_as_val,links: identical
+BDMAP_00002650,train,drop,BDMAP_00000125,identical_copy,
+BDMAP_00002655,train,drop,BDMAP_00001268,same_patient_as_test,links: identical
+BDMAP_00002657,train,drop,BDMAP_00002594 BDMAP_00003386,same_patient_as_test,links: grey_zone
+BDMAP_00002663,train,drop,BDMAP_00001919,identical_copy,
+BDMAP_00002665,train,drop,BDMAP_00002626,same_patient_as_val,links: identical
+BDMAP_00002673,train,drop,BDMAP_00000794,same_patient_as_test,links: identical
+BDMAP_00002675,test,union,BDMAP_00000667,identical_copies,lesion masks = union over the copies
+BDMAP_00002686,train,union,BDMAP_00003644,identical_copies,lesion masks = union over the copies
+BDMAP_00002689,train,union,BDMAP_00003851,identical_copies,lesion masks = union over the copies
+BDMAP_00002694,test,union,BDMAP_00004578,identical_copies,lesion masks = union over the copies
+BDMAP_00002695,val,union,BDMAP_00003129,identical_copies,lesion masks = union over the copies
+BDMAP_00002696,test,union,BDMAP_00003629,identical_copies,lesion masks = union over the copies
+BDMAP_00002699,train,union,BDMAP_00003151,identical_copies,lesion masks = union over the copies
+BDMAP_00002707,train,drop,BDMAP_00002376,identical_copy,
+BDMAP_00002708,val,union,BDMAP_00002940,identical_copies,lesion masks = union over the copies
+BDMAP_00002709,test,union,BDMAP_00002405,identical_copies,lesion masks = union over the copies
+BDMAP_00002710,train,drop,BDMAP_00002574,identical_copy,
+BDMAP_00002712,train,drop,BDMAP_00000140,identical_copy,
+BDMAP_00002715,train,drop,BDMAP_00002950,same_patient_as_val,links: grey_zone
+BDMAP_00002717,train,union,BDMAP_00004991,identical_copies,lesion masks = union over the copies
+BDMAP_00002718,train,drop,BDMAP_00000742,same_patient_as_val,links: probable_patient
+BDMAP_00002719,train,union,BDMAP_00004271,identical_copies,lesion masks = union over the copies
+BDMAP_00002720,train,drop,BDMAP_00001906,identical_copy,
+BDMAP_00002728,train,drop,BDMAP_00001533,same_patient_as_val,links: identical
+BDMAP_00002741,train,drop,BDMAP_00003326,same_patient_as_val,links: grey_zone
+BDMAP_00002742,train,union,BDMAP_00003189,identical_copies,lesion masks = union over the copies
+BDMAP_00002744,train,union,BDMAP_00003559,identical_copies,lesion masks = union over the copies
+BDMAP_00002748,test,union,BDMAP_00004236,identical_copies,lesion masks = union over the copies
+BDMAP_00002750,val,drop,BDMAP_00000346,same_patient_as_test,links: same_exam
+BDMAP_00002751,train,drop,BDMAP_00000359,identical_copy,
+BDMAP_00002753,train,drop,BDMAP_00001384,identical_copy,
+BDMAP_00002755,train,drop,BDMAP_00001475,identical_copy,
+BDMAP_00002760,train,union,BDMAP_00003808,identical_copies,lesion masks = union over the copies
+BDMAP_00002762,val,union,BDMAP_00004039,identical_copies,lesion masks = union over the copies
+BDMAP_00002763,train,drop,BDMAP_00004428,same_patient_as_val,links: identical
+BDMAP_00002775,train,drop,BDMAP_00000957,same_patient_as_test,links: identical
+BDMAP_00002776,train,drop,BDMAP_00000834,same_patient_as_val,links: identical
+BDMAP_00002788,val,union,BDMAP_00004294,identical_copies,lesion masks = union over the copies
+BDMAP_00002797,train,drop,BDMAP_00002289,identical_copy,
+BDMAP_00002798,test,union,BDMAP_00001410,identical_copies,lesion masks = union over the copies
+BDMAP_00002803,train,drop,BDMAP_00004968,same_patient_as_val,links: identical
+BDMAP_00002804,train,drop,BDMAP_00001352,identical_copy,
+BDMAP_00002805,val,union,BDMAP_00004304,identical_copies,lesion masks = union over the copies
+BDMAP_00002808,train,drop,BDMAP_00002050,same_patient_as_test,links: probable_patient
+BDMAP_00002822,train,drop,BDMAP_00000673,identical_copy,
+BDMAP_00002826,train,union,BDMAP_00005079,identical_copies,lesion masks = union over the copies
+BDMAP_00002833,test,union,BDMAP_00001516,identical_copies,lesion masks = union over the copies
+BDMAP_00002834,train,drop,BDMAP_00003736,same_patient_as_test,links: identical
+BDMAP_00002840,test,union,BDMAP_00000375,identical_copies,lesion masks = union over the copies
+BDMAP_00002849,train,union,BDMAP_00003497,identical_copies,lesion masks = union over the copies
+BDMAP_00002851,train,drop,BDMAP_00002214,identical_copy,
+BDMAP_00002854,train,union,BDMAP_00005024,identical_copies,lesion masks = union over the copies
+BDMAP_00002856,train,union,BDMAP_00004667,identical_copies,lesion masks = union over the copies
+BDMAP_00002864,train,drop,BDMAP_00002181,same_patient_as_test,links: identical
+BDMAP_00002870,test,union,BDMAP_00004475,identical_copies,lesion masks = union over the copies
+BDMAP_00002871,train,drop,BDMAP_00000773,identical_copy,
+BDMAP_00002873,test,union,BDMAP_00005191,identical_copies,lesion masks = union over the copies
+BDMAP_00002884,train,drop,BDMAP_00000587,identical_copy,
+BDMAP_00002886,train,drop,BDMAP_00005178,same_patient_as_test,links: probable_patient
+BDMAP_00002889,train,drop,BDMAP_00001612,identical_copy,
+BDMAP_00002893,train,drop,BDMAP_00000355,identical_copy,
+BDMAP_00002906,train,union,BDMAP_00003849,identical_copies,lesion masks = union over the copies
+BDMAP_00002909,train,drop,BDMAP_00001115,identical_copy,
+BDMAP_00002917,train,drop,BDMAP_00001871,identical_copy,
+BDMAP_00002920,train,drop,BDMAP_00004870,same_patient_as_test,links: identical
+BDMAP_00002921,train,drop,BDMAP_00003777 BDMAP_00004268,same_patient_as_val,links: same_exam
+BDMAP_00002928,train,union,BDMAP_00004887,identical_copies,lesion masks = union over the copies
+BDMAP_00002930,train,drop,BDMAP_00001839,same_patient_as_test,links: identical
+BDMAP_00002931,train,drop,BDMAP_00000608,identical_copy,
+BDMAP_00002933,train,drop,BDMAP_00000599,same_patient_as_val,links: identical
+BDMAP_00002940,val,drop,BDMAP_00002708,identical_copy,
+BDMAP_00002948,val,union,BDMAP_00004744,identical_copies,lesion masks = union over the copies
+BDMAP_00002955,train,union,BDMAP_00004590,identical_copies,lesion masks = union over the copies
+BDMAP_00002959,train,drop,BDMAP_00002492,same_patient_as_test,links: identical
+BDMAP_00002967,train,drop,BDMAP_00002396,identical_copy,
+BDMAP_00002979,train,drop,BDMAP_00004801,same_patient_as_val,links: grey_zone
+BDMAP_00002990,train,union,BDMAP_00003732,identical_copies,lesion masks = union over the copies
+BDMAP_00002991,train,drop,BDMAP_00001275,identical_copy,
+BDMAP_00002992,train,drop,BDMAP_00000043,same_patient_as_val,links: identical
+BDMAP_00003002,train,drop,BDMAP_00002147,identical_copy,
+BDMAP_00003003,train,drop,BDMAP_00004187,same_patient_as_test,links: identical
+BDMAP_00003011,train,drop,BDMAP_00001942,identical_copy,
+BDMAP_00003013,val,union,BDMAP_00005008,identical_copies,lesion masks = union over the copies
+BDMAP_00003019,train,drop,BDMAP_00001791,identical_copy,
+BDMAP_00003029,train,union,BDMAP_00003876,identical_copies,lesion masks = union over the copies
+BDMAP_00003033,train,drop,BDMAP_00002647,identical_copy,
+BDMAP_00003034,train,drop,BDMAP_00002363,identical_copy,
+BDMAP_00003035,train,drop,BDMAP_00002480,same_patient_as_test,links: probable_patient
+BDMAP_00003039,train,drop,BDMAP_00000936,identical_copy,
+BDMAP_00003049,train,drop,BDMAP_00000159,identical_copy,
+BDMAP_00003052,test,union,BDMAP_00001766,identical_copies,lesion masks = union over the copies
+BDMAP_00003054,train,union,BDMAP_00003513,identical_copies,lesion masks = union over the copies
+BDMAP_00003058,train,drop,BDMAP_00002263,identical_copy,
+BDMAP_00003063,train,drop,BDMAP_00000249,identical_copy,
+BDMAP_00003070,train,union,BDMAP_00003806,identical_copies,lesion masks = union over the copies
+BDMAP_00003073,test,union,BDMAP_00003530,identical_copies,lesion masks = union over the copies
+BDMAP_00003074,test,union,BDMAP_00000941,identical_copies,lesion masks = union over the copies
+BDMAP_00003083,train,drop,BDMAP_00000833,identical_copy,
+BDMAP_00003085,train,union,BDMAP_00003734,identical_copies,lesion masks = union over the copies
+BDMAP_00003088,train,drop,BDMAP_00002383,identical_copy,
+BDMAP_00003099,train,drop,BDMAP_00002594 BDMAP_00003386,same_patient_as_test,links: grey_zone
+BDMAP_00003128,train,drop,,overlapping_lesion_masks,kidney_lesion+pancreatic_lesion share 6418 voxels
+BDMAP_00003129,val,drop,BDMAP_00002695,identical_copy,
+BDMAP_00003140,train,union,BDMAP_00004995,identical_copies,lesion masks = union over the copies
+BDMAP_00003143,val,union,BDMAP_00002453,identical_copies,lesion masks = union over the copies
+BDMAP_00003148,test,union,BDMAP_00004016,identical_copies,lesion masks = union over the copies
+BDMAP_00003149,train,drop,BDMAP_00001735,same_patient_as_test,links: identical
+BDMAP_00003150,train,drop,,overlapping_lesion_masks,kidney_lesion+pancreatic_lesion share 2185 voxels
+BDMAP_00003151,train,drop,BDMAP_00002699,identical_copy,
+BDMAP_00003152,train,union,BDMAP_00004420,identical_copies,lesion masks = union over the copies
+BDMAP_00003154,val,drop,BDMAP_00000895,identical_copy,
+BDMAP_00003164,train,drop,BDMAP_00001508,identical_copy,
+BDMAP_00003166,train,drop,BDMAP_00000034,identical_copy,
+BDMAP_00003170,train,drop,,overlapping_lesion_masks,liver_lesion+pancreatic_lesion share 3877 voxels
+BDMAP_00003183,train,union,BDMAP_00003255,identical_copies,lesion masks = union over the copies
+BDMAP_00003189,train,drop,BDMAP_00002742,identical_copy,
+BDMAP_00003190,train,drop,BDMAP_00001474,identical_copy,
+BDMAP_00003192,train,union,BDMAP_00004925,identical_copies,lesion masks = union over the copies
+BDMAP_00003193,train,union,BDMAP_00004579,identical_copies,lesion masks = union over the copies
+BDMAP_00003194,train,drop,BDMAP_00001705,same_patient_as_val,links: identical
+BDMAP_00003195,train,union,BDMAP_00003506,identical_copies,lesion masks = union over the copies
+BDMAP_00003196,train,drop,BDMAP_00001064,same_patient_as_test,links: probable_patient
+BDMAP_00003200,train,drop,BDMAP_00000926,same_patient_as_val,links: identical
+BDMAP_00003205,train,union,BDMAP_00004746,identical_copies,lesion masks = union over the copies
+BDMAP_00003207,train,drop,BDMAP_00000812,same_patient_as_val,links: identical
+BDMAP_00003219,train,drop,BDMAP_00001911,identical_copy,
+BDMAP_00003220,train,drop,BDMAP_00000968,identical_copy,
+BDMAP_00003225,train,drop,BDMAP_00005152,same_patient_as_val,links: identical
+BDMAP_00003236,train,drop,BDMAP_00002540,same_patient_as_test,links: identical
+BDMAP_00003239,train,drop,BDMAP_00001752,same_patient_as_val,links: identical
+BDMAP_00003240,train,drop,BDMAP_00004331,same_patient_as_test,links: identical
+BDMAP_00003241,train,drop,BDMAP_00000878,identical_copy,
+BDMAP_00003245,train,union,BDMAP_00003457,identical_copies,lesion masks = union over the copies
+BDMAP_00003250,train,drop,BDMAP_00000810,identical_copy,
+BDMAP_00003255,train,drop,BDMAP_00003183,identical_copy,
+BDMAP_00003256,val,drop,BDMAP_00000104,identical_copy,
+BDMAP_00003261,train,drop,,overlapping_lesion_masks,liver_lesion+pancreatic_lesion share 710 voxels
+BDMAP_00003267,test,union,BDMAP_00003542,identical_copies,lesion masks = union over the copies
+BDMAP_00003287,train,drop,BDMAP_00000400,same_patient_as_val,links: identical
+BDMAP_00003295,train,drop,,overlapping_lesion_masks,liver_lesion+pancreatic_lesion share 29930 voxels
+BDMAP_00003296,val,drop,BDMAP_00001844,same_patient_as_test,links: probable_patient
+BDMAP_00003301,train,union,BDMAP_00004931,identical_copies,lesion masks = union over the copies
+BDMAP_00003305,test,union,BDMAP_00004417,identical_copies,lesion masks = union over the copies
+BDMAP_00003312,val,union,BDMAP_00001518,identical_copies,lesion masks = union over the copies
+BDMAP_00003324,val,union,BDMAP_00001878,identical_copies,lesion masks = union over the copies
+BDMAP_00003330,val,union,BDMAP_00000283,identical_copies,lesion masks = union over the copies
+BDMAP_00003343,train,union,BDMAP_00004437,identical_copies,lesion masks = union over the copies
+BDMAP_00003349,train,drop,BDMAP_00004736,same_patient_as_test,links: grey_zone
+BDMAP_00003352,val,union,BDMAP_00004990,identical_copies,lesion masks = union over the copies
+BDMAP_00003358,train,drop,BDMAP_00003532,same_patient_as_test,links: grey_zone
+BDMAP_00003359,train,drop,BDMAP_00002004,identical_copy,
+BDMAP_00003361,train,union,BDMAP_00004869,identical_copies,lesion masks = union over the copies
+BDMAP_00003364,train,union,BDMAP_00004323,identical_copies,lesion masks = union over the copies
+BDMAP_00003381,train,drop,BDMAP_00000090,same_patient_as_val,links: identical
+BDMAP_00003383,train,drop,,overlapping_lesion_masks,kidney_lesion+pancreatic_lesion share 129 voxels
+BDMAP_00003384,train,drop,BDMAP_00001690,identical_copy,
+BDMAP_00003392,test,union,BDMAP_00000395,identical_copies,lesion masks = union over the copies
+BDMAP_00003394,train,drop,,overlapping_lesion_masks,liver_lesion+pancreatic_lesion share 32046 voxels
+BDMAP_00003406,train,drop,BDMAP_00000491,identical_copy,
+BDMAP_00003409,val,union,BDMAP_00000008,identical_copies,lesion masks = union over the copies
+BDMAP_00003412,train,drop,BDMAP_00004110,same_patient_as_val,links: grey_zone
+BDMAP_00003415,train,drop,BDMAP_00001236,identical_copy,
+BDMAP_00003422,train,drop,BDMAP_00001027,identical_copy,
+BDMAP_00003425,train,union,BDMAP_00004397,identical_copies,lesion masks = union over the copies
+BDMAP_00003429,train,drop,BDMAP_00001434,identical_copy,
+BDMAP_00003435,train,union,BDMAP_00004327,identical_copies,lesion masks = union over the copies
+BDMAP_00003439,train,union,BDMAP_00003897,identical_copies,lesion masks = union over the copies
+BDMAP_00003441,test,union,BDMAP_00003614,identical_copies,lesion masks = union over the copies
+BDMAP_00003447,test,union,BDMAP_00004131,identical_copies,lesion masks = union over the copies
+BDMAP_00003448,train,union,BDMAP_00004609,identical_copies,lesion masks = union over the copies
+BDMAP_00003451,train,drop,BDMAP_00002527,same_patient_as_val,links: grey_zone
+BDMAP_00003456,train,drop,BDMAP_00001458,same_patient_as_val,links: probable_patient
+BDMAP_00003457,train,drop,BDMAP_00003245,identical_copy,
+BDMAP_00003464,train,drop,BDMAP_00002594 BDMAP_00003386,same_patient_as_test,links: grey_zone
+BDMAP_00003465,val,union,BDMAP_00002545,identical_copies,lesion masks = union over the copies
+BDMAP_00003481,train,drop,BDMAP_00003877,same_patient_as_test,links: identical
+BDMAP_00003484,train,drop,BDMAP_00002083,same_patient_as_test,links: identical
+BDMAP_00003486,train,drop,BDMAP_00005030,same_patient_as_test,links: identical
+BDMAP_00003490,train,drop,BDMAP_00002594 BDMAP_00003386,same_patient_as_test,links: grey_zone
+BDMAP_00003493,train,drop,BDMAP_00001161,same_patient_as_val,links: identical
+BDMAP_00003497,train,drop,BDMAP_00002849,identical_copy,
+BDMAP_00003506,train,drop,BDMAP_00003195,identical_copy,
+BDMAP_00003513,train,drop,BDMAP_00003054,identical_copy,
+BDMAP_00003514,train,drop,BDMAP_00000428,identical_copy,
+BDMAP_00003520,train,union,BDMAP_00004181,identical_copies,lesion masks = union over the copies
+BDMAP_00003521,train,drop,BDMAP_00005162 BDMAP_00006666,same_patient_as_test,links: grey_zone
+BDMAP_00003524,train,drop,BDMAP_00001539,identical_copy,
+BDMAP_00003529,val,union,BDMAP_00001068,identical_copies,lesion masks = union over the copies
+BDMAP_00003530,train,drop,BDMAP_00003073,same_patient_as_test,links: identical
+BDMAP_00003531,test,union,BDMAP_00000449,identical_copies,lesion masks = union over the copies
+BDMAP_00003535,val,union,BDMAP_00001945,identical_copies,lesion masks = union over the copies
+BDMAP_00003542,train,drop,BDMAP_00003267,same_patient_as_test,links: identical
+BDMAP_00003549,train,drop,BDMAP_00000336,identical_copy,
+BDMAP_00003553,val,union,BDMAP_00002562,identical_copies,lesion masks = union over the copies
+BDMAP_00003556,train,drop,BDMAP_00000408,identical_copy,
+BDMAP_00003559,train,drop,BDMAP_00002744,identical_copy,
+BDMAP_00003569,train,drop,BDMAP_00001699,identical_copy,
+BDMAP_00003577,train,union,BDMAP_00004348,identical_copies,lesion masks = union over the copies
+BDMAP_00003580,test,union,BDMAP_00002501,identical_copies,lesion masks = union over the copies
+BDMAP_00003581,train,drop,BDMAP_00002310,identical_copy,
+BDMAP_00003583,train,drop,BDMAP_00000286,same_patient_as_val,links: probable_patient
+BDMAP_00003600,train,drop,BDMAP_00001944,identical_copy,
+BDMAP_00003603,train,union,BDMAP_00004682,identical_copies,lesion masks = union over the copies
+BDMAP_00003614,train,drop,BDMAP_00003441,same_patient_as_test,links: identical
+BDMAP_00003615,val,drop,BDMAP_00001310,identical_copy,
+BDMAP_00003628,test,union,BDMAP_00001892,identical_copies,lesion masks = union over the copies
+BDMAP_00003629,train,drop,BDMAP_00002696,same_patient_as_test,links: identical
+BDMAP_00003636,train,union,BDMAP_00004704,identical_copies,lesion masks = union over the copies
+BDMAP_00003638,train,drop,BDMAP_00004301,same_patient_as_test,links: probable_patient
+BDMAP_00003644,train,drop,BDMAP_00002686,identical_copy,
+BDMAP_00003645,test,union,BDMAP_00000162,identical_copies,lesion masks = union over the copies
+BDMAP_00003651,train,drop,BDMAP_00000951,same_patient_as_test,links: probable_patient
+BDMAP_00003653,train,drop,BDMAP_00000765,same_patient_as_val,links: grey_zone
+BDMAP_00003656,train,drop,BDMAP_00003150,identical_copy,
+BDMAP_00003664,train,drop,BDMAP_00002258,identical_copy,
+BDMAP_00003665,train,union,BDMAP_00004943,identical_copies,lesion masks = union over the copies
+BDMAP_00003672,train,drop,BDMAP_00000788,same_patient_as_val,links: identical
+BDMAP_00003676,train,drop,BDMAP_00002805 BDMAP_00004304,same_patient_as_val,links: grey_zone
+BDMAP_00003687,train,drop,BDMAP_00002273,identical_copy,
+BDMAP_00003690,val,union,BDMAP_00002022,identical_copies,lesion masks = union over the copies
+BDMAP_00003701,train,drop,BDMAP_00001339,identical_copy,
+BDMAP_00003704,train,union,BDMAP_00003857,identical_copies,lesion masks = union over the copies
+BDMAP_00003706,train,drop,BDMAP_00000452,identical_copy,
+BDMAP_00003713,train,drop,BDMAP_00000049,identical_copy,
+BDMAP_00003721,val,union,BDMAP_00002498,identical_copies,lesion masks = union over the copies
+BDMAP_00003722,train,drop,BDMAP_00000508,identical_copy,
+BDMAP_00003724,train,drop,BDMAP_00000575,same_patient_as_test,"links: grey_zone, identical"
+BDMAP_00003727,val,drop,BDMAP_00005127,same_patient_as_test,links: identical
+BDMAP_00003732,train,drop,BDMAP_00002990,identical_copy,
+BDMAP_00003734,train,drop,BDMAP_00003085,identical_copy,
+BDMAP_00003735,train,drop,BDMAP_00000883,same_patient_as_val,links: identical
+BDMAP_00003736,test,union,BDMAP_00002834,identical_copies,lesion masks = union over the copies
+BDMAP_00003740,train,union,BDMAP_00004027,identical_copies,lesion masks = union over the copies
+BDMAP_00003752,train,drop,BDMAP_00000178,identical_copy,
+BDMAP_00003753,train,drop,BDMAP_00004301,same_patient_as_test,links: probable_patient
+BDMAP_00003759,train,drop,BDMAP_00002260,identical_copy,
+BDMAP_00003762,train,union,BDMAP_00004422,identical_copies,lesion masks = union over the copies
+BDMAP_00003763,train,drop,BDMAP_00001122,identical_copy,
+BDMAP_00003767,test,union,BDMAP_00000602,identical_copies,lesion masks = union over the copies
+BDMAP_00003772,train,drop,BDMAP_00003421,same_patient_as_test,links: grey_zone
+BDMAP_00003789,train,drop,BDMAP_00002594 BDMAP_00003386,same_patient_as_test,links: grey_zone
+BDMAP_00003806,train,drop,BDMAP_00003070,identical_copy,
+BDMAP_00003808,train,drop,BDMAP_00002760,identical_copy,
+BDMAP_00003810,train,union,BDMAP_00004479,identical_copies,lesion masks = union over the copies
+BDMAP_00003811,train,drop,BDMAP_00002265,identical_copy,
+BDMAP_00003815,val,union,BDMAP_00002331,identical_copies,lesion masks = union over the copies
+BDMAP_00003816,train,drop,BDMAP_00004250,same_patient_as_test,links: identical
+BDMAP_00003823,train,drop,BDMAP_00002068,identical_copy,
+BDMAP_00003828,train,drop,BDMAP_00004622,same_patient_as_test,links: grey_zone
+BDMAP_00003829,train,drop,BDMAP_00000668 BDMAP_00004911,same_patient_as_test,links: grey_zone
+BDMAP_00003832,train,drop,BDMAP_00001530,same_patient_as_val,links: identical
+BDMAP_00003849,train,drop,BDMAP_00002906,identical_copy,
+BDMAP_00003851,train,drop,BDMAP_00002689,identical_copy,
+BDMAP_00003855,test,union,BDMAP_00002440,identical_copies,lesion masks = union over the copies
+BDMAP_00003857,train,drop,BDMAP_00003704,identical_copy,
+BDMAP_00003862,val,union,BDMAP_00004373,identical_copies,lesion masks = union over the copies
+BDMAP_00003867,train,union,BDMAP_00004529,identical_copies,lesion masks = union over the copies
+BDMAP_00003869,train,drop,BDMAP_00000066,identical_copy,
+BDMAP_00003872,train,drop,BDMAP_00002594 BDMAP_00003386,same_patient_as_test,links: grey_zone
+BDMAP_00003876,train,drop,BDMAP_00003029,identical_copy,
+BDMAP_00003877,test,union,BDMAP_00003481,identical_copies,lesion masks = union over the copies
+BDMAP_00003880,train,union,BDMAP_00004901,identical_copies,lesion masks = union over the copies
+BDMAP_00003882,train,drop,BDMAP_00000574,identical_copy,
+BDMAP_00003889,train,drop,BDMAP_00001064,same_patient_as_test,links: probable_patient
+BDMAP_00003893,train,drop,BDMAP_00000100,identical_copy,
+BDMAP_00003897,train,drop,BDMAP_00003439,identical_copy,
+BDMAP_00003923,train,union,BDMAP_00005148,identical_copies,lesion masks = union over the copies
+BDMAP_00003928,train,union,BDMAP_00004759,identical_copies,lesion masks = union over the copies
+BDMAP_00003932,train,union,BDMAP_00004866,identical_copies,lesion masks = union over the copies
+BDMAP_00003952,train,drop,BDMAP_00003326,same_patient_as_val,links: grey_zone
+BDMAP_00003957,train,drop,BDMAP_00001757,identical_copy,
+BDMAP_00003959,train,union,BDMAP_00004817,identical_copies,lesion masks = union over the copies
+BDMAP_00003963,train,drop,BDMAP_00000469,identical_copy,
+BDMAP_00003966,train,drop,BDMAP_00004665,same_patient_as_val,links: same_exam
+BDMAP_00003973,train,drop,BDMAP_00002558,same_patient_as_test,links: identical
+BDMAP_00003986,train,drop,BDMAP_00001941,identical_copy,
+BDMAP_00003994,train,drop,BDMAP_00001817,same_patient_as_test,links: identical
+BDMAP_00003998,train,drop,BDMAP_00002251,same_patient_as_val,links: identical
+BDMAP_00004005,train,drop,BDMAP_00002569,same_patient_as_test,links: identical
+BDMAP_00004010,train,drop,,overlapping_lesion_masks,liver_lesion+pancreatic_lesion share 2824 voxels
+BDMAP_00004011,train,drop,BDMAP_00000591,identical_copy,
+BDMAP_00004014,train,drop,BDMAP_00004489,same_patient_as_test,links: identical
+BDMAP_00004016,train,drop,BDMAP_00003148,same_patient_as_test,links: identical
+BDMAP_00004017,train,drop,BDMAP_00000186,same_patient_as_val,links: identical
+BDMAP_00004027,train,drop,BDMAP_00003740,identical_copy,
+BDMAP_00004030,train,drop,BDMAP_00000102,identical_copy,
+BDMAP_00004033,train,union,BDMAP_00004177,identical_copies,lesion masks = union over the copies
+BDMAP_00004039,train,drop,BDMAP_00002762,same_patient_as_val,links: identical
+BDMAP_00004042,train,drop,BDMAP_00002631,identical_copy,
+BDMAP_00004043,train,drop,BDMAP_00004801,same_patient_as_val,links: probable_patient
+BDMAP_00004083,train,drop,BDMAP_00000511,identical_copy,
+BDMAP_00004098,train,drop,BDMAP_00001412,same_patient_as_val,links: identical
+BDMAP_00004101,train,drop,BDMAP_00002017,identical_copy,
+BDMAP_00004103,train,drop,BDMAP_00001362,identical_copy,
+BDMAP_00004104,train,drop,BDMAP_00000540,same_patient_as_test,links: identical
+BDMAP_00004108,test,union,BDMAP_00001025,identical_copies,lesion masks = union over the copies
+BDMAP_00004117,val,union,BDMAP_00001813,identical_copies,lesion masks = union over the copies
+BDMAP_00004130,train,union,BDMAP_00004495,identical_copies,lesion masks = union over the copies
+BDMAP_00004131,train,drop,BDMAP_00003447,same_patient_as_test,links: identical
+BDMAP_00004148,train,union,BDMAP_00004329,identical_copies,lesion masks = union over the copies
+BDMAP_00004150,train,union,BDMAP_00004328,identical_copies,lesion masks = union over the copies
+BDMAP_00004158,train,union,BDMAP_00005085,identical_copies,lesion masks = union over the copies
+BDMAP_00004175,train,union,BDMAP_00004467,identical_copies,lesion masks = union over the copies
+BDMAP_00004177,train,drop,BDMAP_00004033,identical_copy,
+BDMAP_00004180,train,drop,BDMAP_00000198,same_patient_as_test,links: identical
+BDMAP_00004181,train,drop,BDMAP_00003520,identical_copy,
+BDMAP_00004185,val,union,BDMAP_00000347,identical_copies,lesion masks = union over the copies
+BDMAP_00004187,test,union,BDMAP_00003003,identical_copies,lesion masks = union over the copies
+BDMAP_00004202,train,drop,BDMAP_00001899,same_patient_as_val,links: identical
+BDMAP_00004208,train,drop,BDMAP_00002505,same_patient_as_test,links: grey_zone
+BDMAP_00004212,train,union,BDMAP_00004808,identical_copies,lesion masks = union over the copies
+BDMAP_00004216,train,drop,BDMAP_00002948 BDMAP_00004744,same_patient_as_val,links: grey_zone
+BDMAP_00004222,val,drop,BDMAP_00003813,same_patient_as_test,links: probable_patient
+BDMAP_00004224,train,union,BDMAP_00005174,identical_copies,lesion masks = union over the copies
+BDMAP_00004228,test,union,BDMAP_00002198,identical_copies,lesion masks = union over the copies
+BDMAP_00004235,test,union,BDMAP_00000559 BDMAP_00002132,identical_copies,lesion masks = union over the copies
+BDMAP_00004236,train,drop,BDMAP_00002748,same_patient_as_test,links: identical
+BDMAP_00004250,test,union,BDMAP_00003816,identical_copies,lesion masks = union over the copies
+BDMAP_00004253,train,drop,BDMAP_00001896,same_patient_as_test,links: identical
+BDMAP_00004265,train,drop,BDMAP_00000668 BDMAP_00004911,same_patient_as_test,"links: grey_zone, identical"
+BDMAP_00004271,train,drop,BDMAP_00002719,identical_copy,
+BDMAP_00004278,train,drop,BDMAP_00001107,identical_copy,
+BDMAP_00004289,train,drop,BDMAP_00001192,same_patient_as_test,links: grey_zone
+BDMAP_00004294,train,drop,BDMAP_00002788,same_patient_as_val,links: identical
+BDMAP_00004303,train,drop,BDMAP_00002410,identical_copy,
+BDMAP_00004304,val,drop,BDMAP_00002805,identical_copy,
+BDMAP_00004305,train,union,BDMAP_00004499,identical_copies,lesion masks = union over the copies
+BDMAP_00004315,train,drop,BDMAP_00000244,identical_copy,
+BDMAP_00004317,train,drop,BDMAP_00000516,identical_copy,
+BDMAP_00004323,train,drop,BDMAP_00003364,identical_copy,
+BDMAP_00004327,train,drop,BDMAP_00003435,identical_copy,
+BDMAP_00004328,train,drop,BDMAP_00004150,identical_copy,
+BDMAP_00004329,train,drop,BDMAP_00004148,identical_copy,
+BDMAP_00004331,test,union,BDMAP_00003240,identical_copies,lesion masks = union over the copies
+BDMAP_00004339,train,drop,BDMAP_00004932,same_patient_as_test,links: same_exam
+BDMAP_00004343,train,drop,BDMAP_00001089,identical_copy,
+BDMAP_00004347,train,drop,BDMAP_00002166,same_patient_as_val,links: identical
+BDMAP_00004348,train,drop,BDMAP_00003577,identical_copy,
+BDMAP_00004354,train,drop,BDMAP_00000304,identical_copy,
+BDMAP_00004360,train,drop,BDMAP_00000028,identical_copy,
+BDMAP_00004364,test,union,BDMAP_00004825,identical_copies,lesion masks = union over the copies
+BDMAP_00004368,train,drop,BDMAP_00003909,same_patient_as_val,links: probable_patient
+BDMAP_00004373,train,drop,BDMAP_00003862,same_patient_as_val,links: identical
+BDMAP_00004378,train,drop,BDMAP_00001105,identical_copy,
+BDMAP_00004397,train,drop,BDMAP_00003425,identical_copy,
+BDMAP_00004403,train,drop,BDMAP_00002271,identical_copy,
+BDMAP_00004412,train,drop,BDMAP_00001383,identical_copy,
+BDMAP_00004414,test,union,BDMAP_00000128,identical_copies,lesion masks = union over the copies
+BDMAP_00004416,train,union,BDMAP_00004600,identical_copies,lesion masks = union over the copies
+BDMAP_00004417,train,drop,BDMAP_00003305,same_patient_as_test,links: identical
+BDMAP_00004420,train,drop,BDMAP_00003152,identical_copy,
+BDMAP_00004422,train,drop,BDMAP_00003762,identical_copy,
+BDMAP_00004428,val,union,BDMAP_00002763,identical_copies,lesion masks = union over the copies
+BDMAP_00004435,train,drop,BDMAP_00001471,identical_copy,
+BDMAP_00004437,train,drop,BDMAP_00003343,identical_copy,
+BDMAP_00004458,train,drop,BDMAP_00001038,identical_copy,
+BDMAP_00004459,train,drop,BDMAP_00001200,identical_copy,
+BDMAP_00004460,val,drop,BDMAP_00004633,same_patient_as_test,links: same_exam
+BDMAP_00004467,train,drop,BDMAP_00004175,identical_copy,
+BDMAP_00004473,train,drop,BDMAP_00000039,identical_copy,
+BDMAP_00004475,train,drop,BDMAP_00002870,same_patient_as_test,links: identical
+BDMAP_00004479,train,drop,BDMAP_00003810,identical_copy,
+BDMAP_00004480,train,drop,BDMAP_00002338,identical_copy,
+BDMAP_00004481,train,drop,BDMAP_00000442,identical_copy,
+BDMAP_00004489,test,union,BDMAP_00004014,identical_copies,lesion masks = union over the copies
+BDMAP_00004495,train,drop,BDMAP_00004130,identical_copy,
+BDMAP_00004499,train,drop,BDMAP_00004305,identical_copy,
+BDMAP_00004508,train,drop,BDMAP_00000965,identical_copy,
+BDMAP_00004509,train,drop,BDMAP_00001488,same_patient_as_val,links: identical
+BDMAP_00004529,train,drop,BDMAP_00003867,identical_copy,
+BDMAP_00004532,train,drop,BDMAP_00000002,identical_copy,
+BDMAP_00004533,val,drop,BDMAP_00002594 BDMAP_00003386,same_patient_as_test,links: grey_zone
+BDMAP_00004551,train,drop,BDMAP_00003352 BDMAP_00003678 BDMAP_00004677,same_patient_as_val,"links: grey_zone, identical"
+BDMAP_00004565,train,drop,BDMAP_00000084,identical_copy,
+BDMAP_00004569,train,drop,BDMAP_00002059,identical_copy,
+BDMAP_00004575,train,drop,BDMAP_00002437,identical_copy,
+BDMAP_00004578,train,drop,BDMAP_00002694,same_patient_as_test,links: identical
+BDMAP_00004579,train,drop,BDMAP_00003193,identical_copy,
+BDMAP_00004581,train,union,BDMAP_00004645,identical_copies,lesion masks = union over the copies
+BDMAP_00004590,train,drop,BDMAP_00002955,identical_copy,
+BDMAP_00004592,train,drop,BDMAP_00000989,identical_copy,
+BDMAP_00004596,train,drop,BDMAP_00002275,identical_copy,
+BDMAP_00004600,train,drop,BDMAP_00004416,identical_copy,
+BDMAP_00004602,train,drop,BDMAP_00000687,identical_copy,
+BDMAP_00004608,train,drop,BDMAP_00000047,identical_copy,
+BDMAP_00004609,train,drop,BDMAP_00003448,identical_copy,
+BDMAP_00004616,val,union,BDMAP_00002355,identical_copies,lesion masks = union over the copies
+BDMAP_00004620,train,drop,BDMAP_00001987,same_patient_as_test,links: identical
+BDMAP_00004627,train,drop,BDMAP_00000742,same_patient_as_val,links: probable_patient
+BDMAP_00004640,train,drop,BDMAP_00000982,same_patient_as_val,links: identical
+BDMAP_00004645,train,drop,BDMAP_00004581,identical_copy,
+BDMAP_00004652,train,drop,BDMAP_00002035,same_patient_as_val,links: identical
+BDMAP_00004667,train,drop,BDMAP_00002856,identical_copy,
+BDMAP_00004671,test,union,BDMAP_00004945,identical_copies,lesion masks = union over the copies
+BDMAP_00004672,train,drop,BDMAP_00002594 BDMAP_00003386,same_patient_as_test,links: grey_zone
+BDMAP_00004673,train,drop,BDMAP_00002163,identical_copy,
+BDMAP_00004679,train,union,BDMAP_00004980,identical_copies,lesion masks = union over the copies
+BDMAP_00004682,train,drop,BDMAP_00003603,identical_copy,
+BDMAP_00004687,train,drop,BDMAP_00004301,same_patient_as_test,links: probable_patient
+BDMAP_00004689,train,drop,BDMAP_00000137,identical_copy,
+BDMAP_00004693,train,drop,BDMAP_00001252,same_patient_as_val,links: same_exam
+BDMAP_00004704,train,drop,BDMAP_00003636,identical_copy,
+BDMAP_00004708,train,union,BDMAP_00005065,identical_copies,lesion masks = union over the copies
+BDMAP_00004712,train,drop,BDMAP_00002438,identical_copy,
+BDMAP_00004717,val,union,BDMAP_00001184,identical_copies,lesion masks = union over the copies
+BDMAP_00004722,train,drop,BDMAP_00002683,same_patient_as_val,links: same_exam
+BDMAP_00004738,test,union,BDMAP_00002504,identical_copies,lesion masks = union over the copies
+BDMAP_00004744,val,drop,BDMAP_00002948,identical_copy,
+BDMAP_00004745,train,drop,BDMAP_00000113,same_patient_as_val,links: identical
+BDMAP_00004746,train,drop,BDMAP_00003205,identical_copy,
+BDMAP_00004759,train,drop,BDMAP_00003928,identical_copy,
+BDMAP_00004771,train,drop,BDMAP_00000414,identical_copy,
+BDMAP_00004808,train,drop,BDMAP_00004212,identical_copy,
+BDMAP_00004809,train,drop,,overlapping_lesion_masks,liver_lesion+pancreatic_lesion share 8943 voxels
+BDMAP_00004815,train,union,BDMAP_00005093,identical_copies,lesion masks = union over the copies
+BDMAP_00004817,train,drop,BDMAP_00003959,identical_copy,
+BDMAP_00004825,val,drop,BDMAP_00004364,same_patient_as_test,links: identical
+BDMAP_00004830,train,drop,BDMAP_00004855,same_patient_as_test,links: identical
+BDMAP_00004834,train,drop,BDMAP_00005192,same_patient_as_test,links: identical
+BDMAP_00004838,train,drop,BDMAP_00002060,identical_copy,
+BDMAP_00004844,train,drop,BDMAP_00001255,identical_copy,
+BDMAP_00004850,test,union,BDMAP_00000356,identical_copies,lesion masks = union over the copies
+BDMAP_00004854,train,drop,BDMAP_00002114,same_patient_as_val,links: identical
+BDMAP_00004855,test,union,BDMAP_00004830,identical_copies,lesion masks = union over the copies
+BDMAP_00004866,train,drop,BDMAP_00003932,identical_copy,
+BDMAP_00004867,train,drop,BDMAP_00000504,same_patient_as_val,links: identical
+BDMAP_00004869,train,drop,BDMAP_00003361,identical_copy,
+BDMAP_00004870,test,union,BDMAP_00002920,identical_copies,lesion masks = union over the copies
+BDMAP_00004874,train,drop,BDMAP_00000279,identical_copy,
+BDMAP_00004878,val,drop,BDMAP_00001981,identical_copy,
+BDMAP_00004886,train,drop,BDMAP_00000321,same_patient_as_val,links: identical
+BDMAP_00004887,train,drop,BDMAP_00002928,identical_copy,
+BDMAP_00004892,train,drop,BDMAP_00004301,same_patient_as_test,links: probable_patient
+BDMAP_00004901,train,drop,BDMAP_00003880,identical_copy,
+BDMAP_00004920,train,drop,BDMAP_00001496,same_patient_as_test,links: identical
+BDMAP_00004922,train,drop,,overlapping_lesion_masks,kidney_lesion+pancreatic_lesion share 455 voxels
+BDMAP_00004925,train,drop,BDMAP_00003192,identical_copy,
+BDMAP_00004926,train,drop,BDMAP_00000862,same_patient_as_val,links: identical
+BDMAP_00004931,train,drop,BDMAP_00003301,identical_copy,
+BDMAP_00004943,train,drop,BDMAP_00003665,identical_copy,
+BDMAP_00004945,train,drop,BDMAP_00004671,same_patient_as_test,links: identical
+BDMAP_00004967,train,drop,BDMAP_00000682,same_patient_as_val,links: identical
+BDMAP_00004968,val,union,BDMAP_00002803,identical_copies,lesion masks = union over the copies
+BDMAP_00004980,train,drop,BDMAP_00004679,identical_copy,
+BDMAP_00004990,train,drop,BDMAP_00003352 BDMAP_00003678 BDMAP_00004677,same_patient_as_val,links: identical
+BDMAP_00004991,train,drop,BDMAP_00002717,identical_copy,
+BDMAP_00004995,train,drop,BDMAP_00003140,identical_copy,
+BDMAP_00005000,train,drop,BDMAP_00002529,identical_copy,
+BDMAP_00005001,train,drop,BDMAP_00002594 BDMAP_00003386,same_patient_as_test,links: grey_zone
+BDMAP_00005002,train,drop,BDMAP_00001360,same_patient_as_val,links: probable_patient
+BDMAP_00005006,val,union,BDMAP_00000891,identical_copies,lesion masks = union over the copies
+BDMAP_00005008,train,drop,BDMAP_00003013,same_patient_as_val,links: identical
+BDMAP_00005009,train,drop,,overlapping_lesion_masks,kidney_lesion+pancreatic_lesion share 4353 voxels
+BDMAP_00005010,train,drop,BDMAP_00002527,same_patient_as_val,links: grey_zone
+BDMAP_00005023,train,drop,BDMAP_00003125,same_patient_as_test,links: same_exam
+BDMAP_00005024,train,drop,BDMAP_00002854,identical_copy,
+BDMAP_00005030,test,union,BDMAP_00003486,identical_copies,lesion masks = union over the copies
+BDMAP_00005033,train,drop,BDMAP_00000951,same_patient_as_test,links: probable_patient
+BDMAP_00005036,train,drop,BDMAP_00002594 BDMAP_00003386,same_patient_as_test,"links: grey_zone, probable_patient"
+BDMAP_00005065,train,drop,BDMAP_00004708,identical_copy,
+BDMAP_00005069,train,drop,BDMAP_00002027,same_patient_as_test,links: probable_patient
+BDMAP_00005075,val,drop,BDMAP_00002594 BDMAP_00003386,same_patient_as_test,"links: grey_zone, probable_patient"
+BDMAP_00005077,train,drop,BDMAP_00002091,identical_copy,
+BDMAP_00005079,train,drop,BDMAP_00002826,identical_copy,
+BDMAP_00005085,train,drop,BDMAP_00004158,identical_copy,
+BDMAP_00005086,train,drop,BDMAP_00000867,identical_copy,
+BDMAP_00005093,train,drop,BDMAP_00004815,identical_copy,
+BDMAP_00005105,test,union,BDMAP_00000410,identical_copies,lesion masks = union over the copies
+BDMAP_00005110,test,union,BDMAP_00002457,identical_copies,lesion masks = union over the copies
+BDMAP_00005113,train,drop,BDMAP_00000646,identical_copy,
+BDMAP_00005114,train,drop,BDMAP_00001831,identical_copy,
+BDMAP_00005127,test,union,BDMAP_00003727,identical_copies,lesion masks = union over the copies
+BDMAP_00005130,train,drop,BDMAP_00003170,identical_copy,
+BDMAP_00005136,train,drop,BDMAP_00000319,identical_copy,
+BDMAP_00005148,train,drop,BDMAP_00003923,identical_copy,
+BDMAP_00005150,val,union,BDMAP_00002496,identical_copies,lesion masks = union over the copies
+BDMAP_00005152,val,union,BDMAP_00003225,identical_copies,lesion masks = union over the copies
+BDMAP_00005154,train,drop,BDMAP_00001145,identical_copy,
+BDMAP_00005157,train,drop,BDMAP_00001851,identical_copy,
+BDMAP_00005166,train,drop,BDMAP_00002476,identical_copy,
+BDMAP_00005171,train,drop,BDMAP_00002242,identical_copy,
+BDMAP_00005174,train,drop,BDMAP_00004224,identical_copy,
+BDMAP_00005191,train,drop,BDMAP_00002873,same_patient_as_test,links: identical
+BDMAP_00005192,test,union,BDMAP_00004834,identical_copies,lesion masks = union over the copies
+BDMAP_00005195,val,union,BDMAP_00002648,identical_copies,lesion masks = union over the copies
+BDMAP_00005363,train,drop,BDMAP_00005364,same_patient_as_val,links: probable_patient
+BDMAP_00005534,train,drop,BDMAP_00005535,same_patient_as_test,links: probable_patient
+BDMAP_00005691,train,drop,BDMAP_00005692,same_patient_as_test,links: grey_zone
+BDMAP_00005864,train,drop,BDMAP_00005863,same_patient_as_val,links: probable_patient
+BDMAP_00005901,train,drop,BDMAP_00005902,same_patient_as_val,links: same_exam
+BDMAP_00006472,train,drop,BDMAP_00003352 BDMAP_00003678 BDMAP_00004677,same_patient_as_val,links: grey_zone
+BDMAP_00006693,train,drop,BDMAP_00006692,same_patient_as_val,links: probable_patient
+BDMAP_00007026,train,drop,BDMAP_00007025,same_patient_as_val,links: probable_patient
+BDMAP_00007629,train,drop,BDMAP_00007630,same_patient_as_test,links: probable_patient
+BDMAP_00007714,train,drop,BDMAP_00007715,same_patient_as_test,links: probable_patient
+BDMAP_00007736,train,drop,BDMAP_00007735,same_patient_as_test,links: same_exam
+BDMAP_00007875,train,drop,BDMAP_00007876,same_patient_as_val,links: probable_patient
+BDMAP_00007890,train,drop,BDMAP_00007889,same_patient_as_val,links: probable_patient
+BDMAP_00007918,train,drop,BDMAP_00007919,same_patient_as_val,links: same_exam
+BDMAP_00008305,train,drop,BDMAP_00002594 BDMAP_00003386,same_patient_as_test,links: grey_zone
+BDMAP_00009064,train,drop,BDMAP_00009063,same_patient_as_test,links: probable_patient
+BDMAP_00009134,train,drop,BDMAP_00009133,same_patient_as_val,links: same_exam
