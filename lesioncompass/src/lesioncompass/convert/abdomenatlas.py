@@ -10,9 +10,14 @@ its organ. A mask with the CT's shape but another affine is read on the CT's gri
 
 A scan's lesion masks are written binary, one per organ; the build splits them into lesions. The organ masks the
 questions use to prove an organ in view are written beside them.
+
+A case without a CT is skipped: since 10 December 2026 the release no longer distributes the CTs it maps to RSNA 2023
+Abdominal Trauma Detection (`TrainTestIDS/IDMappings.csv`); the paper's dataset was built from an earlier revision
+that held them.
 """
 
 import csv
+import logging
 import random
 from functools import partial
 from pathlib import Path
@@ -23,6 +28,8 @@ import numpy as np
 from lesioncompass.convert.common import DATA_DIR, scan_id, to_ras
 from lesioncompass.parallel import parallel_map
 from lesioncompass.source import label_path, volume_path, write_scans
+
+logger = logging.getLogger(__name__)
 
 NAME = "AbdomenAtlas-3.0"
 ID_NAME = "AbdomenAtlas"  # the dataset name the scan ids are hashed from
@@ -123,9 +130,13 @@ def convert(raw_dir: Path, out_dir: Path, workers: int = 8, splits_dir: Path | N
     case_to_copies = {
         row["bdmap_id"]: row["linked_bdmap_ids"].split() for row in decisions_list if row["action"] == "union"
     }
+    case_to_has_ct = {case: (raw_dir / case / "ct.nii.gz").exists() for case in case_to_split}
+    skipped_list = [case for case, has_ct in case_to_has_ct.items() if not has_ct]
+    if skipped_list:
+        logger.warning(f"{len(skipped_list)} cases have no ct.nii.gz and are skipped (e.g. {skipped_list[0]})")
     source_dir = out_dir / NAME
     source_dir.mkdir(parents=True, exist_ok=True)
-    cases_list = list(case_to_split)
+    cases_list = [case for case, has_ct in case_to_has_ct.items() if has_ct]
     splits_list = [case_to_split[case] for case in cases_list]
     copies_lists = [case_to_copies.get(case, []) for case in cases_list]
     worker = partial(_convert_case, raw_dir=raw_dir, source_dir=source_dir)

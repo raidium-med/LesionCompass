@@ -37,9 +37,15 @@ Per dataset: convert the public release to the source format, segment the region
 
 - LIDC-IDRI, from [TCIA](https://www.cancerimagingarchive.net/collection/lidc-idri/) (DOI 10.7937/K9/TCIA.2015.LO9QL9SX):
   the CT series (the `LIDC-IDRI/` folder) and their `metadata.csv`. pylidc holds the readers' annotations.
-- AbdomenAtlas 3.0, from [Hugging Face](https://huggingface.co/datasets/AbdomenAtlas/AbdomenAtlas3.0Mini), revision
-  `f94cd3f4b9aa046e681f00b21a880af39c511146`: `TrainTestIDS/`, and the tarballs of `image_only/` and `mask_only/`,
-  both extracted into the same `BDMAP_*` folders (each with its `ct.nii.gz` and `segmentations/`).
+- AbdomenAtlas 3.0, from [Hugging Face](https://huggingface.co/datasets/AbdomenAtlas/AbdomenAtlas3.0Mini):
+  `TrainTestIDS/`, and the tarballs of `image_only/` and `mask_only/`, both extracted into the same `BDMAP_*` folders
+  (each with its `ct.nii.gz` and `segmentations/`). The paper's dataset was built from revision
+  `f94cd3f4b9aa046e681f00b21a880af39c511146`. On 10 December 2026, AbdomenAtlas 3.0 replaced it with a revision that
+  no longer distributes the CTs it maps to RSNA 2023 Abdominal Trauma Detection (`TrainTestIDS/IDMappings.csv`) and
+  keeps every other CT and mask unchanged. The converter skips the cases without a CT, so a rebuild lacks the 327
+  scans the release leaves out ([benchmark README](../benchmark/README.md#data)). With the published anatomy masks,
+  its other scans get the same prompts, masks and lesion attributes; its questions, prior and short subsets, drawn over
+  whole splits, may differ from the release's.
 
 **2. Convert them** to the source format (`src/lesioncompass/source.py`):
 

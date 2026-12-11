@@ -31,6 +31,12 @@ dataset's `manifest.json`.
 
 > To be confirmed: this depends on how the dataset is released.
 
+**AbdomenAtlas 3.0 scans left out.** On 10 December 2026, AbdomenAtlas 3.0 stopped distributing the CTs it took from
+RSNA 2023 Abdominal Trauma Detection. The release leaves out the 327 scans built from them (251 train, 43 val and 33
+test scans), with their 1,687 prompts and 2,363 questions; every other file is the one the paper used. The paper's
+AbdomenAtlas 3.0 results, which include these scans, are therefore not reproduced exactly, while LIDC-IDRI is unchanged.
+The per-question-type prior and the short subsets are the paper's, computed before the scans were removed.
+
 ## Preprocessing
 
 The images follow the method that built the benchmark, which works on the scans as they are: it computes lesion
