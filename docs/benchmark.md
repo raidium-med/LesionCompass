@@ -31,7 +31,7 @@ It holds `LIDC-IDRI/`, whose layout is described in [DATA_FORMAT.md](DATA_FORMAT
 
 - since 10 December 2026, AbdomenAtlas 3.0 no longer distributes the CTs it took from RSNA 2023 Abdominal Trauma Detection, so a build lacks the 327 scans made from them (251 train, 43 val and 33 test scans);
 - its questions, per-question-type prior and short subsets are drawn over the splits as they stand;
-- TotalSegmentator, which segments the regions the lesions are placed in, is not deterministic on GPU.
+- its anatomy masks come from a new TotalSegmentator run, which may differ from the paper's by a few voxels.
 
 The paper's AbdomenAtlas 3.0 results are therefore not reproduced exactly.
 
