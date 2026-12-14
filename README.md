@@ -24,7 +24,7 @@ The LIDC-IDRI part of LesionLoc-BodyCT is released on Hugging Face, [raidium/Les
 |---|---|---:|---:|
 | LIDC-IDRI | 686 / 82 / 82 | 28,551 | 8,415 |
 
-The AbdomenAtlas 3.0 part is not released for now, for licensing reasons. Build it with LesionCompass from AbdomenAtlas 3.0's own release ([how](lesioncompass/README.md#rebuild-lesionloc-bodyct)), then score it beside LIDC-IDRI ([benchmark README](benchmark/README.md#data)). Since 10 December 2026, AbdomenAtlas 3.0 no longer distributes the CTs it took from RSNA 2023 Abdominal Trauma Detection: a build lacks the 327 scans made from them, 33 of which were in the test split, so its results differ from the paper's AbdomenAtlas 3.0 tables.
+The AbdomenAtlas 3.0 part is not released for now, for licensing reasons. Build it with LesionCompass from AbdomenAtlas 3.0's own release ([Rebuild LesionLoc-BodyCT](lesioncompass/README.md#rebuild-lesionloc-bodyct) in `lesioncompass/README.md`), then score it beside LIDC-IDRI ([Data](benchmark/README.md#data) in `benchmark/README.md`). Since 10 December 2026, AbdomenAtlas 3.0 no longer distributes the CTs it took from RSNA 2023 Abdominal Trauma Detection: a build lacks the 327 scans made from them, 33 of which were in the test split, so its results differ from the paper's AbdomenAtlas 3.0 tables.
 
 ## Quick start
 
