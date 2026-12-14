@@ -41,7 +41,7 @@ The [benchmark README](benchmark/README.md) gives the submission formats and the
 
 ## License
 
-The code is under the Apache 2.0 license ([LICENSE](LICENSE)). The released data, LIDC-IDRI's, keep the license of their source, CC BY 3.0. An AbdomenAtlas 3.0 part built from its release falls under its license, CC BY-NC-SA 4.0, for non-commercial use. The dataset card lists the references to cite.
+The code is under the Apache 2.0 license ([LICENSE](LICENSE)). The released data, LIDC-IDRI's, keep the license of their source, CC BY 3.0. An AbdomenAtlas 3.0 part built from its release falls under its license, CC BY-NC-SA 4.0, for non-commercial use. The [Citation](#citation) section lists the references to cite.
 
 ## Citation
 
@@ -56,5 +56,86 @@ If you use LesionCompass or LesionLoc-BodyCT, cite the paper, [LesionCompass: Pr
   archivePrefix = {arXiv},
   primaryClass  = {cs.CV},
   url           = {https://arxiv.org/abs/2612.18862}
+}
+```
+
+LesionLoc-BodyCT is built from LIDC-IDRI and AbdomenAtlas 3.0, and its regions come from TotalSegmentator: cite them too, as their authors ask. LIDC-IDRI asks for its data, its paper and The Cancer Imaging Archive; AbdomenAtlas 3.0 for RadGPT; TotalSegmentator for its paper and, for the Couinaud segments, the paper its README names.
+
+```bibtex
+@misc{armato2015lidcdata,
+  title        = {Data From {LIDC-IDRI}},
+  author       = {Armato III, Samuel G. and McLennan, Geoffrey and Bidaut, Luc and McNitt-Gray, Michael F. and
+                  Meyer, Charles R. and Reeves, Anthony P. and Zhao, Binsheng and Aberle, Denise R. and
+                  Henschke, Claudia I. and Hoffman, Eric A. and Kazerooni, Ella A. and MacMahon, Heber and
+                  van Beek, Edwin J. R. and Yankelevitz, David and Biancardi, Alberto M. and Bland, Peyton H. and
+                  Brown, Matthew S. and Engelmann, Roger M. and Laderach, Gary E. and Max, Daniel and
+                  Pais, Richard C. and Qing, David P.-Y. and Roberts, Rachael Y. and Smith, Amanda R. and
+                  Starkey, Adam and Batra, Poonam and Caligiuri, Philip and Farooqi, Ali and Gladish, Gregory W. and
+                  Jude, C. Matilda and Munden, Reginald F. and Petkovska, Iva and Quint, Leslie E. and
+                  Schwartz, Lawrence H. and Sundaram, Baskaran and Dodd, Lori E. and Fenimore, Charles and Gur, David and
+                  Petrick, Nicholas and Freymann, John and Kirby, Justin and Hughes, Brian and
+                  Vande Casteele, Alessi and Gupte, Sangeeta and Sallam, Maha and Heath, Michael D. and
+                  Kuhn, Michael H. and Dharaiya, Ekta and Burns, Richard and Fryd, David S. and
+                  Salganicoff, Marcos and Anand, Vikram and Shreter, Uri and Vastagh, Stephen and Croft, Barbara Y. and
+                  Clarke, Laurence P.},
+  howpublished = {The Cancer Imaging Archive},
+  year         = {2015},
+  doi          = {10.7937/K9/TCIA.2015.LO9QL9SX}
+}
+
+@article{armato2011lidc,
+  title   = {The Lung Image Database Consortium ({LIDC}) and Image Database Resource Initiative ({IDRI}): A Completed
+             Reference Database of Lung Nodules on {CT} Scans},
+  author  = {Armato III, Samuel G. and others},
+  journal = {Medical Physics},
+  volume  = {38},
+  number  = {2},
+  pages   = {915--931},
+  year    = {2011},
+  doi     = {10.1118/1.3528204}
+}
+
+@article{clark2013tcia,
+  title   = {The Cancer Imaging Archive ({TCIA}): Maintaining and Operating a Public Information Repository},
+  author  = {Clark, Kenneth and others},
+  journal = {Journal of Digital Imaging},
+  volume  = {26},
+  number  = {6},
+  pages   = {1045--1057},
+  year    = {2013},
+  doi     = {10.1007/s10278-013-9622-7}
+}
+
+@article{bassi2025radgpt,
+  title   = {RadGPT: Constructing 3D Image-Text Tumor Datasets},
+  author  = {Bassi, Pedro RAS and Yavuz, Mehmet Can and Wang, Kang and Chen, Xiaoxi and Li, Wenxuan and
+             Decherchi, Sergio and Cavalli, Andrea and Yang, Yang and Yuille, Alan and Zhou, Zongwei},
+  journal = {arXiv preprint arXiv:2501.04678},
+  year    = {2025},
+  url     = {https://github.com/MrGiovanni/RadGPT}
+}
+
+@article{wasserthal2023totalsegmentator,
+  title   = {{TotalSegmentator}: Robust Segmentation of 104 Anatomic Structures in {CT} Images},
+  author  = {Wasserthal, Jakob and Breit, Hanns-Christian and Meyer, Manfred T. and Pradella, Maurice and
+             Hinck, Daniel and Sauter, Alexander W. and Heye, Tobias and Boll, Daniel T. and Cyriac, Joshy and
+             Yang, Shan and Bach, Michael and Segeroth, Martin},
+  journal = {Radiology: Artificial Intelligence},
+  volume  = {5},
+  number  = {5},
+  pages   = {e230024},
+  year    = {2023},
+  doi     = {10.1148/ryai.230024}
+}
+
+@inproceedings{tian2019couinaud,
+  title     = {Automatic Couinaud Segmentation from {CT} Volumes on Liver Using {GLC-UNet}},
+  author    = {Tian, Jiang and Liu, Li and Shi, Zhongchao and Xu, Feiyu},
+  booktitle = {Machine Learning in Medical Imaging (MLMI 2019)},
+  series    = {Lecture Notes in Computer Science},
+  pages     = {274--282},
+  publisher = {Springer},
+  year      = {2019},
+  doi       = {10.1007/978-3-030-32692-0_32}
 }
 ```
