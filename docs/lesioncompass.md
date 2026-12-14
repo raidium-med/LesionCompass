@@ -5,20 +5,19 @@ LesionCompass turns a lesion segmentation dataset into text prompts and question
 - **segmentation prompts**, each with its mask: "nodule in the right upper lobe", "lesions in both kidneys", "lesion in the liver segment VI measuring 12 mm", "lesion in the anterior part of the right upper lobe";
 - **questions** with their answers: yes / no, multiple choice and open, about presence, counts, sides, regions, sizes and positions.
 
-Each prompt designates exactly its target lesions, so a model ignoring the stated location is penalized. This package holds the method, the converters of LIDC-IDRI and AbdomenAtlas 3.0, and the build of LesionLoc-BodyCT, the dataset made from them. [The paper](https://arxiv.org/abs/2612.18862) describes the method (Sec. 3 and App. A); the scorer of the benchmark is in [`../benchmark/`](../benchmark/).
+Each prompt designates exactly its target lesions, so a model ignoring the stated location is penalized. The `lesioncompass` command runs the method, the converters of LIDC-IDRI and AbdomenAtlas 3.0, and the build of LesionLoc-BodyCT, the dataset made from them. [The paper](https://arxiv.org/abs/2612.18862) describes the method (Sec. 3 and App. A); the scorer of the benchmark, `lesionloc-bodyct`, is in the same package ([`benchmark.md`](benchmark.md)).
 
 ## Install
 
 ```bash
-cd lesioncompass
-uv sync  # the method and the AbdomenAtlas converter
+uv sync  # in a clone: the method, the AbdomenAtlas converter and the scorer
 ```
 
-Python 3.11 or 3.12. The commands that need more name an extra, `uv run --extra lidc` (pylidc and dcm2niix, for the LIDC-IDRI converter) or `uv run --extra anatomy` (TotalSegmentator), which adds it to what is installed; a `uv sync --extra ...` would remove the extras it does not name.
+Python 3.11 or later; the release was built with Python 3.12. The commands below run from the repository root. Those that need more name an extra, `uv run --extra lidc` (pylidc and dcm2niix, for the LIDC-IDRI converter) or `uv run --extra anatomy` (TotalSegmentator), which adds it to what is installed; a `uv sync --extra ...` would remove the extras it does not name.
 
 ## Rebuild LesionLoc-BodyCT
 
-LesionLoc-BodyCT's LIDC-IDRI part is released as built, on Hugging Face ([raidium/LesionLoc-BodyCT](https://huggingface.co/datasets/raidium/LesionLoc-BodyCT)), with its benchmark ([`../benchmark/`](../benchmark/)). Its AbdomenAtlas 3.0 part is not released for now, for licensing reasons: the steps below are how to build it, as well as how to rebuild LIDC-IDRI's. They also show the method end to end on two datasets, an example to follow on others ([Apply it to another dataset](#apply-it-to-another-dataset)).
+LesionLoc-BodyCT's LIDC-IDRI part is released as built, on Hugging Face ([raidium/LesionLoc-BodyCT](https://huggingface.co/datasets/raidium/LesionLoc-BodyCT)), with its benchmark ([`benchmark.md`](benchmark.md)). Its AbdomenAtlas 3.0 part is not released for now, for licensing reasons: the steps below are how to build it, as well as how to rebuild LIDC-IDRI's. They also show the method end to end on two datasets, an example to follow on others ([Apply it to another dataset](#apply-it-to-another-dataset)).
 
 Per dataset: convert the public release to the source format, segment the regions the lesions are placed in, build.
 
@@ -50,7 +49,7 @@ TotalSegmentator 2.12 segments, per scan, only the regions its lesion classes ne
 uv run lesioncompass build --source sources/AbdomenAtlas-3.0 --anatomy anatomy/AbdomenAtlas-3.0 --out data --workers 12
 ```
 
-`build` places each lesion in its region and measures it (`lesions/`), then writes the prompts with their masks (`seg/`) and the questions (`vqa/`). `data/AbdomenAtlas-3.0/` then holds the dataset, every split side by side, in the release format of the benchmark, whose files [`DATA_FORMAT.md`](../benchmark/DATA_FORMAT.md) lists. The images keep the CT's voxels and affine, without its header's free text. The build takes about 10 s per scan and process.
+`build` places each lesion in its region and measures it (`lesions/`), then writes the prompts with their masks (`seg/`) and the questions (`vqa/`). `data/AbdomenAtlas-3.0/` then holds the dataset, every split side by side, in the release format of the benchmark, whose files [`DATA_FORMAT.md`](DATA_FORMAT.md) lists. The images keep the CT's voxels and affine, without its header's free text. The build takes about 10 s per scan and process.
 
 To write one task only, run `lesioncompass prompts` (`seg/`) or `lesioncompass vqa` (`vqa/`), with the same arguments. Both first place the lesions (`images/`, `lesions/`), unless a command already did it in the same `--out`, then write their own files and the manifest; a later `build` adds what is missing. The lesions are kept in `data/.lesioncompass/AbdomenAtlas-3.0/` and reused only with the same source and anatomy (their folders, each scan's labels and segmented regions; not their voxels), settings, package version, `--version` and `--link-images`. Otherwise, or after an interrupted lesion step, the command stops: delete `data/AbdomenAtlas-3.0/` or build into a new directory. Commands may run at once in one directory: they take turns, one step at a time.
 

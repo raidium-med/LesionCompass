@@ -1,4 +1,4 @@
-"""The build: a source and its anatomy masks become a dataset in the release format (`benchmark/DATA_FORMAT.md`).
+"""The build: a source and its anatomy masks become a dataset in the release format (`docs/DATA_FORMAT.md`).
 
 Three steps. The lesion step, done once per directory, names each scan (`prompts.name_scan`), in parallel, writes
 each scan's image and lesion mask, then the lesion attributes, and keeps what it found in

@@ -12,10 +12,10 @@ The dataset's LIDC-IDRI part, ground truth included, is released on Hugging Face
 Python 3.11 or later.
 
 ```bash
-pip install "git+https://github.com/raidium-med/LesionCompass#subdirectory=benchmark"
+pip install "git+https://github.com/raidium-med/LesionCompass"
 ```
 
-For development, from `benchmark/`: `uv sync`, then `uv run pre-commit install` (the repository's hooks: ruff, black and isort).
+The package also holds the method that built the dataset (`lesioncompass`, [`lesioncompass.md`](lesioncompass.md)). For development, in a clone: `uv sync`, then `uv run pre-commit install` (the repository's hooks: ruff, black and isort).
 
 ## Data
 
@@ -27,7 +27,7 @@ hf download raidium/LesionLoc-BodyCT --repo-type dataset --local-dir data
 
 It holds `LIDC-IDRI/`, whose layout is described in [DATA_FORMAT.md](DATA_FORMAT.md), and beside it the dataset card, its license and the anatomy masks the build used (`anatomy/`), which the scorer does not read. `--exclude "*/images/*"` downloads everything but the CTs. The scorer reads every dataset directory under `data/` (one holding a `manifest.json`), checks every file it reads against that manifest, and gives the results of each dataset and pooled. The LIDC-IDRI part is the paper's, file for file.
 
-**AbdomenAtlas 3.0.** Its part is not released for now, for licensing reasons. Build it with LesionCompass from AbdomenAtlas 3.0's release ([Rebuild LesionLoc-BodyCT](../lesioncompass/README.md#rebuild-lesionloc-bodyct) in `lesioncompass/README.md`), into `data/AbdomenAtlas-3.0/`, and the scorer scores it beside LIDC-IDRI. Such a build differs from the paper's:
+**AbdomenAtlas 3.0.** Its part is not released for now, for licensing reasons. Build it with LesionCompass from AbdomenAtlas 3.0's release ([Rebuild LesionLoc-BodyCT](lesioncompass.md#rebuild-lesionloc-bodyct) in `docs/lesioncompass.md`), into `data/AbdomenAtlas-3.0/`, and the scorer scores it beside LIDC-IDRI. Such a build differs from the paper's:
 
 - since 10 December 2026, AbdomenAtlas 3.0 no longer distributes the CTs it took from RSNA 2023 Abdominal Trauma Detection, so a build lacks the 327 scans made from them (251 train, 43 val and 33 test scans);
 - its questions, per-question-type prior and short subsets are drawn over the splits as they stand;

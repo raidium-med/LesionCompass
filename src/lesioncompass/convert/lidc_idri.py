@@ -10,7 +10,8 @@ processes), so the split ships as `data/lidc_idri_split.csv`: patient, series an
 for the paper, 850 of which hold a nodule.
 
 Each nodule's whole bounding box is written, zeros included, so the box of a later nodule erases the part of an
-earlier one lying in it: a deviation kept so that the dataset is the paper's (README, "Known deviation").
+earlier one lying in it: a deviation kept so that the dataset is the paper's ("Known deviation" in
+`docs/lesioncompass.md`).
 
 Needs the `lidc` extra (pylidc, dcm2niix).
 """

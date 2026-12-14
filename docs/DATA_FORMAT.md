@@ -128,4 +128,4 @@ The union of the masks of the prompt's lesions. To score lesion by lesion, the s
 `lesions/` describes the lesions of every scan with a prompt; the scorer does not read it.
 
 - `lesions/masks/<scan_id>.nii.gz`: on the image's grid, each voxel holds the id of its lesion, 0 elsewhere (`uint8`, or `uint16` past 255 lesions). The ids are those of `lesion_ids` in `seg/prompts.jsonl`.
-- `lesions/attributes.jsonl`: one line per lesion of a scan with a prompt, with `lesion_id`, `scan_id` and `split`, then its organ, how it was placed, its regions, size and position; the fields are listed in the LesionCompass README (`lesioncompass/README.md`, "Lesion attributes").
+- `lesions/attributes.jsonl`: one line per lesion of a scan with a prompt, with `lesion_id`, `scan_id` and `split`, then its organ, how it was placed, its regions, size and position; the fields are listed in the LesionCompass documentation ([Lesion attributes](lesioncompass.md#lesion-attributes) in `docs/lesioncompass.md`).

@@ -13,8 +13,11 @@ The paper: [LesionCompass: Probing Location Understanding in Text-Prompted 3D Me
 
 | Folder | Contents |
 |---|---|
-| [`benchmark/`](benchmark/) | The scorer (`lesionloc-bodyct seg`, `lesionloc-bodyct vqa`) and the data format, [`DATA_FORMAT.md`](benchmark/DATA_FORMAT.md) |
-| [`lesioncompass/`](lesioncompass/) | The method, the converters of LIDC-IDRI and AbdomenAtlas 3.0, and the build of LesionLoc-BodyCT |
+| [`src/lesionloc_bodyct/`](src/lesionloc_bodyct/) | The scorer of the benchmark (`lesionloc-bodyct seg`, `lesionloc-bodyct vqa`) |
+| [`src/lesioncompass/`](src/lesioncompass/) | The method (`lesioncompass`), the converters of LIDC-IDRI and AbdomenAtlas 3.0, and the build of LesionLoc-BodyCT |
+| [`docs/`](docs/) | The benchmark ([`benchmark.md`](docs/benchmark.md)), its data format ([`DATA_FORMAT.md`](docs/DATA_FORMAT.md)) and the method ([`lesioncompass.md`](docs/lesioncompass.md)) |
+
+One package holds both commands. In a clone, `uv sync` installs it, and `uv run lesioncompass ...` or `uv run lesionloc-bodyct ...` runs them from the root.
 
 ## Dataset
 
@@ -24,20 +27,20 @@ The LIDC-IDRI part of LesionLoc-BodyCT is released on Hugging Face, [raidium/Les
 |---|---|---:|---:|
 | LIDC-IDRI | 686 / 82 / 82 | 28,551 | 8,415 |
 
-The AbdomenAtlas 3.0 part is not released for now, for licensing reasons. Build it with LesionCompass from AbdomenAtlas 3.0's own release ([Rebuild LesionLoc-BodyCT](lesioncompass/README.md#rebuild-lesionloc-bodyct) in `lesioncompass/README.md`), then score it beside LIDC-IDRI ([Data](benchmark/README.md#data) in `benchmark/README.md`). Since 10 December 2026, AbdomenAtlas 3.0 no longer distributes the CTs it took from RSNA 2023 Abdominal Trauma Detection: a build lacks the 327 scans made from them, 33 of which were in the test split, so its results differ from the paper's AbdomenAtlas 3.0 tables.
+The AbdomenAtlas 3.0 part is not released for now, for licensing reasons. Build it with LesionCompass from AbdomenAtlas 3.0's own release ([Rebuild LesionLoc-BodyCT](docs/lesioncompass.md#rebuild-lesionloc-bodyct) in `docs/lesioncompass.md`), then score it beside LIDC-IDRI ([Data](docs/benchmark.md#data) in `docs/benchmark.md`). Since 10 December 2026, AbdomenAtlas 3.0 no longer distributes the CTs it took from RSNA 2023 Abdominal Trauma Detection: a build lacks the 327 scans made from them, 33 of which were in the test split, so its results differ from the paper's AbdomenAtlas 3.0 tables.
 
 ## Quick start
 
 ```bash
 hf download raidium/LesionLoc-BodyCT --repo-type dataset --local-dir data
-pip install "git+https://github.com/raidium-med/LesionCompass#subdirectory=benchmark"
+pip install "git+https://github.com/raidium-med/LesionCompass"
 lesionloc-bodyct seg --data-dir data --pred <masks dir or zip> --out results/seg
 lesionloc-bodyct vqa --data-dir data --pred <answers.jsonl or zip> --out results/vqa
 ```
 
 To score AbdomenAtlas 3.0 too, build it into `data/` first: the scorer scores every dataset folder it finds there.
 
-The [benchmark README](benchmark/README.md) gives the submission formats and the metrics. The [LesionCompass README](lesioncompass/README.md) says how the dataset was built, how to rebuild it, and how to apply the method to another dataset.
+The [benchmark documentation](docs/benchmark.md) gives the submission formats and the metrics. The [LesionCompass documentation](docs/lesioncompass.md) says how the dataset was built, how to rebuild it, and how to apply the method to another dataset.
 
 ## License
 
