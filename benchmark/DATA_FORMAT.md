@@ -152,8 +152,7 @@ smallest. The scorer bins it into `<5`, `5-10`, `10-20` and `>=20 mm`.
 tier, the format, the family, the organ (except for `organ_choice`, whose answer is the organ), and for open questions
 whether the question is in the plural. A multiple choice takes the option whose text was most often the right one, the
 first option on a tie, and so `A` when no training question has its type; another format takes the most frequent answer,
-the first in alphabetical order on a tie. For AbdomenAtlas 3.0, the training split it was computed on also held the 251
-scans the release leaves out (README, [Data](README.md#data)).
+the first in alphabetical order on a tie.
 
 **Chance**: one half on closed questions, one over the number of options on multiple choices. Open questions have
 none.

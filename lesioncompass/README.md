@@ -27,11 +27,11 @@ LIDC-IDRI converter) or `uv run --extra anatomy` (TotalSegmentator), which adds 
 
 ## Rebuild LesionLoc-BodyCT
 
-LesionLoc-BodyCT is released as built, on Hugging Face
+LesionLoc-BodyCT's LIDC-IDRI part is released as built, on Hugging Face
 ([raidium/LesionLoc-BodyCT](https://huggingface.co/datasets/raidium/LesionLoc-BodyCT)), with its benchmark
-([`../benchmark/`](../benchmark/)): rebuilding it is needed only to reproduce it. The steps below also show the method
-end to end on two datasets, an example to follow on others
-([Apply it to another dataset](#apply-it-to-another-dataset)).
+([`../benchmark/`](../benchmark/)). Its AbdomenAtlas 3.0 part is not released for now, for licensing reasons: the
+steps below are how to build it, as well as how to rebuild LIDC-IDRI's. They also show the method end to end on two
+datasets, an example to follow on others ([Apply it to another dataset](#apply-it-to-another-dataset)).
 
 Per dataset: convert the public release to the source format, segment the regions the lesions are placed in, build.
 
@@ -44,10 +44,10 @@ Per dataset: convert the public release to the source format, segment the region
   (each with its `ct.nii.gz` and `segmentations/`). The paper's dataset was built from revision
   `f94cd3f4b9aa046e681f00b21a880af39c511146`. On 10 December 2026, AbdomenAtlas 3.0 replaced it with a revision that
   no longer distributes the CTs it maps to RSNA 2023 Abdominal Trauma Detection (`TrainTestIDS/IDMappings.csv`) and
-  keeps every other CT and mask unchanged. The converter skips the cases without a CT, so a rebuild lacks the 327
-  scans the release leaves out ([benchmark README](../benchmark/README.md#data)). With the published anatomy masks,
-  its other scans get the same prompts, masks and lesion attributes; its questions, prior and short subsets, drawn over
-  whole splits, may differ from the release's.
+  keeps every other CT and mask unchanged. The converter skips the cases without a CT, so a build lacks the 327
+  scans made from them (251 train, 43 val and 33 test scans). Its other scans get the paper's prompts, masks and
+  lesion attributes, up to TotalSegmentator's variation (step 3); its questions, prior and short subsets are drawn
+  anew over the splits as they stand, so they differ in part from the paper's.
 
 **2. Convert them** to the source format (`src/lesioncompass/source.py`):
 
@@ -66,36 +66,36 @@ scans whose lesion masks of two organs overlap or whose lesion lies outside its 
 take the union of their copies' lesion masks. Three pairs of copies stay in test, both scans of each. App. B.1 of the
 paper says how the links were found.
 
-**3. Segment the anatomy**, or download the masks the paper's dataset was built with:
+**3. Segment the anatomy:**
 
 ```bash
-uv run --extra anatomy lesioncompass anatomy --source sources/LIDC-IDRI --anatomy anatomy/LIDC-IDRI --gpus 0 1
+uv run --extra anatomy lesioncompass anatomy --source sources/AbdomenAtlas-3.0 --anatomy anatomy/AbdomenAtlas-3.0 --gpus 0 1
 ```
 
 TotalSegmentator 2.12 segments, per scan, only the regions its lesion classes need: the five lung lobes, the two
 kidneys, the eight Couinaud segments. Its GPU inference is not deterministic, so a new run may differ from the paper's
-masks by a few voxels, and a lesion at a region's border may then be placed otherwise. To rebuild the paper's dataset
-exactly, use the paper's anatomy masks: they ship with the dataset, one folder per dataset under `anatomy/`, to pass as
-`--anatomy`.
+masks by a few voxels, and a lesion at a region's border may then be placed otherwise: rerun on 12 test scans of the
+two datasets, it changed 5 to 103 voxels per scan and no prompt. The LIDC-IDRI masks the paper's dataset was built with
+ship with it (`anatomy/LIDC-IDRI/`): pass them as `--anatomy` to rebuild LIDC-IDRI's part exactly.
 
 **4. Build:**
 
 ```bash
-uv run lesioncompass build --source sources/LIDC-IDRI --anatomy anatomy/LIDC-IDRI --out data --workers 12
+uv run lesioncompass build --source sources/AbdomenAtlas-3.0 --anatomy anatomy/AbdomenAtlas-3.0 --out data --workers 12
 ```
 
-`build` places each lesion in its region and measures it (`lesions/`), then writes the prompts with their masks
-(`seg/`) and the questions (`vqa/`). `data/LIDC-IDRI/` then holds the dataset, every split side by side, in the release
+`build` places each lesion in its region and measures it (`lesions/`), then writes the prompts with their masks (`seg/`)
+and the questions (`vqa/`). `data/AbdomenAtlas-3.0/` then holds the dataset, every split side by side, in the release
 format of the benchmark, whose files [`DATA_FORMAT.md`](../benchmark/DATA_FORMAT.md) lists. The images keep the CT's
 voxels and affine, without its header's free text. The build takes about 10 s per scan and process.
 
 To write one task only, run `lesioncompass prompts` (`seg/`) or `lesioncompass vqa` (`vqa/`), with the same arguments.
 Both first place the lesions (`images/`, `lesions/`), unless a command already did it in the same `--out`, then write
 their own files and the manifest; a later `build` adds what is missing. The lesions are kept in
-`data/.lesioncompass/LIDC-IDRI/` and reused only with the same source and anatomy (their folders, each scan's labels
-and segmented regions; not their voxels), settings, package version, `--version` and `--link-images`. Otherwise, or
-after an interrupted lesion step, the command stops: delete `data/LIDC-IDRI/` or build into a new directory. Commands
-may run at once in one directory: they take turns, one step at a time.
+`data/.lesioncompass/AbdomenAtlas-3.0/` and reused only with the same source and anatomy (their folders, each scan's
+labels and segmented regions; not their voxels), settings, package version, `--version` and `--link-images`. Otherwise,
+or after an interrupted lesion step, the command stops: delete `data/AbdomenAtlas-3.0/` or build into a new directory.
+Commands may run at once in one directory: they take turns, one step at a time.
 
 ### Lesion attributes
 

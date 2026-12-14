@@ -7,10 +7,10 @@ apart:
   "lesions in both kidneys").
 - **VQA**: answer yes / no, multiple-choice and open questions about the lesions of a 3D CT scan.
 
-The dataset, ground truth included, is released on Hugging Face
-([raidium/LesionLoc-BodyCT](https://huggingface.co/datasets/raidium/LesionLoc-BodyCT)); the benchmark is its test
-split. Run your model on it, write its predictions in the format below, and this package computes the benchmark's
-metrics.
+The dataset's LIDC-IDRI part, ground truth included, is released on Hugging Face
+([raidium/LesionLoc-BodyCT](https://huggingface.co/datasets/raidium/LesionLoc-BodyCT)); its AbdomenAtlas 3.0
+part is built by each user ([Data](#data)). The benchmark is the test split. Run your model on it, write its
+predictions in the format below, and this package computes the benchmark's metrics.
 
 ## Install
 
@@ -25,23 +25,28 @@ and isort).
 
 ## Data
 
-Download the dataset into a directory:
+Download the released part into a directory:
 
 ```bash
 hf download raidium/LesionLoc-BodyCT --repo-type dataset --local-dir data
 ```
 
-It holds one directory per dataset (`LIDC-IDRI/`, `AbdomenAtlas-3.0/`), whose layout is described in
-[DATA_FORMAT.md](DATA_FORMAT.md), and beside them the dataset card, its license and the anatomy masks the build used
-(`anatomy/`), which the scorer does not read. The scorer checks every file it reads against the dataset's
-`manifest.json`. `--include "LIDC-IDRI/*"` downloads one dataset only, and `--exclude "*/images/*"` everything but the
-CTs.
+It holds `LIDC-IDRI/`, whose layout is described in [DATA_FORMAT.md](DATA_FORMAT.md), and beside it the dataset
+card, its license and the anatomy masks the build used (`anatomy/`), which the scorer does not read.
+`--exclude "*/images/*"` downloads everything but the CTs. The scorer reads every dataset directory under `data/`
+(one holding a `manifest.json`), checks every file it reads against that manifest, and gives the results of each
+dataset and pooled. The LIDC-IDRI part is the paper's, file for file.
 
-**AbdomenAtlas 3.0 scans left out.** On 10 December 2026, AbdomenAtlas 3.0 stopped distributing the CTs it took from
-RSNA 2023 Abdominal Trauma Detection. The release leaves out the 327 scans built from them (251 train, 43 val and 33
-test scans), with their 1,687 prompts and 2,363 questions; every other file is the one the paper used. The paper's
-AbdomenAtlas 3.0 results, which include these scans, are therefore not reproduced exactly, while LIDC-IDRI is unchanged.
-The per-question-type prior and the short subsets are the paper's, computed before the scans were removed.
+**AbdomenAtlas 3.0.** Its part is not released for now, for licensing reasons. Build it with LesionCompass from
+AbdomenAtlas 3.0's release ([LesionCompass README](../lesioncompass/README.md#rebuild-lesionloc-bodyct)), into
+`data/AbdomenAtlas-3.0/`, and the scorer scores it beside LIDC-IDRI. Such a build differs from the paper's:
+
+- since 10 December 2026, AbdomenAtlas 3.0 no longer distributes the CTs it took from RSNA 2023 Abdominal Trauma
+  Detection, so a build lacks the 327 scans made from them (251 train, 43 val and 33 test scans);
+- its questions, per-question-type prior and short subsets are drawn over the splits as they stand;
+- TotalSegmentator, which segments the regions the lesions are placed in, is not deterministic on GPU.
+
+The paper's AbdomenAtlas 3.0 results are therefore not reproduced exactly.
 
 ## Preprocessing
 
@@ -163,10 +168,10 @@ and on its full split are not comparable.
 The code is released under the Apache 2.0 license ([LICENSE](../LICENSE)). The data keep the licenses of their
 sources:
 
-- LIDC-IDRI's under CC BY 3.0: cite its data (doi:10.7937/K9/TCIA.2015.LO9QL9SX), its paper and The Cancer Imaging
-  Archive;
-- AbdomenAtlas 3.0's under CC BY-NC-SA 4.0, for non-commercial use, data derived from them under the same license:
-  cite RadGPT.
+- LIDC-IDRI's, released, under CC BY 3.0: cite its data (doi:10.7937/K9/TCIA.2015.LO9QL9SX), its paper and The
+  Cancer Imaging Archive;
+- AbdomenAtlas 3.0's, once you build them, under CC BY-NC-SA 4.0, for non-commercial use, data derived from them
+  under the same license: cite RadGPT.
 
 The dataset card gives these references.
 
