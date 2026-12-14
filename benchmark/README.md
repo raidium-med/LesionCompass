@@ -76,7 +76,8 @@ The images are at their native spacing, in the closest canonical RAS orientation
 lesionloc-bodyct seg --data-dir <data dir> --pred <submission dir or zip> --out <output dir> [--workers 8]
 ```
 
-**Metrics**, as in the paper (Sec. 5.1.2 and App. C.1.2; code in `src/lesionloc_bodyct/seg/metrics.py`):
+**Metrics**, as in [the paper](https://arxiv.org/abs/2612.18862) (Sec. 5.1.2 and App. C.1.2; code in
+`src/lesionloc_bodyct/seg/metrics.py`):
 
 - **Dice**: the voxel Dice of the prediction and the prompt's mask. Large lesions dominate it.
 - **F1**: the mask is split into its lesions, and the prediction into its connected components. A lesion is *found*
@@ -171,4 +172,17 @@ The dataset card gives these references.
 
 ## Citation
 
-To come.
+If you use LesionCompass or LesionLoc-BodyCT, cite the paper,
+[LesionCompass: Probing Location Understanding in Text-Prompted 3D Medical Models](https://arxiv.org/abs/2612.18862):
+
+```bibtex
+@misc{danielou2026lesioncompass,
+  title         = {{LesionCompass}: Probing Location Understanding in Text-Prompted {3D} Medical Models},
+  author        = {Danielou, Th{\'e}o and Saporta, Antoine and Manceron, Pierre and Dancette, Corentin},
+  year          = {2026},
+  eprint        = {2612.18862},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  url           = {https://arxiv.org/abs/2612.18862}
+}
+```
