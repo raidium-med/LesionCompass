@@ -1,18 +1,11 @@
 # LesionCompass
 
-LesionCompass turns a lesion segmentation dataset into text prompts and questions that designate lesions by where they
-lie. It places each lesion in its organ's regions (lobes, Couinaud segments, kidneys), measures its size and its
-position, and from these attributes writes:
+LesionCompass turns a lesion segmentation dataset into text prompts and questions that designate lesions by where they lie. It places each lesion in its organ's regions (lobes, Couinaud segments, kidneys), measures its size and its position, and from these attributes writes:
 
-- **segmentation prompts**, each with its mask: "nodule in the right upper lobe", "lesions in both kidneys", "lesion in
-  the liver segment VI measuring 12 mm", "lesion in the anterior part of the right upper lobe";
-- **questions** with their answers: yes / no, multiple choice and open, about presence, counts, sides, regions, sizes
-  and positions.
+- **segmentation prompts**, each with its mask: "nodule in the right upper lobe", "lesions in both kidneys", "lesion in the liver segment VI measuring 12 mm", "lesion in the anterior part of the right upper lobe";
+- **questions** with their answers: yes / no, multiple choice and open, about presence, counts, sides, regions, sizes and positions.
 
-Each prompt designates exactly its target lesions, so a model ignoring the stated location is penalized. This package
-holds the method, the converters of LIDC-IDRI and AbdomenAtlas 3.0, and the build of LesionLoc-BodyCT, the dataset made
-from them. [The paper](https://arxiv.org/abs/2612.18862) describes the method (Sec. 3 and App. A); the scorer of the
-benchmark is in [`../benchmark/`](../benchmark/).
+Each prompt designates exactly its target lesions, so a model ignoring the stated location is penalized. This package holds the method, the converters of LIDC-IDRI and AbdomenAtlas 3.0, and the build of LesionLoc-BodyCT, the dataset made from them. [The paper](https://arxiv.org/abs/2612.18862) describes the method (Sec. 3 and App. A); the scorer of the benchmark is in [`../benchmark/`](../benchmark/).
 
 ## Install
 
@@ -21,33 +14,18 @@ cd lesioncompass
 uv sync  # the method and the AbdomenAtlas converter
 ```
 
-Python 3.11 or 3.12. The commands that need more name an extra, `uv run --extra lidc` (pylidc and dcm2niix, for the
-LIDC-IDRI converter) or `uv run --extra anatomy` (TotalSegmentator), which adds it to what is installed; a
-`uv sync --extra ...` would remove the extras it does not name.
+Python 3.11 or 3.12. The commands that need more name an extra, `uv run --extra lidc` (pylidc and dcm2niix, for the LIDC-IDRI converter) or `uv run --extra anatomy` (TotalSegmentator), which adds it to what is installed; a `uv sync --extra ...` would remove the extras it does not name.
 
 ## Rebuild LesionLoc-BodyCT
 
-LesionLoc-BodyCT's LIDC-IDRI part is released as built, on Hugging Face
-([raidium/LesionLoc-BodyCT](https://huggingface.co/datasets/raidium/LesionLoc-BodyCT)), with its benchmark
-([`../benchmark/`](../benchmark/)). Its AbdomenAtlas 3.0 part is not released for now, for licensing reasons: the
-steps below are how to build it, as well as how to rebuild LIDC-IDRI's. They also show the method end to end on two
-datasets, an example to follow on others ([Apply it to another dataset](#apply-it-to-another-dataset)).
+LesionLoc-BodyCT's LIDC-IDRI part is released as built, on Hugging Face ([raidium/LesionLoc-BodyCT](https://huggingface.co/datasets/raidium/LesionLoc-BodyCT)), with its benchmark ([`../benchmark/`](../benchmark/)). Its AbdomenAtlas 3.0 part is not released for now, for licensing reasons: the steps below are how to build it, as well as how to rebuild LIDC-IDRI's. They also show the method end to end on two datasets, an example to follow on others ([Apply it to another dataset](#apply-it-to-another-dataset)).
 
 Per dataset: convert the public release to the source format, segment the regions the lesions are placed in, build.
 
 **1. Download the releases.**
 
-- LIDC-IDRI, from [TCIA](https://www.cancerimagingarchive.net/collection/lidc-idri/) (DOI 10.7937/K9/TCIA.2015.LO9QL9SX):
-  the CT series (the `LIDC-IDRI/` folder) and their `metadata.csv`. pylidc holds the readers' annotations.
-- AbdomenAtlas 3.0, from [Hugging Face](https://huggingface.co/datasets/AbdomenAtlas/AbdomenAtlas3.0Mini):
-  `TrainTestIDS/`, and the tarballs of `image_only/` and `mask_only/`, both extracted into the same `BDMAP_*` folders
-  (each with its `ct.nii.gz` and `segmentations/`). The paper's dataset was built from revision
-  `f94cd3f4b9aa046e681f00b21a880af39c511146`. On 10 December 2026, AbdomenAtlas 3.0 replaced it with a revision that
-  no longer distributes the CTs it maps to RSNA 2023 Abdominal Trauma Detection (`TrainTestIDS/IDMappings.csv`) and
-  keeps every other CT and mask unchanged. The converter skips the cases without a CT, so a build lacks the 327
-  scans made from them (251 train, 43 val and 33 test scans). Its other scans get the paper's prompts, masks and
-  lesion attributes, up to TotalSegmentator's variation (step 3); its questions, prior and short subsets are drawn
-  anew over the splits as they stand, so they differ in part from the paper's.
+- LIDC-IDRI, from [TCIA](https://www.cancerimagingarchive.net/collection/lidc-idri/) (DOI 10.7937/K9/TCIA.2015.LO9QL9SX): the CT series (the `LIDC-IDRI/` folder) and their `metadata.csv`. pylidc holds the readers' annotations.
+- AbdomenAtlas 3.0, from [Hugging Face](https://huggingface.co/datasets/AbdomenAtlas/AbdomenAtlas3.0Mini): `TrainTestIDS/`, and the tarballs of `image_only/` and `mask_only/`, both extracted into the same `BDMAP_*` folders (each with its `ct.nii.gz` and `segmentations/`). The paper's dataset was built from revision `f94cd3f4b9aa046e681f00b21a880af39c511146`. On 10 December 2026, AbdomenAtlas 3.0 replaced it with a revision that no longer distributes the CTs it maps to RSNA 2023 Abdominal Trauma Detection (`TrainTestIDS/IDMappings.csv`) and keeps every other CT and mask unchanged. The converter skips the cases without a CT, so a build lacks the 327 scans made from them (251 train, 43 val and 33 test scans). Its other scans get the paper's prompts, masks and lesion attributes, up to TotalSegmentator's variation (step 3); its questions, prior and short subsets are drawn anew over the splits as they stand, so they differ in part from the paper's.
 
 **2. Convert them** to the source format (`src/lesioncompass/source.py`):
 
@@ -56,15 +34,7 @@ uv run --extra lidc lesioncompass convert lidc-idri --raw <TCIA download> --out 
 uv run lesioncompass convert abdomenatlas --raw <cases> --splits-dir <TrainTestIDS> --out sources
 ```
 
-They write `sources/LIDC-IDRI/` and `sources/AbdomenAtlas-3.0/`: a source folder's name is its dataset's, which picks
-its settings (`src/lesioncompass/configs/<name>.yaml`). The LIDC-IDRI split ships with the package
-(`src/lesioncompass/convert/data/lidc_idri_split.csv`). The AbdomenAtlas split is drawn from the release's IID split,
-then edited by `src/lesioncompass/convert/data/abdomenatlas_decisions.csv`, one row per scan with its action, the scans
-linked to it and the reason. It drops the 283 train and val scans linked to a scan of a later split (159 copies of its
-CT, the others likely of the same patient), the 265 extra copies of a CT within train or val, and the 25 train and val
-scans whose lesion masks of two organs overlap or whose lesion lies outside its organ; the 419 scans kept with copies
-take the union of their copies' lesion masks. Three pairs of copies stay in test, both scans of each. App. B.1 of the
-paper says how the links were found.
+They write `sources/LIDC-IDRI/` and `sources/AbdomenAtlas-3.0/`: a source folder's name is its dataset's, which picks its settings (`src/lesioncompass/configs/<name>.yaml`). The LIDC-IDRI split ships with the package (`src/lesioncompass/convert/data/lidc_idri_split.csv`). The AbdomenAtlas split is drawn from the release's IID split, then edited by `src/lesioncompass/convert/data/abdomenatlas_decisions.csv`, one row per scan with its action, the scans linked to it and the reason. It drops the 283 train and val scans linked to a scan of a later split (159 copies of its CT, the others likely of the same patient), the 265 extra copies of a CT within train or val, and the 25 train and val scans whose lesion masks of two organs overlap or whose lesion lies outside its organ; the 419 scans kept with copies take the union of their copies' lesion masks. Three pairs of copies stay in test, both scans of each. App. B.1 of the paper says how the links were found.
 
 **3. Segment the anatomy:**
 
@@ -72,11 +42,7 @@ paper says how the links were found.
 uv run --extra anatomy lesioncompass anatomy --source sources/AbdomenAtlas-3.0 --anatomy anatomy/AbdomenAtlas-3.0 --gpus 0 1
 ```
 
-TotalSegmentator 2.12 segments, per scan, only the regions its lesion classes need: the five lung lobes, the two
-kidneys, the eight Couinaud segments. Its GPU inference is not deterministic, so a new run may differ from the paper's
-masks by a few voxels, and a lesion at a region's border may then be placed otherwise: rerun on 12 test scans of the
-two datasets, it changed 5 to 103 voxels per scan and no prompt. The LIDC-IDRI masks the paper's dataset was built with
-ship with it (`anatomy/LIDC-IDRI/`): pass them as `--anatomy` to rebuild LIDC-IDRI's part exactly.
+TotalSegmentator 2.12 segments, per scan, only the regions its lesion classes need: the five lung lobes, the two kidneys, the eight Couinaud segments. Its GPU inference is not deterministic, so a new run may differ from the paper's masks by a few voxels, and a lesion at a region's border may then be placed otherwise: rerun on 12 test scans of the two datasets, it changed 5 to 103 voxels per scan and no prompt. The LIDC-IDRI masks the paper's dataset was built with ship with it (`anatomy/LIDC-IDRI/`): pass them as `--anatomy` to rebuild LIDC-IDRI's part exactly.
 
 **4. Build:**
 
@@ -84,18 +50,9 @@ ship with it (`anatomy/LIDC-IDRI/`): pass them as `--anatomy` to rebuild LIDC-ID
 uv run lesioncompass build --source sources/AbdomenAtlas-3.0 --anatomy anatomy/AbdomenAtlas-3.0 --out data --workers 12
 ```
 
-`build` places each lesion in its region and measures it (`lesions/`), then writes the prompts with their masks (`seg/`)
-and the questions (`vqa/`). `data/AbdomenAtlas-3.0/` then holds the dataset, every split side by side, in the release
-format of the benchmark, whose files [`DATA_FORMAT.md`](../benchmark/DATA_FORMAT.md) lists. The images keep the CT's
-voxels and affine, without its header's free text. The build takes about 10 s per scan and process.
+`build` places each lesion in its region and measures it (`lesions/`), then writes the prompts with their masks (`seg/`) and the questions (`vqa/`). `data/AbdomenAtlas-3.0/` then holds the dataset, every split side by side, in the release format of the benchmark, whose files [`DATA_FORMAT.md`](../benchmark/DATA_FORMAT.md) lists. The images keep the CT's voxels and affine, without its header's free text. The build takes about 10 s per scan and process.
 
-To write one task only, run `lesioncompass prompts` (`seg/`) or `lesioncompass vqa` (`vqa/`), with the same arguments.
-Both first place the lesions (`images/`, `lesions/`), unless a command already did it in the same `--out`, then write
-their own files and the manifest; a later `build` adds what is missing. The lesions are kept in
-`data/.lesioncompass/AbdomenAtlas-3.0/` and reused only with the same source and anatomy (their folders, each scan's
-labels and segmented regions; not their voxels), settings, package version, `--version` and `--link-images`. Otherwise,
-or after an interrupted lesion step, the command stops: delete `data/AbdomenAtlas-3.0/` or build into a new directory.
-Commands may run at once in one directory: they take turns, one step at a time.
+To write one task only, run `lesioncompass prompts` (`seg/`) or `lesioncompass vqa` (`vqa/`), with the same arguments. Both first place the lesions (`images/`, `lesions/`), unless a command already did it in the same `--out`, then write their own files and the manifest; a later `build` adds what is missing. The lesions are kept in `data/.lesioncompass/AbdomenAtlas-3.0/` and reused only with the same source and anatomy (their folders, each scan's labels and segmented regions; not their voxels), settings, package version, `--version` and `--link-images`. Otherwise, or after an interrupted lesion step, the command stops: delete `data/AbdomenAtlas-3.0/` or build into a new directory. Commands may run at once in one directory: they take turns, one step at a time.
 
 ### Lesion attributes
 
@@ -116,25 +73,13 @@ Commands may run at once in one directory: they take turns, one step at a time.
 | `relative_words` | The word each measurement earns: a word, `""` when the lesion clearly has none, `null` when it lies in the band around a threshold |
 | `organ_distance_mm`, `side_to_distance_mm` | For a dropped lesion: how far it lies from its organ, and from each side |
 
-The cascade (Sec. 3.1 of the paper) names a lesion after the region holding at least half of it (`single`),
-with a second region of the same organ holding 35 % of it (`merged`); else after the two regions of one organ holding
-half of it together (`merged`); else after a region holding 30 % of it, 10 % in the lung (`relaxed`); else after the
-regions it abuts, by the first two rules on its 5 mm shell, where the top region pairs only with the next region of
-its organ and no relaxed tier follows (`shell-single`, `shell-merged`). A liver lesion over three regions or more,
-each holding 10 % of it, is `spread`: it is named after the smallest hepatic lobe or section, or the liver, holding
-90 % of its part in the liver.
+The cascade (Sec. 3.1 of the paper) names a lesion after the region holding at least half of it (`single`), with a second region of the same organ holding 35 % of it (`merged`); else after the two regions of one organ holding half of it together (`merged`); else after a region holding 30 % of it, 10 % in the lung (`relaxed`); else after the regions it abuts, by the first two rules on its 5 mm shell, where the top region pairs only with the next region of its organ and no relaxed tier follows (`shell-single`, `shell-merged`). A liver lesion over three regions or more, each holding 10 % of it, is `spread`: it is named after the smallest hepatic lobe or section, or the liver, holding 90 % of its part in the liver.
 
-`geometry` holds, in the lung and the liver: `surface_mm`, the distance from the lesion to the organ's surface;
-`depth_rel`, the depth of its center, 0 at the surface and 1 at the deepest point of its part of the organ;
-`below_top_mm`, from the top of the organ down to its center; for a lesion in one region, its center's quantile (`q_*`)
-and offset (`offset_*_mm`) along each patient axis.
+`geometry` holds, in the lung and the liver: `surface_mm`, the distance from the lesion to the organ's surface; `depth_rel`, the depth of its center, 0 at the surface and 1 at the deepest point of its part of the organ; `below_top_mm`, from the top of the organ down to its center; for a lesion in one region, its center's quantile (`q_*`) and offset (`offset_*_mm`) along each patient axis.
 
 ## Apply it to another dataset
 
-Write the dataset in the source format (`src/lesioncompass/source.py`), then segment its anatomy and build it (steps 3
-and 4 above). The two converters (`src/lesioncompass/convert/`) and their overlays are worked examples of both kinds of
-sources: one lesion class whose mask indexes its lesions (LIDC-IDRI); four classes of binary masks, two of them in
-organs without regions (AbdomenAtlas 3.0).
+Write the dataset in the source format (`src/lesioncompass/source.py`), then segment its anatomy and build it (steps 3 and 4 above). The two converters (`src/lesioncompass/convert/`) and their overlays are worked examples of both kinds of sources: one lesion class whose mask indexes its lesions (LIDC-IDRI); four classes of binary masks, two of them in organs without regions (AbdomenAtlas 3.0).
 
 ```text
 <name>/                     # the dataset's name, which picks its overlay: src/lesioncompass/configs/<name>.yaml
@@ -143,47 +88,29 @@ organs without regions (AbdomenAtlas 3.0).
   <scan_id>/<label>.nii.gz  # one mask per non-empty label, on the CT's grid (same shape and affine)
 ```
 
-- A label is a lesion class when its name contains `lesion`, `tumor`, `nodule`, `mass` or `metasta`, in any case
-  (`split_label_patterns`), and `skip_labels` does not name it. The build reads no other label, except those
-  `vqa.yaml` lists in `source_structures`. A lesion mask is binary, and the build splits it into lesions, or holds one
-  value per lesion (`keep_source_instances: true` in the overlay).
-- A lesion class named `lesion_lung`, `lesion_liver` or `lesion_kidney`, or mapped to one of them in the overlay
-  (`label_aliases`), is placed among that organ's regions: the lobes, the Couinaud segments or the kidneys. A class
-  mapped to a localization (`label_localizations`) is placed as that localization says: the pancreas and the colon have
-  no region, so their lesions are named after the organ; a new organ is declared in `localizations`. Any other class is
-  placed among all these regions, with the generic wording.
+- A label is a lesion class when its name contains `lesion`, `tumor`, `nodule`, `mass` or `metasta`, in any case (`split_label_patterns`), and `skip_labels` does not name it. The build reads no other label, except those `vqa.yaml` lists in `source_structures`. A lesion mask is binary, and the build splits it into lesions, or holds one value per lesion (`keep_source_instances: true` in the overlay).
+- A lesion class named `lesion_lung`, `lesion_liver` or `lesion_kidney`, or mapped to one of them in the overlay (`label_aliases`), is placed among that organ's regions: the lobes, the Couinaud segments or the kidneys. A class mapped to a localization (`label_localizations`) is placed as that localization says: the pancreas and the colon have no region, so their lesions are named after the organ; a new organ is declared in `localizations`. Any other class is placed among all these regions, with the generic wording.
 - A scan's lesions are numbered class after class, in the overlay's `lesion_classes` order, then alphabetically.
-- `src/lesioncompass/configs/vqa.yaml` must list the dataset in `scope`, with the organs whose lesions are all
-  annotated: only there may a question assert an absence or a count. An organ gets questions only with an entry in
-  `organs` (its names and adjective).
+- `src/lesioncompass/configs/vqa.yaml` must list the dataset in `scope`, with the organs whose lesions are all annotated: only there may a question assert an absence or a count. An organ gets questions only with an entry in `organs` (its names and adjective).
 
-The thresholds were set on LIDC-IDRI and AbdomenAtlas 3.0 and may need adapting to other datasets (App. A.1 of the
-paper).
+The thresholds were set on LIDC-IDRI and AbdomenAtlas 3.0 and may need adapting to other datasets (App. A.1 of the paper).
 
 ## Known deviation
 
-The LIDC-IDRI converter writes each nodule's whole bounding box, zeros included, so the box of a later nodule erases
-the part of an earlier one lying in it. It is kept, so that the converter gives the paper's dataset: seven nodules lose
-voxels, six in the training split, three of them most of their voxels (one all of them, so it is missing), and one test
-nodule, a single voxel.
+The LIDC-IDRI converter writes each nodule's whole bounding box, zeros included, so the box of a later nodule erases the part of an earlier one lying in it. It is kept, so that the converter gives the paper's dataset: seven nodules lose voxels, six in the training split, three of them most of their voxels (one all of them, so it is missing), and one test nodule, a single voxel.
 
 ## License and data
 
-The code is under the Apache 2.0 license ([LICENSE](../LICENSE)). The data the method writes derive from their sources
-and keep their licenses:
+The code is under the Apache 2.0 license ([LICENSE](../LICENSE)). The data the method writes derive from their sources and keep their licenses:
 
 - LIDC-IDRI's under CC BY 3.0: cite its data, its paper and The Cancer Imaging Archive;
-- AbdomenAtlas 3.0's under CC BY-NC-SA 4.0, for non-commercial use, data derived from them under the same license:
-  cite RadGPT.
+- AbdomenAtlas 3.0's under CC BY-NC-SA 4.0, for non-commercial use, data derived from them under the same license: cite RadGPT.
 
-The anatomy masks, derived from each dataset's CTs, keep its license. They come from TotalSegmentator's `total` and
-`liver_segments` tasks, which TotalSegmentator releases for any use under the Apache 2.0 license: cite TotalSegmentator
-and, for the Couinaud segments, the paper its README names. The dataset card gives every reference.
+The anatomy masks, derived from each dataset's CTs, keep its license. They come from TotalSegmentator's `total` and `liver_segments` tasks, which TotalSegmentator releases for any use under the Apache 2.0 license: cite TotalSegmentator and, for the Couinaud segments, the paper its README names. The dataset card gives every reference.
 
 ## Citation
 
-If you use LesionCompass or LesionLoc-BodyCT, cite the paper,
-[LesionCompass: Probing Location Understanding in Text-Prompted 3D Medical Models](https://arxiv.org/abs/2612.18862):
+If you use LesionCompass or LesionLoc-BodyCT, cite the paper, [LesionCompass: Probing Location Understanding in Text-Prompted 3D Medical Models](https://arxiv.org/abs/2612.18862):
 
 ```bibtex
 @misc{danielou2026lesioncompass,
