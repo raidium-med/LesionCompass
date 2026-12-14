@@ -76,8 +76,6 @@ masks by a few voxels, and a lesion at a region's border may then be placed othe
 exactly, use the paper's anatomy masks: they ship with the dataset, one folder per dataset under `anatomy/`, to pass as
 `--anatomy`.
 
-> To be confirmed: the license of the anatomy masks.
-
 **4. Build:**
 
 ```bash
@@ -169,11 +167,16 @@ nodule, a single voxel.
 
 ## License and data
 
-The code is under the Apache 2.0 license. The data the method writes derive from their sources and follow their
-licenses: AbdomenAtlas 3.0 under CC BY-NC-SA 4.0, LIDC-IDRI under CC BY 3.0 (cite its data and paper as TCIA asks).
+The code is under the Apache 2.0 license ([LICENSE](../LICENSE)). The data the method writes derive from their sources
+and keep their licenses:
 
-> To be checked before release: the code's license, the data licenses and citations against their sources, and the
-> license of TotalSegmentator's weights for the masks it produces.
+- LIDC-IDRI's under CC BY 3.0: cite its data, its paper and The Cancer Imaging Archive;
+- AbdomenAtlas 3.0's under CC BY-NC-SA 4.0, for non-commercial use, data derived from them under the same license:
+  cite RadGPT.
+
+The anatomy masks, derived from each dataset's CTs, keep its license. They come from TotalSegmentator's `total` and
+`liver_segments` tasks, which TotalSegmentator releases for any use under the Apache 2.0 license: cite TotalSegmentator
+and, for the Couinaud segments, the paper its README names. The dataset card gives every reference.
 
 ## Citation
 

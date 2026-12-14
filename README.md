@@ -48,7 +48,8 @@ method to another dataset.
 ## License
 
 The code is under the Apache 2.0 license ([LICENSE](LICENSE)). The data keep the licenses of their sources: LIDC-IDRI
-is under CC BY 3.0, AbdomenAtlas 3.0 under CC BY-NC-SA 4.0.
+is under CC BY 3.0, AbdomenAtlas 3.0 under CC BY-NC-SA 4.0, for non-commercial use. The dataset card lists the
+references to cite.
 
 ## Citation
 

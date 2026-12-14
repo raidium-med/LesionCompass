@@ -157,11 +157,15 @@ and on its full split are not comparable.
 
 ## License
 
-The code is released under the Apache 2.0 license ([LICENSE](../LICENSE)). The data keep their own licenses:
-AbdomenAtlas 3.0 is released under CC BY-NC-SA 4.0, and LIDC-IDRI under CC BY 3.0. LIDC-IDRI users must cite its data
-(doi:10.7937/K9/TCIA.2015.LO9QL9SX) and acknowledge The Cancer Imaging Archive.
+The code is released under the Apache 2.0 license ([LICENSE](../LICENSE)). The data keep the licenses of their
+sources:
 
-> To be checked before release: the code's license, and the data licenses and citations against their sources.
+- LIDC-IDRI's under CC BY 3.0: cite its data (doi:10.7937/K9/TCIA.2015.LO9QL9SX), its paper and The Cancer Imaging
+  Archive;
+- AbdomenAtlas 3.0's under CC BY-NC-SA 4.0, for non-commercial use, data derived from them under the same license:
+  cite RadGPT.
+
+The dataset card gives these references.
 
 ## Citation
 
