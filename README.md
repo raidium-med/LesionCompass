@@ -19,8 +19,9 @@ AbdomenAtlas 3.0 (liver, kidney, pancreas and colon lesions). It has two tasks, 
 
 ## Dataset
 
-LesionLoc-BodyCT is released on Hugging Face (link to come), every split with its ground truth; the benchmark is the
-test split.
+LesionLoc-BodyCT is released on Hugging Face,
+[raidium/LesionLoc-BodyCT](https://huggingface.co/datasets/raidium/LesionLoc-BodyCT), every split with its ground
+truth; the benchmark is the test split.
 
 | Dataset | Scans (train / val / test) | Prompts | Questions |
 |---|---|---:|---:|
@@ -35,7 +36,7 @@ AbdomenAtlas 3.0 differ from the paper's tables; LIDC-IDRI is unchanged. The
 ## Quick start
 
 ```bash
-hf download <account>/LesionLoc-BodyCT --repo-type dataset --local-dir data
+hf download raidium/LesionLoc-BodyCT --repo-type dataset --local-dir data
 pip install "git+https://github.com/raidium-med/LesionCompass#subdirectory=benchmark"
 lesionloc-bodyct seg --data-dir data --pred <masks dir or zip> --out results/seg
 lesionloc-bodyct vqa --data-dir data --pred <answers.jsonl or zip> --out results/vqa

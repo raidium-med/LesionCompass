@@ -27,8 +27,10 @@ LIDC-IDRI converter) or `uv run --extra anatomy` (TotalSegmentator), which adds 
 
 ## Rebuild LesionLoc-BodyCT
 
-LesionLoc-BodyCT is released as built, with the benchmark ([`../benchmark/`](../benchmark/)): rebuilding it is needed
-only to reproduce it. The steps below also show the method end to end on two datasets, an example to follow on others
+LesionLoc-BodyCT is released as built, on Hugging Face
+([raidium/LesionLoc-BodyCT](https://huggingface.co/datasets/raidium/LesionLoc-BodyCT)), with its benchmark
+([`../benchmark/`](../benchmark/)): rebuilding it is needed only to reproduce it. The steps below also show the method
+end to end on two datasets, an example to follow on others
 ([Apply it to another dataset](#apply-it-to-another-dataset)).
 
 Per dataset: convert the public release to the source format, segment the regions the lesions are placed in, build.

@@ -7,8 +7,10 @@ apart:
   "lesions in both kidneys").
 - **VQA**: answer yes / no, multiple-choice and open questions about the lesions of a 3D CT scan.
 
-The dataset, ground truth included, is released on Hugging Face (link to come); the benchmark is its test split. Run
-your model on it, write its predictions in the format below, and this package computes the benchmark's metrics.
+The dataset, ground truth included, is released on Hugging Face
+([raidium/LesionLoc-BodyCT](https://huggingface.co/datasets/raidium/LesionLoc-BodyCT)); the benchmark is its test
+split. Run your model on it, write its predictions in the format below, and this package computes the benchmark's
+metrics.
 
 ## Install
 
@@ -26,7 +28,7 @@ and isort).
 Download the dataset into a directory:
 
 ```bash
-hf download <account>/LesionLoc-BodyCT --repo-type dataset --local-dir data
+hf download raidium/LesionLoc-BodyCT --repo-type dataset --local-dir data
 ```
 
 It holds one directory per dataset (`LIDC-IDRI/`, `AbdomenAtlas-3.0/`), whose layout is described in
