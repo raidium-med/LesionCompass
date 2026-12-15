@@ -10,7 +10,8 @@ Each prompt designates exactly its target lesions, so a model ignoring the state
 ## Install
 
 ```bash
-uv sync  # in a clone: the method, the AbdomenAtlas converter and the scorer
+git clone https://github.com/raidium-med/LesionCompass && cd LesionCompass
+uv sync  # the method, the AbdomenAtlas converter and the scorer
 ```
 
 Python 3.11 or later; the release was built with Python 3.12. The commands below run from the repository root. Those that need more name an extra, `uv run --extra lidc` (pylidc and dcm2niix, for the LIDC-IDRI converter) or `uv run --extra anatomy` (TotalSegmentator), which adds it to what is installed; a `uv sync --extra ...` would remove the extras it does not name.
@@ -41,7 +42,7 @@ They write `sources/LIDC-IDRI/` and `sources/AbdomenAtlas-3.0/`: a source folder
 uv run --extra anatomy lesioncompass anatomy --source sources/AbdomenAtlas-3.0 --anatomy anatomy/AbdomenAtlas-3.0 --gpus 0 1
 ```
 
-TotalSegmentator 2.12 segments, per scan, only the regions its lesion classes need: the five lung lobes, the two kidneys, the eight Couinaud segments. A new run may differ from the paper's masks by a few voxels, depending on the GPU, the library versions and the GPU's load; on 12 test scans, a rerun with TotalSegmentator 2.12.0, nnU-Net 2.8.1 and PyTorch 2.15 on an NVIDIA RTX 4090 changed no prompt. The LIDC-IDRI masks the paper's dataset was built with come with its download (`data/anatomy/LIDC-IDRI/` after the Quick start of the README): pass them as `--anatomy` to rebuild LIDC-IDRI's part exactly, with `--out` a directory other than the download's, since the build stops on a dataset directory it did not write.
+TotalSegmentator 2.12 segments, per scan, only the regions its lesion classes need: the five lung lobes, the two kidneys, the eight Couinaud segments. It needs an NVIDIA GPU, downloads TotalSegmentator's weights on its first run, and skips the scans already segmented, so that a stopped run resumes. It took about 20 s per scan on an NVIDIA RTX 4090 (measured on three scans): about 19 hours on one GPU for the 3,124 AbdomenAtlas 3.0 scans with a lesion, half that with `--gpus 0 1`. A new run may differ from the paper's masks by a few voxels, depending on the GPU, the library versions and the GPU's load; on 12 test scans, a rerun with TotalSegmentator 2.12.0, nnU-Net 2.8.1 and PyTorch 2.15 on an NVIDIA RTX 4090 changed no prompt. The LIDC-IDRI masks the paper's dataset was built with come with its download (`data/anatomy/LIDC-IDRI/` after the Quick start of the README): pass them as `--anatomy` to rebuild LIDC-IDRI's part exactly, with `--out` a directory other than the download's, since the build stops on a dataset directory it did not write.
 
 **4. Build:**
 
@@ -49,9 +50,11 @@ TotalSegmentator 2.12 segments, per scan, only the regions its lesion classes ne
 uv run lesioncompass build --source sources/AbdomenAtlas-3.0 --anatomy anatomy/AbdomenAtlas-3.0 --out data --workers 12
 ```
 
-`build` places each lesion in its region and measures it (`lesions/`), then writes the prompts with their masks (`seg/`) and the questions (`vqa/`). `data/AbdomenAtlas-3.0/` then holds the dataset, every split side by side, in the release format of the benchmark, whose files [`DATA_FORMAT.md`](DATA_FORMAT.md) lists. The images keep the CT's voxels and affine, without its header's free text. With 12 processes each, the builds of the paper's LIDC-IDRI and AbdomenAtlas 3.0 parts took about 5.5 hours each, running at once on 32 CPUs. `lesioncompass benchmark stats --data-dir data` then counts what the build wrote, to compare with the counts of [`lesionloc-bodyct.md`](lesionloc-bodyct.md).
+`build` places each lesion in its region and measures it (`lesions/`), then writes the prompts with their masks (`seg/`) and the questions (`vqa/`). `data/AbdomenAtlas-3.0/` then holds the dataset, every split side by side, in the release format of the benchmark, whose files [`DATA_FORMAT.md`](DATA_FORMAT.md) lists. The images keep the CT's voxels and affine, without its header's free text. With 12 processes each, the builds of the paper's LIDC-IDRI and AbdomenAtlas 3.0 parts took about 5.5 hours each, running at once on 32 CPUs. One process can take up to about 50 GB of RAM on the largest AbdomenAtlas 3.0 scans: lower `--workers` if memory runs short. The output takes about 75 GB for LIDC-IDRI and 165 GB for AbdomenAtlas 3.0, mostly the CTs, and `sources/` about as much again. `lesioncompass benchmark stats --data-dir data` then counts what the build wrote, to compare with the counts of [`lesionloc-bodyct.md`](lesionloc-bodyct.md).
 
 To write one task only, run `lesioncompass build seg` (`seg/`) or `lesioncompass build vqa` (`vqa/`), with the same arguments. Both first place the lesions (`images/`, `lesions/`), unless a command already did it in the same `--out`, then write their own files and the manifest; a later `build` adds what is missing. The lesions are kept in `data/.lesioncompass/AbdomenAtlas-3.0/` and reused only with the same source and anatomy (their folders, each scan's labels and segmented regions; not their voxels), settings, package version, `--version` and `--link-images`. Otherwise, or after an interrupted lesion step, the command stops: delete `data/AbdomenAtlas-3.0/` or build into a new directory. Commands may run at once in one directory: they take turns, one step at a time.
+
+`--link-images` links `images/` to the source's CTs instead of writing them, which saves the disk of a second copy. Their headers then stay as the source wrote them, free text included (the patient's age, sex or exam dates, in some sources): do not share such a build.
 
 ### Lesion attributes
 
@@ -78,7 +81,7 @@ The cascade (Sec. 3.1 of the paper) names a lesion after the region holding at l
 
 ## Apply it to another dataset
 
-Write the dataset in the source format (`src/lesioncompass/source.py`), then segment its anatomy and build it (steps 3 and 4 above). The two converters (`src/lesioncompass/convert/`) and their overlays are worked examples of both kinds of sources: one lesion class whose mask indexes its lesions (LIDC-IDRI); four classes of binary masks, two of them in organs without regions (AbdomenAtlas 3.0).
+Work in a clone ([Install](#install)): a dataset's settings are files of the package, its overlay `src/lesioncompass/configs/<name>.yaml` and its entry in `src/lesioncompass/configs/vqa.yaml`. Write the dataset in the source format (`src/lesioncompass/source.py`), then segment its anatomy and build it (steps 3 and 4 above). The two converters (`src/lesioncompass/convert/`) and their overlays are worked examples of both kinds of sources: one lesion class whose mask indexes its lesions (LIDC-IDRI); four classes of binary masks, two of them in organs without regions (AbdomenAtlas 3.0).
 
 ```text
 <name>/                     # the dataset's name, which picks its overlay: src/lesioncompass/configs/<name>.yaml
@@ -87,10 +90,29 @@ Write the dataset in the source format (`src/lesioncompass/source.py`), then seg
   <scan_id>/<label>.nii.gz  # one mask per non-empty label, on the CT's grid (same shape and affine)
 ```
 
+- The CT and its masks must already be in the closest canonical RAS orientation (`nibabel.as_closest_canonical`, as `src/lesioncompass/convert/common.py` does): the build neither reorients nor checks them.
 - A label is a lesion class when its name contains `lesion`, `tumor`, `nodule`, `mass` or `metasta`, in any case (`split_label_patterns`), and `skip_labels` does not name it. The build reads no other label, except those `vqa.yaml` lists in `source_structures`. A lesion mask is binary, and the build splits it into lesions, or holds one value per lesion (`keep_source_instances: true` in the overlay).
-- A lesion class named `lesion_lung`, `lesion_liver` or `lesion_kidney`, or mapped to one of them in the overlay (`label_aliases`), is placed among that organ's regions: the lobes, the Couinaud segments or the kidneys. A class mapped to a localization (`label_localizations`) is placed as that localization says: the pancreas and the colon have no region, so their lesions are named after the organ; a new organ is declared in `localizations`. Any other class is placed among all these regions, with the generic wording.
+- A lesion class named `lesion_lung`, `lesion_liver` or `lesion_kidney`, or mapped to one of them in the overlay (`label_aliases`), is placed among that organ's regions: the lobes, the Couinaud segments or the kidneys. A class mapped to a localization (`label_localizations`) is placed as that localization says: the pancreas and the colon have no region, so their lesions are named after the organ; a new organ is declared in `localizations` of `src/lesioncompass/configs/lesioncompass.yaml`, as the pancreas and the colon are. Any other class is placed among all these regions, with the generic profile's wording: one prompt per lesion group naming its regions, without the sizes, positions, organ-wide prompts and sides the organ profiles add (`src/lesioncompass/profiles.py`).
 - A scan's lesions are numbered class after class, in the overlay's `lesion_classes` order, then alphabetically.
 - `src/lesioncompass/configs/vqa.yaml` must list the dataset in `scope`, with the organs whose lesions are all annotated: only there may a question assert an absence or a count. An organ gets questions only with an entry in `organs` (its names and adjective).
+
+For example, a dataset `MyLiverTumors` whose scans each hold one binary mask of liver tumors, `tumor.nii.gz`, needs an overlay that places them among the Couinaud segments:
+
+```yaml
+# src/lesioncompass/configs/MyLiverTumors.yaml
+lesion_classes: [tumor]
+label_aliases:
+  tumor: lesion_liver
+```
+
+and, in `src/lesioncompass/configs/vqa.yaml`, the organs whose lesions it annotates in full:
+
+```yaml
+scope:
+  MyLiverTumors: [liver]
+```
+
+`lesioncompass anatomy` then runs TotalSegmentator's `liver_segments` task only on its scans, and `lesioncompass build` writes `data/MyLiverTumors/`.
 
 The thresholds were set on LIDC-IDRI and AbdomenAtlas 3.0 and may need adapting to other datasets (App. A.1 of the paper).
 
