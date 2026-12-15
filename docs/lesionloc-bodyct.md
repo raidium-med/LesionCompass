@@ -131,7 +131,7 @@ The paper's models on the full test split, scored by `lesioncompass benchmark`. 
 
 ### Segmentation
 
-Dice / F1 (%), the columns of `summary.csv` ([Segmentation](benchmark.md#segmentation) in `docs/benchmark.md`).
+Dice / F1 (%): the rows of `summary.csv` whose `organ` is `global`, with `scope` `pooled` for both datasets or the dataset's name ([Segmentation](benchmark.md#segmentation) in `docs/benchmark.md`); `summary.csv` gives them as fractions, `metrics.md` in %.
 
 **Both datasets**, AbdomenAtlas 3.0 from its current release (6,066 test prompts):
 

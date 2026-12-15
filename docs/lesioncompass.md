@@ -41,7 +41,7 @@ They write `sources/LIDC-IDRI/` and `sources/AbdomenAtlas-3.0/`: a source folder
 uv run --extra anatomy lesioncompass anatomy --source sources/AbdomenAtlas-3.0 --anatomy anatomy/AbdomenAtlas-3.0 --gpus 0 1
 ```
 
-TotalSegmentator 2.12 segments, per scan, only the regions its lesion classes need: the five lung lobes, the two kidneys, the eight Couinaud segments. A new run may differ from the paper's masks by a few voxels, depending on the GPU, the library versions and the GPU's load; on 12 test scans, a rerun with TotalSegmentator 2.12.0, nnU-Net 2.8.1 and PyTorch 2.15 on an NVIDIA RTX 4090 changed no prompt. The LIDC-IDRI masks the paper's dataset was built with ship with it (`anatomy/LIDC-IDRI/`): pass them as `--anatomy` to rebuild LIDC-IDRI's part exactly.
+TotalSegmentator 2.12 segments, per scan, only the regions its lesion classes need: the five lung lobes, the two kidneys, the eight Couinaud segments. A new run may differ from the paper's masks by a few voxels, depending on the GPU, the library versions and the GPU's load; on 12 test scans, a rerun with TotalSegmentator 2.12.0, nnU-Net 2.8.1 and PyTorch 2.15 on an NVIDIA RTX 4090 changed no prompt. The LIDC-IDRI masks the paper's dataset was built with come with its download (`data/anatomy/LIDC-IDRI/` after the Quick start of the README): pass them as `--anatomy` to rebuild LIDC-IDRI's part exactly, with `--out` a directory other than the download's, since the build stops on a dataset directory it did not write.
 
 **4. Build:**
 

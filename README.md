@@ -40,6 +40,8 @@ lesioncompass benchmark seg --data-dir data --pred <masks dir or zip> --out resu
 lesioncompass benchmark vqa --data-dir data --pred <answers.jsonl or zip> --out results/vqa
 ```
 
+`hf` is the Hugging Face CLI (`pip install -U huggingface_hub`). The download is 75 GB, 67 GB of which are CTs: `--exclude "*/images/*"` leaves them out on a machine that only scores.
+
 To score AbdomenAtlas 3.0 too, build it into `data/` first: the scorer scores every dataset folder it finds there. A dataset that LesionCompass built from other data is scored in the same way ([Another dataset](docs/benchmark.md#another-dataset) in `docs/benchmark.md`).
 
 `lesioncompass benchmark stats --data-dir data` prints what `data/` holds. [`lesionloc-bodyct.md`](docs/lesionloc-bodyct.md) gives the counts to expect, and the results of the paper's models to compare with.
