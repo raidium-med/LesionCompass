@@ -212,9 +212,9 @@ Accuracy (%) ([VQA](benchmark.md#vqa) in `docs/benchmark.md`). Micro: over the m
 | Med3DVLM + LoRA | 48.1 | 50.5 | 43.4 | 46.2 | 47.8 | 46.7 |
 | Hulu-Med-7B + LoRA | 66.7 | 60.7 | 51.3 | 60.6 | 57.9 | 57.6 |
 | NV-Reason-CT + LoRA | 88.9 | 72.0 | 61.5 | 62.5 | 67.5 | 65.3 |
-| nnFoundation-CNN | 74.1 | 51.6 | 41.6 | 0.0 | 41.6 | 31.1 |
+| nnFoundation-CNN | 74.1 | 51.6 | 41.6 | – | – | – |
 | Per-question-type prior | 55.6 | 50.0 | 40.7 | 50.0 | 47.2 | 46.9 |
 
-nnFoundation-CNN answers no open question: the scorer counts them wrong.
+nnFoundation-CNN answers no open question, so it has no open, micro or macro score, as in the paper.
 
 > **To fill**: AbdomenAtlas 3.0 and both datasets. A build from the current release draws its questions over the remaining scans, so part of them differ from the paper's and need new answers (measurement running).
