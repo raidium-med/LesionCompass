@@ -35,6 +35,10 @@ It holds `LIDC-IDRI/`, whose layout is described in [DATA_FORMAT.md](DATA_FORMAT
 
 The paper's AbdomenAtlas 3.0 results are therefore not reproduced exactly.
 
+## Statistics
+
+`lesioncompass benchmark stats --data-dir data` prints what a data directory holds, laid out as the tables of App. B.2 of the paper (Tab. 11 to 16): scans, lesions, prompts and questions per split, then lesions per organ, prompts per category and organ, and questions per family and organ. It reads the files as the scorer does, each checked against its manifest.
+
 ## Preprocessing
 
 The images follow the method that built the dataset, which works on the scans as they are: it computes lesion instances and anatomical regions without resampling. So the only preprocessing is the orientation:

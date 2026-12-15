@@ -62,6 +62,17 @@ def _benchmark(args: argparse.Namespace) -> int:
     return 0
 
 
+def _stats(args: argparse.Namespace) -> int:
+    from lesioncompass.benchmark.stats import stats_markdown
+
+    try:
+        print(stats_markdown(read_manifests(args.data_dir, args.datasets)))
+    except DataError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+    return 0
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="lesioncompass", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -131,6 +142,15 @@ def _parser() -> argparse.ArgumentParser:
         if task == "seg":
             sub.add_argument("--workers", type=int, default=1, help="scans scored in parallel (default: 1)")
         sub.set_defaults(run=_benchmark)
+    stats = tasks.add_parser(
+        "stats",
+        help="count what a data directory holds",
+        description="Count what a data directory holds, laid out as the tables of App. B.2 of the paper: scans, "
+        "lesions, prompts and questions per split, organ, category and family.",
+    )
+    stats.add_argument("--data-dir", type=Path, required=True, help="the data directory (docs/DATA_FORMAT.md)")
+    stats.add_argument("--datasets", nargs="+", help="count only these datasets (default: all)")
+    stats.set_defaults(run=_stats)
     return parser
 
 
