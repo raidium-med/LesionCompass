@@ -41,7 +41,7 @@ logger = logging.getLogger(__name__)
 
 MANIFEST_FILENAME = "manifest.json"
 STATE_DIRNAME = ".lesioncompass"
-STEPS = ("prompts", "vqa")
+STEPS = ("seg", "vqa")
 PLURAL = re.compile(r"\blesions\b")
 # Families whose size is that of the largest lesion the answer rests on; the others hinge on the smallest.
 LARGEST_SIZE_FAMILIES = frozenset({"presence", "region_choice", "organ_choice"})
@@ -488,7 +488,7 @@ def build(
     link_images: bool = False,
     steps: tuple[str, ...] = STEPS,
 ) -> Path:
-    """Write ``<out_dir>/<dataset>/`` from a source and its anatomy masks: the lesions, then ``steps`` ("prompts",
+    """Write ``<out_dir>/<dataset>/`` from a source and its anatomy masks: the lesions, then ``steps`` ("seg",
     "vqa"), then the manifest; returns the dataset directory.
 
     ``link_images`` links each image to the source's CT, its header as it is, instead of writing it.
@@ -497,7 +497,7 @@ def build(
     if "vqa" in steps and run.name not in load_settings().raw["scope"]:
         raise ValueError(f"{run.name} has no entry in vqa.yaml's scope: say which organs it annotates in full")
     lesions = run.lesions()
-    if "prompts" in steps:
+    if "seg" in steps:
         run.prompts(lesions)
     if "vqa" in steps:
         run.questions(lesions)

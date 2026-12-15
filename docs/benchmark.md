@@ -1,11 +1,11 @@
 # LesionLoc-BodyCT
 
-The scorer of the LesionLoc-BodyCT benchmark, on CT scans of LIDC-IDRI and AbdomenAtlas 3.0. It has two tasks, scored apart:
+The scorer of the LesionLoc-BodyCT benchmark, `lesioncompass benchmark`, on CT scans of LIDC-IDRI and AbdomenAtlas 3.0. It has two tasks, scored apart:
 
 - **Segmentation**: segment the lesions a location-grounded prompt designates ("nodules in the right upper lobe", "lesions in both kidneys").
 - **VQA**: answer yes / no, multiple-choice and open questions about the lesions of a 3D CT scan.
 
-The dataset's LIDC-IDRI part, ground truth included, is released on Hugging Face ([raidium/LesionLoc-BodyCT](https://huggingface.co/datasets/raidium/LesionLoc-BodyCT)); its AbdomenAtlas 3.0 part is built by each user ([Data](#data)). The benchmark is the test split. Run your model on it, write its predictions in the format below, and this package computes the benchmark's metrics.
+The dataset's LIDC-IDRI part, ground truth included, is released on Hugging Face ([raidium/LesionLoc-BodyCT](https://huggingface.co/datasets/raidium/LesionLoc-BodyCT)); its AbdomenAtlas 3.0 part is built by each user ([Data](#data)). The benchmark is the test split. Run your model on it, write its predictions in the format below, and `lesioncompass benchmark` computes the benchmark's metrics.
 
 ## Install
 
@@ -15,7 +15,7 @@ Python 3.11 or later.
 pip install "git+https://github.com/raidium-med/LesionCompass"
 ```
 
-The package also holds the method that built the dataset (`lesioncompass`, [`lesioncompass.md`](lesioncompass.md)). For development, in a clone: `uv sync`, then `uv run pre-commit install` (the repository's hooks: ruff, black and isort).
+The other subcommands of `lesioncompass` run the method that built the dataset ([`lesioncompass.md`](lesioncompass.md)). For development, in a clone: `uv sync`, then `uv run pre-commit install` (the repository's hooks: ruff, black and isort).
 
 ## Data
 
@@ -61,7 +61,7 @@ A model may resample or crop the image as it needs, but must return each mask on
 - A mask of an unknown prompt is an error, to catch typos.
 
 ```bash
-lesionloc-bodyct seg --data-dir <data dir> --pred <submission dir or zip> --out <output dir> [--workers 8]
+lesioncompass benchmark seg --data-dir <data dir> --pred <submission dir or zip> --out <output dir> [--workers 8]
 ```
 
 **Metrics**, as in [the paper](https://arxiv.org/abs/2612.18862) (Sec. 5.1.2 and App. C.1.2; code in `src/lesioncompass/benchmark/seg/metrics.py`):
@@ -101,7 +101,7 @@ lesionloc-bodyct seg --data-dir <data dir> --pred <submission dir or zip> --out 
 - An answer to an unknown question, or two answers to the same question, are errors.
 
 ```bash
-lesionloc-bodyct vqa --data-dir <data dir> --pred <answers.jsonl or zip> --out <output dir>
+lesioncompass benchmark vqa --data-dir <data dir> --pred <answers.jsonl or zip> --out <output dir>
 ```
 
 **Metrics** (definitions in `src/lesioncompass/benchmark/vqa/metrics.py`), per dataset and pooled:
@@ -115,7 +115,7 @@ lesionloc-bodyct vqa --data-dir <data dir> --pred <answers.jsonl or zip> --out <
 
 ## Splits and subsets
 
-Both commands score one split: `--split test` (the default) for the benchmark, `--split val` to evaluate on the validation split, when the data holds it. A submission then needs only the predictions of that split.
+Both tasks score one split: `--split test` (the default) for the benchmark, `--split val` to evaluate on the validation split, when the data holds it. A submission then needs only the predictions of that split.
 
 `--subset short` scores the split's short subset only: for segmentation, one prompt per scan, organ and category; for VQA, one closed question and one multiple choice per scan and tier. It allows quicker runs. Results on a short subset and on its full split are not comparable.
 

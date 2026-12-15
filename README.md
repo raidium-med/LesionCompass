@@ -13,11 +13,11 @@ The paper: [LesionCompass: Probing Location Understanding in Text-Prompted 3D Me
 
 | Folder | Contents |
 |---|---|
-| [`src/lesioncompass/`](src/lesioncompass/) | The method (`lesioncompass`), the converters of LIDC-IDRI and AbdomenAtlas 3.0, and the build of LesionLoc-BodyCT |
-| [`src/lesioncompass/benchmark/`](src/lesioncompass/benchmark/) | The scorer of the benchmark (`lesionloc-bodyct seg`, `lesionloc-bodyct vqa`) |
+| [`src/lesioncompass/`](src/lesioncompass/) | The method, the converters of LIDC-IDRI and AbdomenAtlas 3.0 (`lesioncompass convert`), and the build of LesionLoc-BodyCT (`lesioncompass anatomy`, `lesioncompass build`) |
+| [`src/lesioncompass/benchmark/`](src/lesioncompass/benchmark/) | The scorer of the benchmark (`lesioncompass benchmark seg`, `lesioncompass benchmark vqa`) |
 | [`docs/`](docs/) | The benchmark ([`benchmark.md`](docs/benchmark.md)), its data format ([`DATA_FORMAT.md`](docs/DATA_FORMAT.md)) and the method ([`lesioncompass.md`](docs/lesioncompass.md)) |
 
-One package holds both commands. In a clone, `uv sync` installs it, and `uv run lesioncompass ...` or `uv run lesionloc-bodyct ...` runs them from the root.
+One command, `lesioncompass`, runs both the method and the scorer. In a clone, `uv sync` installs it, and `uv run lesioncompass ...` runs it from the root.
 
 ## Dataset
 
@@ -34,8 +34,8 @@ The AbdomenAtlas 3.0 part is not released for now, for licensing reasons. Build 
 ```bash
 hf download raidium/LesionLoc-BodyCT --repo-type dataset --local-dir data
 pip install "git+https://github.com/raidium-med/LesionCompass"
-lesionloc-bodyct seg --data-dir data --pred <masks dir or zip> --out results/seg
-lesionloc-bodyct vqa --data-dir data --pred <answers.jsonl or zip> --out results/vqa
+lesioncompass benchmark seg --data-dir data --pred <masks dir or zip> --out results/seg
+lesioncompass benchmark vqa --data-dir data --pred <answers.jsonl or zip> --out results/vqa
 ```
 
 To score AbdomenAtlas 3.0 too, build it into `data/` first: the scorer scores every dataset folder it finds there.

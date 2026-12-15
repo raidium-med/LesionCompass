@@ -5,7 +5,7 @@ LesionCompass turns a lesion segmentation dataset into text prompts and question
 - **segmentation prompts**, each with its mask: "nodule in the right upper lobe", "lesions in both kidneys", "lesion in the liver segment VI measuring 12 mm", "lesion in the anterior part of the right upper lobe";
 - **questions** with their answers: yes / no, multiple choice and open, about presence, counts, sides, regions, sizes and positions.
 
-Each prompt designates exactly its target lesions, so a model ignoring the stated location is penalized. The `lesioncompass` command runs the method, the converters of LIDC-IDRI and AbdomenAtlas 3.0, and the build of LesionLoc-BodyCT, the dataset made from them. [The paper](https://arxiv.org/abs/2612.18862) describes the method (Sec. 3 and App. A); the scorer of the benchmark, `lesionloc-bodyct`, is in the same package ([`benchmark.md`](benchmark.md)).
+Each prompt designates exactly its target lesions, so a model ignoring the stated location is penalized. The `lesioncompass` command runs the method, the converters of LIDC-IDRI and AbdomenAtlas 3.0, and the build of LesionLoc-BodyCT, the dataset made from them. [The paper](https://arxiv.org/abs/2612.18862) describes the method (Sec. 3 and App. A); the same command scores a model on the benchmark, `lesioncompass benchmark` ([`benchmark.md`](benchmark.md)).
 
 ## Install
 
@@ -51,7 +51,7 @@ uv run lesioncompass build --source sources/AbdomenAtlas-3.0 --anatomy anatomy/A
 
 `build` places each lesion in its region and measures it (`lesions/`), then writes the prompts with their masks (`seg/`) and the questions (`vqa/`). `data/AbdomenAtlas-3.0/` then holds the dataset, every split side by side, in the release format of the benchmark, whose files [`DATA_FORMAT.md`](DATA_FORMAT.md) lists. The images keep the CT's voxels and affine, without its header's free text. The build takes about 10 s per scan and process.
 
-To write one task only, run `lesioncompass prompts` (`seg/`) or `lesioncompass vqa` (`vqa/`), with the same arguments. Both first place the lesions (`images/`, `lesions/`), unless a command already did it in the same `--out`, then write their own files and the manifest; a later `build` adds what is missing. The lesions are kept in `data/.lesioncompass/AbdomenAtlas-3.0/` and reused only with the same source and anatomy (their folders, each scan's labels and segmented regions; not their voxels), settings, package version, `--version` and `--link-images`. Otherwise, or after an interrupted lesion step, the command stops: delete `data/AbdomenAtlas-3.0/` or build into a new directory. Commands may run at once in one directory: they take turns, one step at a time.
+To write one task only, run `lesioncompass build seg` (`seg/`) or `lesioncompass build vqa` (`vqa/`), with the same arguments. Both first place the lesions (`images/`, `lesions/`), unless a command already did it in the same `--out`, then write their own files and the manifest; a later `build` adds what is missing. The lesions are kept in `data/.lesioncompass/AbdomenAtlas-3.0/` and reused only with the same source and anatomy (their folders, each scan's labels and segmented regions; not their voxels), settings, package version, `--version` and `--link-images`. Otherwise, or after an interrupted lesion step, the command stops: delete `data/AbdomenAtlas-3.0/` or build into a new directory. Commands may run at once in one directory: they take turns, one step at a time.
 
 ### Lesion attributes
 
