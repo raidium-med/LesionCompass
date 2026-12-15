@@ -17,7 +17,7 @@ The paper: [LesionCompass: Probing Location Understanding in Text-Prompted 3D Me
 |---|---|
 | [`src/lesioncompass/`](src/lesioncompass/) | The method, the converters of LIDC-IDRI and AbdomenAtlas 3.0 (`lesioncompass convert`), and the build of LesionLoc-BodyCT (`lesioncompass anatomy`, `lesioncompass build`) |
 | [`src/lesioncompass/benchmark/`](src/lesioncompass/benchmark/) | The scorer of the LesionCompass Benchmark (`lesioncompass benchmark seg`, `lesioncompass benchmark vqa`) and its statistics (`lesioncompass benchmark stats`) |
-| [`docs/`](docs/) | The LesionCompass Benchmark ([`benchmark.md`](docs/benchmark.md)), its data format ([`DATA_FORMAT.md`](docs/DATA_FORMAT.md)) the method ([`lesioncompass.md`](docs/lesioncompass.md)), and LesionLoc-BodyCT's counts and reference results ([`lesionloc-bodyct.md`](docs/lesionloc-bodyct.md)) |
+| [`docs/`](docs/) | The LesionCompass Benchmark ([`benchmark.md`](docs/benchmark.md)), its data format ([`DATA_FORMAT.md`](docs/DATA_FORMAT.md)), the method ([`lesioncompass.md`](docs/lesioncompass.md)), and LesionLoc-BodyCT's counts and reference results ([`lesionloc-bodyct.md`](docs/lesionloc-bodyct.md)) |
 
 One command, `lesioncompass`, runs both the method and the scorer. In a clone, `uv sync` installs it, and `uv run lesioncompass ...` runs it from the root.
 
@@ -29,7 +29,7 @@ The LIDC-IDRI part of LesionLoc-BodyCT is released on Hugging Face, [raidium/Les
 |---|---|---:|---:|
 | LIDC-IDRI | 686 / 82 / 82 | 28,551 | 8,415 |
 
-The AbdomenAtlas 3.0 part is not released for now, for licensing reasons. Build it with LesionCompass from AbdomenAtlas 3.0's own release ([Rebuild LesionLoc-BodyCT](docs/lesioncompass.md#rebuild-lesionloc-bodyct) in `docs/lesioncompass.md`), then score it beside LIDC-IDRI ([Data](docs/benchmark.md#data) in `docs/benchmark.md`). Since 10 December 2026, AbdomenAtlas 3.0 no longer distributes the CTs it took from RSNA 2023 Abdominal Trauma Detection: a build lacks the 327 scans made from them, 33 of which were in the test split, so its results differ from the paper's AbdomenAtlas 3.0 tables.
+The AbdomenAtlas 3.0 part is not released for now, for licensing reasons. Build it with LesionCompass from AbdomenAtlas 3.0's own release ([Rebuild LesionLoc-BodyCT](docs/lesioncompass.md#rebuild-lesionloc-bodyct) in `docs/lesioncompass.md`), then score it beside LIDC-IDRI. Such a build lacks the 327 scans whose CTs AbdomenAtlas 3.0 no longer distributes, so its results differ from the paper's ([LesionLoc-BodyCT](docs/benchmark.md#lesionloc-bodyct) in `docs/benchmark.md`).
 
 ## Quick start
 

@@ -59,7 +59,7 @@ Predicted masks must be on the same grid: same shape, same affine.
 | `scan_id` | str | The scan the prompt is about |
 | `text` | str | The prompt given to the model |
 | `category` | str | `whole_organ`, `multiple_lesions` or `single_lesion` |
-| `organ` | str | `lung`, `liver`, `kidney`, `pancreas`, `colon` |
+| `organ` | str | The organ: `lung`, `liver`, `kidney`, `pancreas` or `colon` in LesionLoc-BodyCT |
 | `wording` | str | How the prompt designates its lesions, among its category's wordings (below) |
 | `lesion_ids` | list[int] | The lesions the mask covers, by scan-level id: an id names the same lesion in every prompt of its scan |
 | `split` | str | The split of the prompt's scan: `train`, `val` or `test` |
@@ -103,7 +103,7 @@ The union of the masks of the prompt's lesions. To score lesion by lesion, the s
 | `id` | str | The question's id |
 | `answer` | str | The canonical answer (below) |
 | `family` | str | What the question asks (below) |
-| `organ` | str | `lung`, `liver`, `kidney`, `pancreas`, `colon`, or `mixed` for a size comparison between two organs; for `organ_choice`, the organ of the right option |
+| `organ` | str | The organ (`lung`, `liver`, `kidney`, `pancreas` or `colon` in LesionLoc-BodyCT), or `mixed` for a size comparison between two organs; for `organ_choice`, the organ of the right option |
 | `size_mm` | float or null | The size of the lesion the answer hinges on (below); null when it hinges on none |
 | `prior_answer` | str or null | The answer of the per-question-type prior (below), in canonical form; null for a closed or open question whose type no training question has |
 

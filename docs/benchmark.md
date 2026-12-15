@@ -50,9 +50,9 @@ LesionCompass turns a lesion segmentation dataset of your own into prompts and q
 
 `lesioncompass benchmark stats --data-dir data` prints what a data directory holds, laid out as the tables of App. B.2 of the paper (Tab. 11 to 16): scans, lesions, prompts and questions per split, then lesions per organ, prompts per category and organ, and questions per family and organ. It reads the files as the scorer does, each checked against its manifest. [`lesionloc-bodyct.md`](lesionloc-bodyct.md) gives LesionLoc-BodyCT's counts, to check a download or a build against, and the results of the paper's models.
 
-## Preprocessing
+## Images
 
-The images follow the method that built the dataset, which works on the scans as they are: it computes lesion instances and anatomical regions without resampling. So the only preprocessing is the orientation:
+No preprocessing is needed. The images follow the method that built the dataset, which works on the scans as they are: it computes lesion instances and anatomical regions without resampling. Their only change from the source is the orientation:
 
 - each CT is the source dataset's volume (for LesionLoc-BodyCT, AbdomenAtlas 3.0 or LIDC-IDRI) at its native voxel spacing, in Hounsfield units, never resampled, cropped or windowed;
 - it is reoriented to the closest canonical RAS orientation (`nibabel.as_closest_canonical`): axes are only permuted and flipped, so no voxel value changes;
@@ -77,8 +77,10 @@ A model may resample or crop the image as it needs, but must return each mask on
 - A mask of an unknown prompt is an error, to catch typos.
 
 ```bash
-lesioncompass benchmark seg --data-dir <data dir> --pred <submission dir or zip> --out <output dir> [--workers 8]
+lesioncompass benchmark seg --data-dir <data dir> --pred <submission dir or zip> --out <output dir> [--workers N]
 ```
+
+`--workers N` scores N scans at once (1 by default).
 
 For example, with `mask` a boolean array of the image's shape:
 

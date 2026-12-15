@@ -123,13 +123,15 @@ A download gives these counts exactly.
 
 ### AbdomenAtlas 3.0
 
-> **To fill**: the counts of a build from the current release of AbdomenAtlas 3.0 (build running). Its scans, lesions and prompts are the paper's without the RSNA scans; its questions and short subsets are drawn over the remaining scans. Built with the paper's anatomy masks: a new TotalSegmentator run may change a few prompts (step 3 of the [rebuild](lesioncompass.md#rebuild-lesionloc-bodyct)).
+> **To fill**: the counts of a build from the current release of AbdomenAtlas 3.0 (build running). Its scans, lesions and prompts are the paper's without the RSNA scans; its questions and short subsets are drawn over the remaining scans. Built with the paper's anatomy masks, which are not released: a build with a new TotalSegmentator run may change a few prompts (step 3 of the [rebuild](lesioncompass.md#rebuild-lesionloc-bodyct)).
 
 ## Results
 
-The paper's models on the full test split, scored by `lesioncompass benchmark`. On LIDC-IDRI, they are the paper's. On AbdomenAtlas 3.0, they leave out the RSNA scans: a scan's prompts, masks and lesions do not depend on the other scans, so the paper's predictions on the remaining scans give, without a new run, what the scorer gives on a build from the current release with the paper's anatomy masks. The fine-tuned models were trained on the paper's training split.
+The paper's models on the full test split, scored by `lesioncompass benchmark`. On LIDC-IDRI, they are the paper's. On AbdomenAtlas 3.0, they leave out the RSNA scans: a scan's prompts, masks and lesions do not depend on the other scans, so the paper's predictions on the remaining scans give, without a new run, what the scorer gives on a build from the current release with the paper's anatomy masks (not released: a new TotalSegmentator run may change a few prompts). The fine-tuned models were trained on the paper's training split.
 
 ### Segmentation
+
+nnU-Net (ResEnc-L, whole-organ lesions) reads no text: it segments every lesion of the organ, so its grounding benefit is zero.
 
 Dice / F1 (%): the rows of `summary.csv` whose `organ` is `global`, with `scope` `pooled` for both datasets or the dataset's name ([Segmentation](benchmark.md#segmentation) in `docs/benchmark.md`); `summary.csv` gives them as fractions, `metrics.md` in %.
 
@@ -193,7 +195,7 @@ Dice / F1 (%): the rows of `summary.csv` whose `organ` is `global`, with `scope`
 
 ### VQA
 
-Accuracy (%) ([VQA](benchmark.md#vqa) in `docs/benchmark.md`). Micro: over the main questions; Macro: mean of the formats.
+Accuracy (%) ([VQA](benchmark.md#vqa) in `docs/benchmark.md`). Micro: over the main questions; Macro: mean of the formats. NV-Reason-CT, no reasoning: the model asked to answer without its reasoning. VQA Agent: Claude Opus 5.5 as an agent that inspects the scan through a viewer. + LoRA: fine-tuned on the training questions with LoRA.
 
 **Both datasets**, AbdomenAtlas 3.0 from its current release:
 
