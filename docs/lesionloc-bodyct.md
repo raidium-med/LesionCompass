@@ -133,23 +133,23 @@ The paper's models on the full test split, scored by `lesioncompass benchmark`. 
 
 Dice / F1 (%), the columns of `summary.csv` ([Segmentation](benchmark.md#segmentation) in `docs/benchmark.md`).
 
-**LIDC-IDRI** (2,645 test prompts):
+**Both datasets**, AbdomenAtlas 3.0 from its current release (6,066 test prompts):
 
 | Model | All prompts | Whole organ | Grounded | Grounded (whole-organ pred.) | Grounding benefit |
 |---|---:|---:|---:|---:|---:|
 | **Zero-shot** | | | | | |
-| VoxTell v1.1 | 33.7 / 43.2 | 38.6 / 41.0 | 33.1 / 43.5 | 23.6 / 26.1 | 9.5 / 17.5 |
-| SAT-Pro | 1.8 / 2.0 | 14.6 / 16.2 | 0.1 / 0.1 | 10.3 / 12.0 | -10.2 / -11.9 |
-| SegVol | 3.5 / 2.4 | 8.3 / 4.9 | 2.8 / 2.0 | 6.2 / 4.1 | -3.4 / -2.1 |
-| BiomedParse v2 | 2.0 / 0.8 | 8.7 / 2.4 | 1.1 / 0.6 | 6.0 / 1.9 | -4.9 / -1.3 |
-| MedSAM3 | 1.0 / 2.5 | 0.8 / 3.5 | 1.0 / 2.4 | 0.4 / 2.2 | 0.6 / 0.1 |
-| Text3DSAM | 0.1 / 0.0 | 0.0 / 0.0 | 0.1 / 0.0 | 0.0 / 0.0 | 0.1 / 0.0 |
+| VoxTell v1.1 | 35.5 / 40.7 | 42.9 / 44.4 | 33.9 / 39.9 | 25.2 / 28.4 | 8.7 / 11.6 |
+| SAT-Pro | 1.7 / 1.6 | 7.9 / 8.3 | 0.3 / 0.2 | 5.8 / 6.5 | -5.5 / -6.3 |
+| SegVol | 5.4 / 3.9 | 13.0 / 10.0 | 3.8 / 2.6 | 7.9 / 6.0 | -4.1 / -3.4 |
+| BiomedParse v2 | 10.7 / 5.2 | 25.1 / 9.6 | 7.6 / 4.3 | 12.6 / 5.1 | -5.0 / -0.9 |
+| MedSAM3 | 6.5 / 3.4 | 12.3 / 6.5 | 5.2 / 2.7 | 5.3 / 3.5 | -0.1 / -0.8 |
+| Text3DSAM | 3.4 / 2.2 | 5.4 / 2.7 | 2.9 / 2.1 | 2.1 / 1.2 | 0.8 / 1.0 |
 | **Fine-tuned** | | | | | |
-| VoxTell v1.1 | 57.4 / 63.0 | 66.8 / 69.6 | 56.1 / 62.1 | 43.2 / 46.3 | 12.9 / 15.8 |
-| SAT-Pro | 39.1 / 46.2 | 49.8 / 56.9 | 37.6 / 44.7 | 33.1 / 38.4 | 4.5 / 6.3 |
-| SegVol | 27.3 / 25.4 | 28.9 / 26.8 | 27.1 / 25.2 | 21.6 / 20.6 | 5.5 / 4.6 |
-| nnFoundation-CNN (EmbeddingGemma-300M (medical)) | 44.5 / 45.3 | 64.9 / 64.8 | 41.6 / 42.6 | 41.6 / 43.1 | -0.0 / -0.6 |
-| nnU-Net (ResEnc-L, whole-organ lesions) | 37.3 / 35.2 | 53.7 / 50.0 | 35.0 / 33.1 | 34.9 / 32.9 | 0.1 / 0.2 |
+| VoxTell v1.1 | 53.5 / 58.7 | 59.1 / 63.2 | 52.3 / 57.7 | 35.4 / 39.4 | 16.8 / 18.3 |
+| SAT-Pro | 42.1 / 48.9 | 53.4 / 60.9 | 39.7 / 46.3 | 32.3 / 38.3 | 7.4 / 8.0 |
+| SegVol | 34.8 / 33.2 | 43.5 / 40.2 | 32.9 / 31.8 | 25.4 / 24.3 | 7.5 / 7.4 |
+| nnFoundation-CNN (EmbeddingGemma-300M (medical)) | 43.4 / 45.2 | 55.4 / 57.2 | 40.8 / 42.7 | 32.7 / 35.2 | 8.0 / 7.5 |
+| nnU-Net (ResEnc-L, whole-organ lesions) | 35.9 / 36.6 | 53.1 / 53.1 | 32.2 / 33.1 | 32.2 / 33.0 | 0.0 / 0.0 |
 
 **AbdomenAtlas 3.0**, current release (3,421 test prompts):
 
@@ -171,29 +171,37 @@ Dice / F1 (%), the columns of `summary.csv` ([Segmentation](benchmark.md#segment
 
 > **To check**: that the rebuild's prompts are the paper's on the remaining scans (build running).
 
-**Both datasets**, AbdomenAtlas 3.0 from its current release (6,066 test prompts):
+**LIDC-IDRI** (2,645 test prompts):
 
 | Model | All prompts | Whole organ | Grounded | Grounded (whole-organ pred.) | Grounding benefit |
 |---|---:|---:|---:|---:|---:|
 | **Zero-shot** | | | | | |
-| VoxTell v1.1 | 35.5 / 40.7 | 42.9 / 44.4 | 33.9 / 39.9 | 25.2 / 28.4 | 8.7 / 11.6 |
-| SAT-Pro | 1.7 / 1.6 | 7.9 / 8.3 | 0.3 / 0.2 | 5.8 / 6.5 | -5.5 / -6.3 |
-| SegVol | 5.4 / 3.9 | 13.0 / 10.0 | 3.8 / 2.6 | 7.9 / 6.0 | -4.1 / -3.4 |
-| BiomedParse v2 | 10.7 / 5.2 | 25.1 / 9.6 | 7.6 / 4.3 | 12.6 / 5.1 | -5.0 / -0.9 |
-| MedSAM3 | 6.5 / 3.4 | 12.3 / 6.5 | 5.2 / 2.7 | 5.3 / 3.5 | -0.1 / -0.8 |
-| Text3DSAM | 3.4 / 2.2 | 5.4 / 2.7 | 2.9 / 2.1 | 2.1 / 1.2 | 0.8 / 1.0 |
+| VoxTell v1.1 | 33.7 / 43.2 | 38.6 / 41.0 | 33.1 / 43.5 | 23.6 / 26.1 | 9.5 / 17.5 |
+| SAT-Pro | 1.8 / 2.0 | 14.6 / 16.2 | 0.1 / 0.1 | 10.3 / 12.0 | -10.2 / -11.9 |
+| SegVol | 3.5 / 2.4 | 8.3 / 4.9 | 2.8 / 2.0 | 6.2 / 4.1 | -3.4 / -2.1 |
+| BiomedParse v2 | 2.0 / 0.8 | 8.7 / 2.4 | 1.1 / 0.6 | 6.0 / 1.9 | -4.9 / -1.3 |
+| MedSAM3 | 1.0 / 2.5 | 0.8 / 3.5 | 1.0 / 2.4 | 0.4 / 2.2 | 0.6 / 0.1 |
+| Text3DSAM | 0.1 / 0.0 | 0.0 / 0.0 | 0.1 / 0.0 | 0.0 / 0.0 | 0.1 / 0.0 |
 | **Fine-tuned** | | | | | |
-| VoxTell v1.1 | 53.5 / 58.7 | 59.1 / 63.2 | 52.3 / 57.7 | 35.4 / 39.4 | 16.8 / 18.3 |
-| SAT-Pro | 42.1 / 48.9 | 53.4 / 60.9 | 39.7 / 46.3 | 32.3 / 38.3 | 7.4 / 8.0 |
-| SegVol | 34.8 / 33.2 | 43.5 / 40.2 | 32.9 / 31.8 | 25.4 / 24.3 | 7.5 / 7.4 |
-| nnFoundation-CNN (EmbeddingGemma-300M (medical)) | 43.4 / 45.2 | 55.4 / 57.2 | 40.8 / 42.7 | 32.7 / 35.2 | 8.0 / 7.5 |
-| nnU-Net (ResEnc-L, whole-organ lesions) | 35.9 / 36.6 | 53.1 / 53.1 | 32.2 / 33.1 | 32.2 / 33.0 | 0.0 / 0.0 |
+| VoxTell v1.1 | 57.4 / 63.0 | 66.8 / 69.6 | 56.1 / 62.1 | 43.2 / 46.3 | 12.9 / 15.8 |
+| SAT-Pro | 39.1 / 46.2 | 49.8 / 56.9 | 37.6 / 44.7 | 33.1 / 38.4 | 4.5 / 6.3 |
+| SegVol | 27.3 / 25.4 | 28.9 / 26.8 | 27.1 / 25.2 | 21.6 / 20.6 | 5.5 / 4.6 |
+| nnFoundation-CNN (EmbeddingGemma-300M (medical)) | 44.5 / 45.3 | 64.9 / 64.8 | 41.6 / 42.6 | 41.6 / 43.1 | -0.0 / -0.6 |
+| nnU-Net (ResEnc-L, whole-organ lesions) | 37.3 / 35.2 | 53.7 / 50.0 | 35.0 / 33.1 | 34.9 / 32.9 | 0.1 / 0.2 |
 
 > **To fill**: the short split, once the rebuild's short subset is known.
 
 ### VQA
 
 Accuracy (%) ([VQA](benchmark.md#vqa) in `docs/benchmark.md`). Micro: over the main questions; Macro: mean of the formats.
+
+**Both datasets**, AbdomenAtlas 3.0 from its current release:
+
+> **To fill**: a build from the current release draws its questions over the remaining scans, so part of them differ from the paper's and need new answers (measurement running).
+
+**AbdomenAtlas 3.0**, current release:
+
+> **To fill**: as above.
 
 **LIDC-IDRI** (785 test questions):
 
@@ -216,5 +224,3 @@ Accuracy (%) ([VQA](benchmark.md#vqa) in `docs/benchmark.md`). Micro: over the m
 | Per-question-type prior | 55.6 | 50.0 | 40.7 | 50.0 | 47.2 | 46.9 |
 
 nnFoundation-CNN answers no open question, so it has no open, micro or macro score, as in the paper.
-
-> **To fill**: AbdomenAtlas 3.0 and both datasets. A build from the current release draws its questions over the remaining scans, so part of them differ from the paper's and need new answers (measurement running).
