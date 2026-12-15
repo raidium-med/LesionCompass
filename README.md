@@ -2,10 +2,12 @@
 
 LesionCompass turns a lesion segmentation dataset into text prompts and questions that designate lesions by where they lie: "nodules in the right upper lobe", "lesions in both kidneys", "Is there a lesion in the left kidney?". Each prompt designates exactly its target lesions, so a model that ignores the stated location is penalized.
 
-LesionLoc-BodyCT is the benchmark LesionCompass built from two public CT datasets, LIDC-IDRI (lung nodules) and AbdomenAtlas 3.0 (liver, kidney, pancreas and colon lesions). It has two tasks, scored apart:
+The LesionCompass Benchmark scores a model on a dataset that LesionCompass built. It has two tasks, scored apart:
 
 - **Location-grounded segmentation**: segment the lesions a prompt designates.
 - **3D CT VQA**: answer yes / no, multiple-choice and open questions about the lesions of a scan.
+
+LesionLoc-BodyCT is the paper's dataset, which LesionCompass built from two public CT datasets, LIDC-IDRI (lung nodules) and AbdomenAtlas 3.0 (liver, kidney, pancreas and colon lesions).
 
 The paper: [LesionCompass: Probing Location Understanding in Text-Prompted 3D Medical Models](https://arxiv.org/abs/2612.18862).
 
@@ -14,14 +16,14 @@ The paper: [LesionCompass: Probing Location Understanding in Text-Prompted 3D Me
 | Folder | Contents |
 |---|---|
 | [`src/lesioncompass/`](src/lesioncompass/) | The method, the converters of LIDC-IDRI and AbdomenAtlas 3.0 (`lesioncompass convert`), and the build of LesionLoc-BodyCT (`lesioncompass anatomy`, `lesioncompass build`) |
-| [`src/lesioncompass/benchmark/`](src/lesioncompass/benchmark/) | The scorer of the benchmark (`lesioncompass benchmark seg`, `lesioncompass benchmark vqa`) |
-| [`docs/`](docs/) | The benchmark ([`benchmark.md`](docs/benchmark.md)), its data format ([`DATA_FORMAT.md`](docs/DATA_FORMAT.md)) and the method ([`lesioncompass.md`](docs/lesioncompass.md)) |
+| [`src/lesioncompass/benchmark/`](src/lesioncompass/benchmark/) | The scorer of the LesionCompass Benchmark (`lesioncompass benchmark seg`, `lesioncompass benchmark vqa`) |
+| [`docs/`](docs/) | The LesionCompass Benchmark ([`benchmark.md`](docs/benchmark.md)), its data format ([`DATA_FORMAT.md`](docs/DATA_FORMAT.md)) and the method ([`lesioncompass.md`](docs/lesioncompass.md)) |
 
 One command, `lesioncompass`, runs both the method and the scorer. In a clone, `uv sync` installs it, and `uv run lesioncompass ...` runs it from the root.
 
 ## Dataset
 
-The LIDC-IDRI part of LesionLoc-BodyCT is released on Hugging Face, [raidium/LesionLoc-BodyCT](https://huggingface.co/datasets/raidium/LesionLoc-BodyCT), every split with its ground truth; the benchmark is the test split.
+The LIDC-IDRI part of LesionLoc-BodyCT is released on Hugging Face, [raidium/LesionLoc-BodyCT](https://huggingface.co/datasets/raidium/LesionLoc-BodyCT), every split with its ground truth; the benchmark scores its test split.
 
 | Dataset | Scans (train / val / test) | Prompts | Questions |
 |---|---|---:|---:|

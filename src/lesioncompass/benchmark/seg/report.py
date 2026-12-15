@@ -338,7 +338,7 @@ def markdown(result: dict[str, Any], tables: Tables) -> str:
         "scores_by_size.csv."
     )
     lines_list = [
-        "# LesionLoc-BodyCT: segmentation",
+        "# LesionCompass Benchmark: segmentation",
         "",
         f"Split: {result['split']} ({result['subset']}). Datasets: {datasets}. Scorer {result['scorer_version']}.",
         "",

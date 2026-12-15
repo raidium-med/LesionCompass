@@ -1,11 +1,11 @@
-# LesionLoc-BodyCT
+# LesionCompass Benchmark
 
-The scorer of the LesionLoc-BodyCT benchmark, `lesioncompass benchmark`, on CT scans of LIDC-IDRI and AbdomenAtlas 3.0. It has two tasks, scored apart:
+The LesionCompass Benchmark scores a model on a dataset that LesionCompass built, in the format of [DATA_FORMAT.md](DATA_FORMAT.md), with `lesioncompass benchmark`. It has two tasks, scored apart:
 
 - **Segmentation**: segment the lesions a location-grounded prompt designates ("nodules in the right upper lobe", "lesions in both kidneys").
 - **VQA**: answer yes / no, multiple-choice and open questions about the lesions of a 3D CT scan.
 
-The dataset's LIDC-IDRI part, ground truth included, is released on Hugging Face ([raidium/LesionLoc-BodyCT](https://huggingface.co/datasets/raidium/LesionLoc-BodyCT)); its AbdomenAtlas 3.0 part is built by each user ([Data](#data)). The benchmark is the test split. Run your model on it, write its predictions in the format below, and `lesioncompass benchmark` computes the benchmark's metrics.
+The paper's dataset is LesionLoc-BodyCT, on CT scans of LIDC-IDRI and AbdomenAtlas 3.0. Its LIDC-IDRI part, ground truth included, is released on Hugging Face ([raidium/LesionLoc-BodyCT](https://huggingface.co/datasets/raidium/LesionLoc-BodyCT)); its AbdomenAtlas 3.0 part is built by each user ([Data](#data)). The benchmark scores a dataset's test split: run your model on it, write its predictions in the format below, and `lesioncompass benchmark` computes the metrics.
 
 ## Install
 
@@ -19,7 +19,7 @@ The other subcommands of `lesioncompass` run the method that built the dataset (
 
 ## Data
 
-Download the released part into a directory:
+Download the released part of LesionLoc-BodyCT into a directory:
 
 ```bash
 hf download raidium/LesionLoc-BodyCT --repo-type dataset --local-dir data
@@ -37,7 +37,7 @@ The paper's AbdomenAtlas 3.0 results are therefore not reproduced exactly.
 
 ## Preprocessing
 
-The images follow the method that built the benchmark, which works on the scans as they are: it computes lesion instances and anatomical regions without resampling. So the only preprocessing is the orientation:
+The images follow the method that built the dataset, which works on the scans as they are: it computes lesion instances and anatomical regions without resampling. So the only preprocessing is the orientation:
 
 - each CT is the source dataset's volume (AbdomenAtlas 3.0, LIDC-IDRI) at its native voxel spacing, in Hounsfield units, never resampled, cropped or windowed;
 - it is reoriented to the closest canonical RAS orientation (`nibabel.as_closest_canonical`): axes are only permuted and flipped, so no voxel value changes;
@@ -121,7 +121,7 @@ Both tasks score one split: `--split test` (the default) for the benchmark, `--s
 
 ## License
 
-The code is released under the Apache 2.0 license ([LICENSE](../LICENSE)). The data keep the licenses of their sources:
+The code is released under the Apache 2.0 license ([LICENSE](../LICENSE)). LesionLoc-BodyCT's data keep the licenses of their sources:
 
 - LIDC-IDRI's, released, under CC BY 3.0: cite its data (doi:10.7937/K9/TCIA.2015.LO9QL9SX), its paper and The Cancer Imaging Archive;
 - AbdomenAtlas 3.0's, once you build them, under CC BY-NC-SA 4.0, for non-commercial use, data derived from them under the same license: cite RadGPT.

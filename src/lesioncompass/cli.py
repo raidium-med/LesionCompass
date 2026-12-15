@@ -112,7 +112,7 @@ def _parser() -> argparse.ArgumentParser:
     benchmark = commands.add_parser(
         "benchmark",
         help="score a model's predictions on the benchmark",
-        description="Score a model's predictions on the LesionLoc-BodyCT benchmark.",
+        description="Score a model's predictions on the LesionCompass Benchmark.",
     )
     tasks = benchmark.add_subparsers(dest="task", required=True)
     for task, text, pred_help in (

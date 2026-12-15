@@ -155,7 +155,7 @@ def markdown(result: dict[str, Any]) -> str:
         "Per-question-type prior: the training split's most frequent answer per question type."
     )
     lines_list = [
-        "# LesionLoc-BodyCT: VQA",
+        "# LesionCompass Benchmark: VQA",
         "",
         f"Split: {result['split']} ({result['subset']}). Datasets: {datasets}. Scorer {result['scorer_version']}.",
         "",

@@ -5,7 +5,7 @@ LesionCompass turns a lesion segmentation dataset into text prompts and question
 - **segmentation prompts**, each with its mask: "nodule in the right upper lobe", "lesions in both kidneys", "lesion in the liver segment VI measuring 12 mm", "lesion in the anterior part of the right upper lobe";
 - **questions** with their answers: yes / no, multiple choice and open, about presence, counts, sides, regions, sizes and positions.
 
-Each prompt designates exactly its target lesions, so a model ignoring the stated location is penalized. The `lesioncompass` command runs the method, the converters of LIDC-IDRI and AbdomenAtlas 3.0, and the build of LesionLoc-BodyCT, the dataset made from them. [The paper](https://arxiv.org/abs/2612.18862) describes the method (Sec. 3 and App. A); the same command scores a model on the benchmark, `lesioncompass benchmark` ([`benchmark.md`](benchmark.md)).
+Each prompt designates exactly its target lesions, so a model ignoring the stated location is penalized. The `lesioncompass` command runs the method, the converters of LIDC-IDRI and AbdomenAtlas 3.0, and the build of LesionLoc-BodyCT, the dataset made from them. [The paper](https://arxiv.org/abs/2612.18862) describes the method (Sec. 3 and App. A); the same command scores a model on the LesionCompass Benchmark, `lesioncompass benchmark` ([`benchmark.md`](benchmark.md)).
 
 ## Install
 
@@ -17,7 +17,7 @@ Python 3.11 or later; the release was built with Python 3.12. The commands below
 
 ## Rebuild LesionLoc-BodyCT
 
-LesionLoc-BodyCT's LIDC-IDRI part is released as built, on Hugging Face ([raidium/LesionLoc-BodyCT](https://huggingface.co/datasets/raidium/LesionLoc-BodyCT)), with its benchmark ([`benchmark.md`](benchmark.md)). Its AbdomenAtlas 3.0 part is not released for now, for licensing reasons: the steps below are how to build it, as well as how to rebuild LIDC-IDRI's. They also show the method end to end on two datasets, an example to follow on others ([Apply it to another dataset](#apply-it-to-another-dataset)).
+LesionLoc-BodyCT's LIDC-IDRI part is released as built, on Hugging Face ([raidium/LesionLoc-BodyCT](https://huggingface.co/datasets/raidium/LesionLoc-BodyCT)), scored by the LesionCompass Benchmark ([`benchmark.md`](benchmark.md)). Its AbdomenAtlas 3.0 part is not released for now, for licensing reasons: the steps below are how to build it, as well as how to rebuild LIDC-IDRI's. They also show the method end to end on two datasets, an example to follow on others ([Apply it to another dataset](#apply-it-to-another-dataset)).
 
 Per dataset: convert the public release to the source format, segment the regions the lesions are placed in, build.
 

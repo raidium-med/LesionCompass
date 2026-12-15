@@ -1,7 +1,7 @@
 [project]
 name = "lesioncompass"
 version = "0.1.0"
-description = "LesionCompass: location-grounded prompts and questions from lesion segmentation datasets, and the scorer of the LesionLoc-BodyCT benchmark"
+description = "LesionCompass: location-grounded prompts and questions from lesion segmentation datasets, and the scorer of the LesionCompass Benchmark"
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.11"
