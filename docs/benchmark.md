@@ -64,7 +64,7 @@ A model may resample or crop the image as it needs, but must return each mask on
 lesionloc-bodyct seg --data-dir <data dir> --pred <submission dir or zip> --out <output dir> [--workers 8]
 ```
 
-**Metrics**, as in [the paper](https://arxiv.org/abs/2612.18862) (Sec. 5.1.2 and App. C.1.2; code in `src/lesionloc_bodyct/seg/metrics.py`):
+**Metrics**, as in [the paper](https://arxiv.org/abs/2612.18862) (Sec. 5.1.2 and App. C.1.2; code in `src/lesioncompass/benchmark/seg/metrics.py`):
 
 - **Dice**: the voxel Dice of the prediction and the prompt's mask. Large lesions dominate it.
 - **F1**: the mask is split into its lesions, and the prediction into its connected components. A lesion is *found* when the prediction covers at least 20 % of it; a component is *correct* when at least 20 % of it lies on the mask. F1 is the harmonic mean of the share of lesions found and the share of components correct, 0 on an empty prediction. It counts lesions and components, so a missed small lesion weighs as much as a large one.
@@ -104,7 +104,7 @@ lesionloc-bodyct seg --data-dir <data dir> --pred <submission dir or zip> --out 
 lesionloc-bodyct vqa --data-dir <data dir> --pred <answers.jsonl or zip> --out <output dir>
 ```
 
-**Metrics** (definitions in `src/lesionloc_bodyct/vqa/metrics.py`), per dataset and pooled:
+**Metrics** (definitions in `src/lesioncompass/benchmark/vqa/metrics.py`), per dataset and pooled:
 
 - accuracy on the simple tier (an entry check: a large lesion alone in its scan), then on the main tier's closed, multiple-choice and open questions, with their micro (per question) and macro (per format) averages;
 - 95 % intervals over 1,000 resamples of the scans;

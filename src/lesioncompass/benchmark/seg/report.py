@@ -11,17 +11,17 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from lesionloc_bodyct import __version__
-from lesionloc_bodyct.data import DataError, Manifest, select
-from lesionloc_bodyct.seg.grounding import (
+from lesioncompass.benchmark import __version__
+from lesioncompass.benchmark.data import DataError, Manifest, select
+from lesioncompass.benchmark.seg.grounding import (
     SCAN_LESIONS_CATEGORY,
     SUMMARY_ROWS,
     grounded_units,
     grounding_scores,
     summary,
 )
-from lesionloc_bodyct.seg.metrics import Box, bounding_box, gt_instances, paste, prompt_metrics, union_box
-from lesionloc_bodyct.seg.prompts import (
+from lesioncompass.benchmark.seg.metrics import Box, bounding_box, gt_instances, paste, prompt_metrics, union_box
+from lesioncompass.benchmark.seg.prompts import (
     MULTIPLE_LESIONS,
     SINGLE_LESION,
     WHOLE_ORGAN,
@@ -31,9 +31,9 @@ from lesionloc_bodyct.seg.prompts import (
     nifti_from_bytes,
     voxel_spacing,
 )
-from lesionloc_bodyct.seg.scores import ALL, GLOBAL_ORGAN, SCORE_KEY_COLUMNS, model_scores
-from lesionloc_bodyct.seg.sizes import size_scores, size_units
-from lesionloc_bodyct.seg.submission import Submission, SubmissionError
+from lesioncompass.benchmark.seg.scores import ALL, GLOBAL_ORGAN, SCORE_KEY_COLUMNS, model_scores
+from lesioncompass.benchmark.seg.sizes import size_scores, size_units
+from lesioncompass.benchmark.seg.submission import Submission, SubmissionError
 
 logger = logging.getLogger(__name__)
 

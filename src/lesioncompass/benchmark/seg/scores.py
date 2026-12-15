@@ -18,7 +18,7 @@ means, so its `f1` is not the harmonic mean of its `precision` and `recall`.
 import numpy as np
 import pandas as pd
 
-from lesionloc_bodyct.seg.prompts import MULTIPLE_LESIONS, SINGLE_LESION, WHOLE_ORGAN
+from lesioncompass.benchmark.seg.prompts import MULTIPLE_LESIONS, SINGLE_LESION, WHOLE_ORGAN
 
 METRICS = ("dice", "f1", "dice_if_found", "recall", "precision", "fp")
 ALL = "all"

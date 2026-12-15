@@ -13,8 +13,8 @@ their scan (volume) holds one lesion or several, as in the paper's Tab. 2.
 
 import pandas as pd
 
-from lesionloc_bodyct.seg.prompts import SINGLE_LESION, WHOLE_ORGAN
-from lesionloc_bodyct.seg.scores import (
+from lesioncompass.benchmark.seg.prompts import SINGLE_LESION, WHOLE_ORGAN
+from lesioncompass.benchmark.seg.scores import (
     ALL,
     GLOBAL_ORGAN,
     LESION_CATEGORIES,

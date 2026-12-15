@@ -1,3 +1,5 @@
 """Scorer for the LesionLoc-BodyCT benchmark: location-grounded lesion segmentation and 3D CT VQA."""
 
-__version__ = "0.1.0"
+import importlib.metadata
+
+__version__ = importlib.metadata.version("lesioncompass")

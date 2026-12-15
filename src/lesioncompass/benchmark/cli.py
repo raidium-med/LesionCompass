@@ -4,7 +4,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from lesionloc_bodyct.data import SPLITS, SUBSETS, DataError, read_manifests
+from lesioncompass.benchmark.data import SPLITS, SUBSETS, DataError, read_manifests
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -32,12 +32,12 @@ def main(argv: list[str] | None = None) -> int:
         known_manifests_list = read_manifests(args.data_dir)
         manifests_list = read_manifests(args.data_dir, args.datasets)
         if args.task == "vqa":
-            from lesionloc_bodyct.vqa.report import evaluate, write_report
+            from lesioncompass.benchmark.vqa.report import evaluate, write_report
 
             result, scored_list = evaluate(manifests_list, known_manifests_list, args.pred, args.split, args.subset)
             write_report(result, scored_list, args.out)
         else:
-            from lesionloc_bodyct.seg.report import evaluate, write_report
+            from lesioncompass.benchmark.seg.report import evaluate, write_report
 
             result, tables = evaluate(
                 manifests_list, known_manifests_list, args.pred, args.split, args.subset, args.workers

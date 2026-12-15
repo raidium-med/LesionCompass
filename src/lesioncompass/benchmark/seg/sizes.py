@@ -13,8 +13,8 @@ import math
 
 import pandas as pd
 
-from lesionloc_bodyct.seg.prompts import WHOLE_ORGAN
-from lesionloc_bodyct.seg.scores import (
+from lesioncompass.benchmark.seg.prompts import WHOLE_ORGAN
+from lesioncompass.benchmark.seg.scores import (
     ALL,
     GLOBAL_ORGAN,
     LESION_CATEGORIES,

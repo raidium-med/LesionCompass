@@ -7,7 +7,7 @@ from pathlib import Path, PurePosixPath
 
 import nibabel as nib
 
-from lesionloc_bodyct.seg.prompts import nifti_from_bytes
+from lesioncompass.benchmark.seg.prompts import nifti_from_bytes
 
 MASK_SUFFIXES = (".nii.gz", ".nii")
 IGNORED_PARTS = {"__MACOSX", ".DS_Store"}

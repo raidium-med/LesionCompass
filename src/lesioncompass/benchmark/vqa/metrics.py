@@ -18,8 +18,8 @@ from typing import Any
 
 import numpy as np
 
-from lesionloc_bodyct.vqa.parse import parse_answer
-from lesionloc_bodyct.vqa.questions import FORMATS, Question
+from lesioncompass.benchmark.vqa.parse import parse_answer
+from lesioncompass.benchmark.vqa.questions import FORMATS, Question
 
 N_BOOTSTRAP = 1000
 BASE_COLUMNS = ("simple", *FORMATS)

@@ -3,8 +3,8 @@
 
 from dataclasses import dataclass
 
-from lesionloc_bodyct.data import DataError, Manifest, check_splits
-from lesionloc_bodyct.vqa.vocabulary import LETTERS
+from lesioncompass.benchmark.data import DataError, Manifest, check_splits
+from lesioncompass.benchmark.vqa.vocabulary import LETTERS
 
 QUESTIONS_PATH = "vqa/questions.jsonl"
 ANSWERS_PATH = "vqa/answers.jsonl"

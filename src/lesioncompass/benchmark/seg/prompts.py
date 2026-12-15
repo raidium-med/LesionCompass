@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import nibabel as nib
 import numpy as np
 
-from lesionloc_bodyct.data import DataError, Manifest, check_splits
+from lesioncompass.benchmark.data import DataError, Manifest, check_splits
 
 PROMPTS_PATH = "seg/prompts.jsonl"
 WHOLE_ORGAN = "whole_organ"

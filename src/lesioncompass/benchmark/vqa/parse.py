@@ -7,7 +7,7 @@ to the most similar option would credit a model for text it never committed to.
 
 import re
 
-from lesionloc_bodyct.vqa.vocabulary import (
+from lesioncompass.benchmark.vqa.vocabulary import (
     ANSWER_LETTER,
     BOTH_WORDS,
     BOUND_WORDS,

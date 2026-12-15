@@ -5,11 +5,11 @@ import json
 from pathlib import Path
 from typing import Any
 
-from lesionloc_bodyct import __version__
-from lesionloc_bodyct.data import Manifest, select
-from lesionloc_bodyct.vqa.metrics import COLUMNS, Scored, breakdowns, score_questions, summarize
-from lesionloc_bodyct.vqa.questions import Question, load_questions
-from lesionloc_bodyct.vqa.submission import SubmissionError, read_submission
+from lesioncompass.benchmark import __version__
+from lesioncompass.benchmark.data import Manifest, select
+from lesioncompass.benchmark.vqa.metrics import COLUMNS, Scored, breakdowns, score_questions, summarize
+from lesioncompass.benchmark.vqa.questions import Question, load_questions
+from lesioncompass.benchmark.vqa.submission import SubmissionError, read_submission
 
 POOLED = "pooled"
 COLUMN_NAMES = {

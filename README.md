@@ -13,8 +13,8 @@ The paper: [LesionCompass: Probing Location Understanding in Text-Prompted 3D Me
 
 | Folder | Contents |
 |---|---|
-| [`src/lesionloc_bodyct/`](src/lesionloc_bodyct/) | The scorer of the benchmark (`lesionloc-bodyct seg`, `lesionloc-bodyct vqa`) |
 | [`src/lesioncompass/`](src/lesioncompass/) | The method (`lesioncompass`), the converters of LIDC-IDRI and AbdomenAtlas 3.0, and the build of LesionLoc-BodyCT |
+| [`src/lesioncompass/benchmark/`](src/lesioncompass/benchmark/) | The scorer of the benchmark (`lesionloc-bodyct seg`, `lesionloc-bodyct vqa`) |
 | [`docs/`](docs/) | The benchmark ([`benchmark.md`](docs/benchmark.md)), its data format ([`DATA_FORMAT.md`](docs/DATA_FORMAT.md)) and the method ([`lesioncompass.md`](docs/lesioncompass.md)) |
 
 One package holds both commands. In a clone, `uv sync` installs it, and `uv run lesioncompass ...` or `uv run lesionloc-bodyct ...` runs them from the root.
