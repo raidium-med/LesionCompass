@@ -5,7 +5,10 @@ The LesionCompass Benchmark scores a model on a dataset that LesionCompass built
 - **Segmentation**: segment the lesions a location-grounded prompt designates ("nodules in the right upper lobe", "lesions in both kidneys").
 - **VQA**: answer yes / no, multiple-choice and open questions about the lesions of a 3D CT scan.
 
-The paper's dataset is LesionLoc-BodyCT, on CT scans of LIDC-IDRI and AbdomenAtlas 3.0. Its LIDC-IDRI part, ground truth included, is released on Hugging Face ([raidium/LesionLoc-BodyCT](https://huggingface.co/datasets/raidium/LesionLoc-BodyCT)); its AbdomenAtlas 3.0 part is built by each user ([Data](#data)). The benchmark scores a dataset's test split: run your model on it, write its predictions in the format below, and `lesioncompass benchmark` computes the metrics.
+The benchmark scores a dataset's test split: run your model on it, write its predictions in the format below, and `lesioncompass benchmark` computes the metrics. The dataset can be:
+
+- **LesionLoc-BodyCT**, the paper's dataset, on CT scans of LIDC-IDRI and AbdomenAtlas 3.0, to compare with the paper's models: its LIDC-IDRI part, ground truth included, is released on Hugging Face ([raidium/LesionLoc-BodyCT](https://huggingface.co/datasets/raidium/LesionLoc-BodyCT)), and its AbdomenAtlas 3.0 part is built by each user ([LesionLoc-BodyCT](#lesionloc-bodyct));
+- **another dataset that LesionCompass built**, from a lesion segmentation dataset of your own ([Another dataset](#another-dataset)).
 
 ## Install
 
@@ -19,13 +22,17 @@ The other subcommands of `lesioncompass` run the method that built the dataset (
 
 ## Data
 
-Download the released part of LesionLoc-BodyCT into a directory:
+The scorer reads every dataset directory of a data directory (one holding a `manifest.json`, in the layout of [DATA_FORMAT.md](DATA_FORMAT.md)), checks every file it reads against that manifest, and gives the results of each dataset and pooled; `--datasets` keeps some of them only.
+
+### LesionLoc-BodyCT
+
+To compare with the paper's models, download the released part of LesionLoc-BodyCT into a directory:
 
 ```bash
 hf download raidium/LesionLoc-BodyCT --repo-type dataset --local-dir data
 ```
 
-It holds `LIDC-IDRI/`, whose layout is described in [DATA_FORMAT.md](DATA_FORMAT.md), and beside it the dataset card, its license and the anatomy masks the build used (`anatomy/`), which the scorer does not read. `--exclude "*/images/*"` downloads everything but the CTs. The scorer reads every dataset directory under `data/` (one holding a `manifest.json`), checks every file it reads against that manifest, and gives the results of each dataset and pooled. The LIDC-IDRI part is the paper's, file for file.
+It holds `LIDC-IDRI/`, and beside it the dataset card, its license and the anatomy masks the build used (`anatomy/`), which the scorer does not read. `--exclude "*/images/*"` downloads everything but the CTs. The LIDC-IDRI part is the paper's, file for file.
 
 **AbdomenAtlas 3.0.** Its part is not released for now, for licensing reasons. Build it with LesionCompass from AbdomenAtlas 3.0's release ([Rebuild LesionLoc-BodyCT](lesioncompass.md#rebuild-lesionloc-bodyct) in `docs/lesioncompass.md`), into `data/AbdomenAtlas-3.0/`, and the scorer scores it beside LIDC-IDRI. Such a build differs from the paper's:
 
@@ -35,6 +42,10 @@ It holds `LIDC-IDRI/`, whose layout is described in [DATA_FORMAT.md](DATA_FORMAT
 
 The paper's AbdomenAtlas 3.0 results are therefore not reproduced exactly: [`lesionloc-bodyct.md`](lesionloc-bodyct.md) gives those of its models on such a build.
 
+### Another dataset
+
+LesionCompass turns a lesion segmentation dataset of your own into prompts and questions in the same format ([Apply it to another dataset](lesioncompass.md#apply-it-to-another-dataset) in `docs/lesioncompass.md`). Build it into the data directory (`lesioncompass build ... --out data` writes `data/<name>/`): the scorer scores it in the same way, beside LesionLoc-BodyCT or alone with `--datasets <name>`.
+
 ## Statistics
 
 `lesioncompass benchmark stats --data-dir data` prints what a data directory holds, laid out as the tables of App. B.2 of the paper (Tab. 11 to 16): scans, lesions, prompts and questions per split, then lesions per organ, prompts per category and organ, and questions per family and organ. It reads the files as the scorer does, each checked against its manifest. [`lesionloc-bodyct.md`](lesionloc-bodyct.md) gives LesionLoc-BodyCT's counts, to check a download or a build against, and the results of the paper's models.
@@ -43,7 +54,7 @@ The paper's AbdomenAtlas 3.0 results are therefore not reproduced exactly: [`les
 
 The images follow the method that built the dataset, which works on the scans as they are: it computes lesion instances and anatomical regions without resampling. So the only preprocessing is the orientation:
 
-- each CT is the source dataset's volume (AbdomenAtlas 3.0, LIDC-IDRI) at its native voxel spacing, in Hounsfield units, never resampled, cropped or windowed;
+- each CT is the source dataset's volume (for LesionLoc-BodyCT, AbdomenAtlas 3.0 or LIDC-IDRI) at its native voxel spacing, in Hounsfield units, never resampled, cropped or windowed;
 - it is reoriented to the closest canonical RAS orientation (`nibabel.as_closest_canonical`): axes are only permuted and flipped, so no voxel value changes;
 - the ground-truth masks are on the same grid.
 
