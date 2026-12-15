@@ -94,10 +94,6 @@ Write the dataset in the source format (`src/lesioncompass/source.py`), then seg
 
 The thresholds were set on LIDC-IDRI and AbdomenAtlas 3.0 and may need adapting to other datasets (App. A.1 of the paper).
 
-## Known deviation
-
-The LIDC-IDRI converter writes each nodule's whole bounding box, zeros included, so the box of a later nodule erases the part of an earlier one lying in it. It is kept, so that the converter gives the paper's dataset: seven nodules lose voxels, six in the training split, three of them most of their voxels (one all of them, so it is missing), and one test nodule, a single voxel.
-
 ## License and data
 
 The code is under the Apache 2.0 license ([LICENSE](../LICENSE)). The data the method writes derive from their sources and keep their licenses:
