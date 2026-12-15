@@ -33,11 +33,11 @@ It holds `LIDC-IDRI/`, whose layout is described in [DATA_FORMAT.md](DATA_FORMAT
 - its questions, per-question-type prior and short subsets are drawn over the splits as they stand;
 - its anatomy masks come from a new TotalSegmentator run, which may differ from the paper's by a few voxels.
 
-The paper's AbdomenAtlas 3.0 results are therefore not reproduced exactly.
+The paper's AbdomenAtlas 3.0 results are therefore not reproduced exactly: [`lesionloc-bodyct.md`](lesionloc-bodyct.md) gives those of its models on such a build.
 
 ## Statistics
 
-`lesioncompass benchmark stats --data-dir data` prints what a data directory holds, laid out as the tables of App. B.2 of the paper (Tab. 11 to 16): scans, lesions, prompts and questions per split, then lesions per organ, prompts per category and organ, and questions per family and organ. It reads the files as the scorer does, each checked against its manifest.
+`lesioncompass benchmark stats --data-dir data` prints what a data directory holds, laid out as the tables of App. B.2 of the paper (Tab. 11 to 16): scans, lesions, prompts and questions per split, then lesions per organ, prompts per category and organ, and questions per family and organ. It reads the files as the scorer does, each checked against its manifest. [`lesionloc-bodyct.md`](lesionloc-bodyct.md) gives LesionLoc-BodyCT's counts, to check a download or a build against, and the results of the paper's models.
 
 ## Preprocessing
 

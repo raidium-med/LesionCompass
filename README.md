@@ -17,7 +17,7 @@ The paper: [LesionCompass: Probing Location Understanding in Text-Prompted 3D Me
 |---|---|
 | [`src/lesioncompass/`](src/lesioncompass/) | The method, the converters of LIDC-IDRI and AbdomenAtlas 3.0 (`lesioncompass convert`), and the build of LesionLoc-BodyCT (`lesioncompass anatomy`, `lesioncompass build`) |
 | [`src/lesioncompass/benchmark/`](src/lesioncompass/benchmark/) | The scorer of the LesionCompass Benchmark (`lesioncompass benchmark seg`, `lesioncompass benchmark vqa`) and its statistics (`lesioncompass benchmark stats`) |
-| [`docs/`](docs/) | The LesionCompass Benchmark ([`benchmark.md`](docs/benchmark.md)), its data format ([`DATA_FORMAT.md`](docs/DATA_FORMAT.md)) and the method ([`lesioncompass.md`](docs/lesioncompass.md)) |
+| [`docs/`](docs/) | The LesionCompass Benchmark ([`benchmark.md`](docs/benchmark.md)), its data format ([`DATA_FORMAT.md`](docs/DATA_FORMAT.md)) the method ([`lesioncompass.md`](docs/lesioncompass.md)), and LesionLoc-BodyCT's counts and reference results ([`lesionloc-bodyct.md`](docs/lesionloc-bodyct.md)) |
 
 One command, `lesioncompass`, runs both the method and the scorer. In a clone, `uv sync` installs it, and `uv run lesioncompass ...` runs it from the root.
 
@@ -41,6 +41,8 @@ lesioncompass benchmark vqa --data-dir data --pred <answers.jsonl or zip> --out 
 ```
 
 To score AbdomenAtlas 3.0 too, build it into `data/` first: the scorer scores every dataset folder it finds there.
+
+`lesioncompass benchmark stats --data-dir data` prints what `data/` holds. [`lesionloc-bodyct.md`](docs/lesionloc-bodyct.md) gives the counts to expect, and the results of the paper's models to compare with.
 
 The [benchmark documentation](docs/benchmark.md) gives the submission formats and the metrics. The [LesionCompass documentation](docs/lesioncompass.md) says how the dataset was built, how to rebuild it, and how to apply the method to another dataset.
 
