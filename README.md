@@ -21,20 +21,17 @@ The paper: [LesionCompass: Probing Location Understanding in Text-Prompted 3D Me
 
 ## Install
 
-One command, `lesioncompass`, runs both the method and the scorer (Python 3.11 or later). To score a model, the scorer alone:
-
-```bash
-pip install "git+https://github.com/raidium-med/LesionCompass"
-```
-
-To run the method too, install everything in a clone:
+One command, `lesioncompass`, runs both the method and the scorer of the benchmark (Python 3.11 or later). In a clone:
 
 ```bash
 git clone https://github.com/raidium-med/LesionCompass && cd LesionCompass
-uv sync --all-extras
+uv sync               # the benchmark: enough to score a model
+uv sync --all-extras  # or everything: the benchmark and the method
 ```
 
-`uv sync` creates the environment, `.venv/`, from the lock file; `uv run lesioncompass ...` runs the command in it, from the repository root (or `lesioncompass ...` after `source .venv/bin/activate`). Without `--all-extras`, `uv sync` installs what the scorer needs; the method also needs two extras: TotalSegmentator, to segment the anatomy (`anatomy`, about 3 GB with PyTorch and CUDA), and pylidc and dcm2niix, to convert LIDC-IDRI (`lidc`). `uv run` keeps what a sync installed, but a later `uv sync` without `--all-extras` removes the extras.
+A plain `uv sync` is enough for the benchmark. The method also needs two extras, which `--all-extras` installs: TotalSegmentator, to segment the anatomy (`anatomy`, about 3 GB with PyTorch and CUDA), and pylidc and dcm2niix, to convert LIDC-IDRI (`lidc`). `uv sync` creates the environment, `.venv/`, from the lock file, and `uv run lesioncompass ...` runs a command in it from the repository root (or `lesioncompass ...` after `source .venv/bin/activate`). `uv run` keeps what a sync installed, but a later `uv sync` without `--all-extras` removes the extras.
+
+Without a clone, `pip install "git+https://github.com/raidium-med/LesionCompass"` installs the benchmark, as in the [Quick start](#quick-start).
 
 ## Dataset
 

@@ -11,10 +11,10 @@ Each prompt designates exactly its target lesions, so a model ignoring the state
 
 ```bash
 git clone https://github.com/raidium-med/LesionCompass && cd LesionCompass
-uv sync --all-extras
+uv sync --all-extras  # the method and the benchmark; a plain uv sync installs the benchmark only
 ```
 
-Python 3.11 or later; the release was built with Python 3.12. `uv sync` alone installs what the scorer needs; the method also needs two extras, which `--all-extras` installs: `anatomy`, TotalSegmentator, to segment the anatomy (about 3 GB with PyTorch and CUDA), and `lidc`, pylidc and dcm2niix, for the LIDC-IDRI converter (`uv sync --extra anatomy` leaves it out). The commands below run from the repository root with `uv run`, which keeps what the sync installed; a later `uv sync` without the extras removes them.
+Python 3.11 or later; the release was built with Python 3.12. A plain `uv sync` is enough for the benchmark; the method also needs two extras, which `--all-extras` installs: `anatomy`, TotalSegmentator, to segment the anatomy (about 3 GB with PyTorch and CUDA), and `lidc`, pylidc and dcm2niix, for the LIDC-IDRI converter (`uv sync --extra anatomy` leaves it out). The commands below run from the repository root with `uv run`, which keeps what the sync installed; a later `uv sync` without the extras removes them.
 
 ## Rebuild LesionLoc-BodyCT
 

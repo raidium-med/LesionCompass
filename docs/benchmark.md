@@ -15,10 +15,10 @@ The benchmark scores a dataset's test split: run your model on it, write its pre
 Python 3.11 or later.
 
 ```bash
-pip install "git+https://github.com/raidium-med/LesionCompass"
+pip install "git+https://github.com/raidium-med/LesionCompass"  # or, in a clone, a plain uv sync
 ```
 
-The other subcommands of `lesioncompass` run the method that built the dataset, which needs more: `uv sync --all-extras` in a clone ([Install](lesioncompass.md#install) in `docs/lesioncompass.md`). For development, in a clone: `uv sync`, then `uv run pre-commit install` (the repository's hooks: ruff, black and isort).
+The other subcommands of `lesioncompass` run the method that built the dataset, which needs `uv sync --all-extras` in a clone ([Install](lesioncompass.md#install) in `docs/lesioncompass.md`). For development, in a clone: `uv sync`, then `uv run pre-commit install` (the repository's hooks: ruff, black and isort).
 
 ## Data
 
