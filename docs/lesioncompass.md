@@ -11,10 +11,10 @@ Each prompt designates exactly its target lesions, so a model ignoring the state
 
 ```bash
 git clone https://github.com/raidium-med/LesionCompass && cd LesionCompass
-uv sync  # the method, the AbdomenAtlas converter and the scorer
+uv sync --all-extras
 ```
 
-Python 3.11 or later; the release was built with Python 3.12. The commands below run from the repository root. Those that need more name an extra, `uv run --extra lidc` (pylidc and dcm2niix, for the LIDC-IDRI converter) or `uv run --extra anatomy` (TotalSegmentator), which adds it to what is installed; a `uv sync --extra ...` would remove the extras it does not name.
+Python 3.11 or later; the release was built with Python 3.12. `uv sync` alone installs what the scorer needs; the method also needs two extras, which `--all-extras` installs: `anatomy`, TotalSegmentator, to segment the anatomy (about 3 GB with PyTorch and CUDA), and `lidc`, pylidc and dcm2niix, for the LIDC-IDRI converter (`uv sync --extra anatomy` leaves it out). The commands below run from the repository root with `uv run`, which keeps what the sync installed; a later `uv sync` without the extras removes them.
 
 ## Rebuild LesionLoc-BodyCT
 
@@ -30,7 +30,7 @@ Per dataset: convert the public release to the source format, segment the region
 **2. Convert them** to the source format (`src/lesioncompass/source.py`):
 
 ```bash
-uv run --extra lidc lesioncompass convert lidc-idri --raw <TCIA download> --out sources
+uv run lesioncompass convert lidc-idri --raw <TCIA download> --out sources
 uv run lesioncompass convert abdomenatlas --raw <cases> --splits-dir <TrainTestIDS> --out sources
 ```
 
@@ -39,7 +39,7 @@ They write `sources/LIDC-IDRI/` and `sources/AbdomenAtlas-3.0/`: a source folder
 **3. Segment the anatomy:**
 
 ```bash
-uv run --extra anatomy lesioncompass anatomy --source sources/AbdomenAtlas-3.0 --anatomy anatomy/AbdomenAtlas-3.0 --gpus 0 1
+uv run lesioncompass anatomy --source sources/AbdomenAtlas-3.0 --anatomy anatomy/AbdomenAtlas-3.0 --gpus 0 1
 ```
 
 TotalSegmentator 2.12 segments, per scan, only the regions its lesion classes need: the five lung lobes, the two kidneys, the eight Couinaud segments. It needs an NVIDIA GPU, downloads TotalSegmentator's weights on its first run, and skips the scans already segmented, so that a stopped run resumes. It took about 20 s per scan on an NVIDIA RTX 4090 (measured on three scans): about 19 hours on one GPU for the 3,124 AbdomenAtlas 3.0 scans with a lesion, half that with `--gpus 0 1`. A new run may differ from the paper's masks by a few voxels, depending on the GPU, the library versions and the GPU's load; on 12 test scans, a rerun with TotalSegmentator 2.12.0, nnU-Net 2.8.1 and PyTorch 2.15 on an NVIDIA RTX 4090 changed no prompt. The LIDC-IDRI masks the paper's dataset was built with come with its download (`data/anatomy/LIDC-IDRI/` after the Quick start of the README): pass them as `--anatomy` to rebuild LIDC-IDRI's part exactly, with `--out` a directory other than the download's, since the build stops on a dataset directory it did not write.

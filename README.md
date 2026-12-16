@@ -19,7 +19,22 @@ The paper: [LesionCompass: Probing Location Understanding in Text-Prompted 3D Me
 | [`src/lesioncompass/benchmark/`](src/lesioncompass/benchmark/) | The scorer of the LesionCompass Benchmark (`lesioncompass benchmark seg`, `lesioncompass benchmark vqa`) and its statistics (`lesioncompass benchmark stats`) |
 | [`docs/`](docs/) | The LesionCompass Benchmark ([`benchmark.md`](docs/benchmark.md)), its data format ([`DATA_FORMAT.md`](docs/DATA_FORMAT.md)), the method ([`lesioncompass.md`](docs/lesioncompass.md)), and LesionLoc-BodyCT's counts and reference results ([`lesionloc-bodyct.md`](docs/lesionloc-bodyct.md)) |
 
-One command, `lesioncompass`, runs both the method and the scorer. In a clone, `uv sync` installs it, and `uv run lesioncompass ...` runs it from the root.
+## Install
+
+One command, `lesioncompass`, runs both the method and the scorer (Python 3.11 or later). To score a model, the scorer alone:
+
+```bash
+pip install "git+https://github.com/raidium-med/LesionCompass"
+```
+
+To run the method too, install everything in a clone:
+
+```bash
+git clone https://github.com/raidium-med/LesionCompass && cd LesionCompass
+uv sync --all-extras
+```
+
+`uv sync` creates the environment, `.venv/`, from the lock file; `uv run lesioncompass ...` runs the command in it, from the repository root (or `lesioncompass ...` after `source .venv/bin/activate`). Without `--all-extras`, `uv sync` installs what the scorer needs; the method also needs two extras: TotalSegmentator, to segment the anatomy (`anatomy`, about 3 GB with PyTorch and CUDA), and pylidc and dcm2niix, to convert LIDC-IDRI (`lidc`). `uv run` keeps what a sync installed, but a later `uv sync` without `--all-extras` removes the extras.
 
 ## Dataset
 
