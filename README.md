@@ -62,7 +62,7 @@ The [benchmark documentation](docs/benchmark.md) gives the submission formats an
 
 ## License
 
-The code is under the Apache 2.0 license ([LICENSE](LICENSE)). The released data, LIDC-IDRI's, keep the license of their source, CC BY 3.0. An AbdomenAtlas 3.0 part built from its release falls under its license, CC BY-NC-SA 4.0, for non-commercial use. The [Citation](#citation) section lists the references to cite.
+The code is under the CC BY-NC 4.0 license, for non-commercial use ([LICENSE](LICENSE)). The released data are LIDC-IDRI's: its CTs keep the license of their source, CC BY 3.0, and are used under [TCIA's Data Usage Policy](https://www.cancerimagingarchive.net/data-usage-policies-and-restrictions/); the rest (prompts, questions, answers, masks and lesion attributes) is under CC BY-NC 4.0. An AbdomenAtlas 3.0 part built from its release falls entirely under its license, CC BY-NC-SA 4.0, for non-commercial use. The [Citation](#citation) section lists the references to cite.
 
 ## Citation
 

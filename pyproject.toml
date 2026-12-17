@@ -3,7 +3,7 @@ name = "lesioncompass"
 version = "0.1.0"
 description = "LesionCompass: location-grounded prompts and questions from lesion segmentation datasets, and the scorer of the LesionCompass Benchmark"
 readme = "README.md"
-license = "Apache-2.0"
+license = "CC-BY-NC-4.0"
 requires-python = ">=3.11"
 dependencies = [
     "connected-components-3d>=3.12",

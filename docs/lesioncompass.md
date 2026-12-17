@@ -118,12 +118,12 @@ The thresholds were set on LIDC-IDRI and AbdomenAtlas 3.0 and may need adapting 
 
 ## License and data
 
-The code is under the Apache 2.0 license ([LICENSE](../LICENSE)). The data the method writes derive from their sources and keep their licenses:
+The code is under the CC BY-NC 4.0 license, for non-commercial use ([LICENSE](../LICENSE)). The data the method writes derive from their sources:
 
-- LIDC-IDRI's under CC BY 3.0: cite its data, its paper and The Cancer Imaging Archive;
+- LIDC-IDRI's CTs under CC BY 3.0, its license, used under TCIA's [Data Usage Policy](https://www.cancerimagingarchive.net/data-usage-policies-and-restrictions/), and the files LesionCompass writes from them (prompts, questions, answers, masks and lesion attributes) under CC BY-NC 4.0: cite its data, its paper and The Cancer Imaging Archive;
 - AbdomenAtlas 3.0's under CC BY-NC-SA 4.0, for non-commercial use, data derived from them under the same license: cite RadGPT.
 
-The anatomy masks, derived from each dataset's CTs, keep its license. They come from TotalSegmentator's `total` and `liver_segments` tasks, which TotalSegmentator releases for any use under the Apache 2.0 license: cite TotalSegmentator and, for the Couinaud segments, the paper its README names. The dataset card gives every reference.
+The anatomy masks are under the license of the other files LesionCompass writes from their dataset: CC BY-NC 4.0 for LIDC-IDRI, CC BY-NC-SA 4.0 for AbdomenAtlas 3.0. They come from TotalSegmentator's `total` and `liver_segments` tasks, which TotalSegmentator releases for any use under the Apache 2.0 license: cite TotalSegmentator and, for the Couinaud segments, the paper its README names. The dataset card gives every reference.
 
 ## Citation
 

@@ -155,9 +155,9 @@ Both tasks score one split: `--split test` (the default) for the benchmark, `--s
 
 ## License
 
-The code is released under the Apache 2.0 license ([LICENSE](../LICENSE)). LesionLoc-BodyCT's data keep the licenses of their sources:
+The code is released under the CC BY-NC 4.0 license, for non-commercial use ([LICENSE](../LICENSE)). LesionLoc-BodyCT's data derive from their sources:
 
-- LIDC-IDRI's, released, under CC BY 3.0: cite its data (doi:10.7937/K9/TCIA.2015.LO9QL9SX), its paper and The Cancer Imaging Archive;
+- LIDC-IDRI's, released: its CTs under CC BY 3.0, the license of LIDC-IDRI, used under TCIA's [Data Usage Policy](https://www.cancerimagingarchive.net/data-usage-policies-and-restrictions/), and the rest (prompts, questions, answers, masks and lesion attributes) under CC BY-NC 4.0: cite its data (doi:10.7937/K9/TCIA.2015.LO9QL9SX), its paper and The Cancer Imaging Archive;
 - AbdomenAtlas 3.0's, once you build them, under CC BY-NC-SA 4.0, for non-commercial use, data derived from them under the same license: cite RadGPT.
 
 The dataset card gives these references.
